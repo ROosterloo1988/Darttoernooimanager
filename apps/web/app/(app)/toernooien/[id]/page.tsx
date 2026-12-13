@@ -6,12 +6,15 @@ import {
   medewerkerUitnodigen, medewerkerVerwijderen, toernooiStatusZetten, toernooiVerwijderen, uitnodigingIntrekken,
 } from "@/lib/acties/toernooien";
 import { Meldingen } from "@/components/meldingen";
-import { StatusPil } from "@/components/status-pil";
+import { haalToernooi } from "@/lib/toernooi-data";
 import { BevestigKnop } from "@/components/bevestig-knop";
 import { KopieerKnop } from "@/components/kopieer-knop";
 import { datumLang, tijdstipKort } from "@/lib/tijd";
-import { doorgangTekst, euro, formatTekst, STANDAARD_DOORGANG, STANDAARD_FORMAT, type Toernooi, type ToernooiStatus } from "@/lib/toernooi";
+import { doorgangTekst, euro, formatTekst, STANDAARD_DOORGANG, STANDAARD_FORMAT, type ToernooiStatus } from "@/lib/toernooi";
 import { siteUrl } from "@/lib/veilig";
+import { qrSvg } from "@/lib/qr";
+import { tellingen } from "@/lib/inschrijving";
+import { contactgegevensWissen } from "@/lib/acties/inschrijvingen";
 
 export const metadata = { title: "Toernooi" };
 
@@ -42,7 +45,7 @@ export default async function ToernooiPagina({ params, searchParams }: PageProps
   const { id } = await params;
   const sp = await searchParams;
   const supabase = await maakServerClient();
-  const { data: t } = await supabase.from("toernooien").select("*").eq("id", id).maybeSingle<Toernooi>();
+  const t = await haalToernooi(id);
   if (!t) notFound();
   const eigenaar = t.eigenaar_id === p.id;
   const f = { ...STANDAARD_FORMAT, ...t.speelformat }, d = { ...STANDAARD_DOORGANG, ...t.doorgang };
@@ -58,15 +61,16 @@ export default async function ToernooiPagina({ params, searchParams }: PageProps
     uitnodigingen = u.data ?? [];
   }
   const volgende = VOLGENDE[t.status], vorige = VORIGE[t.status];
+  const inschrijfUrl = `${siteUrl()}/inschrijven/${t.publieke_slug}`;
+  const [qr, { data: ins }] = await Promise.all([
+    qrSvg(inschrijfUrl),
+    supabase.from("inschrijvingen").select("status, betaald_op, aanwezig_op, email, telefoon").eq("toernooi_id", id),
+  ]);
+  const tel = tellingen(ins ?? []);
+  const metContact = (ins ?? []).filter((i) => i.email || i.telefoon).length;
 
   return (
     <>
-      <p className="mb-2"><Link className="link" href="/dashboard">← Toernooien</Link></p>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold md:text-3xl">{t.naam}</h1>
-        <StatusPil status={t.status} />
-        {!eigenaar && <span className="pil bg-[#3a2d10] text-[#ffd58a]">Je bent medewerker</span>}
-      </div>
       <Meldingen fout={sp.fout} ok={sp.ok} />
 
       {eigenaar && (
@@ -166,6 +170,47 @@ export default async function ToernooiPagina({ params, searchParams }: PageProps
           </section>
         )}
       </div>
+
+      <section className="kaart mt-5 grid gap-5 md:grid-cols-[1fr_auto]">
+        <div className="min-w-0 space-y-3">
+          <h2 className="text-lg font-bold">Inschrijvingen</h2>
+          <p className="text-xl">
+            <b>{tel.aangemeld}</b> aangemeld{t.max_deelnemers ? ` (van ${t.max_deelnemers})` : ""}, <b>{tel.betaald}</b> betaald, <b>{tel.aanwezig}</b> aanwezig
+            {tel.wachtlijst ? <>, <b>{tel.wachtlijst}</b> op de wachtlijst</> : null}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Link className="knop-primair" href={`/toernooien/${id}/inschrijvingen`}>Inschrijvingen beheren</Link>
+            <Link className="knop" href={`/toernooien/${id}/inchecken`}>Inchecken</Link>
+          </div>
+          <h3 className="pt-2 font-semibold">Openbare inschrijfpagina</h3>
+          <p className="text-gedempt">
+            {t.status === "inschrijving"
+              ? "Spelers kunnen zich via deze link inschrijven" + (t.inschrijving_sluit_op ? ` tot ${tijdstipKort(t.inschrijving_sluit_op)}.` : ".")
+              : t.status === "concept"
+                ? "De pagina staat klaar, maar inschrijven kan pas als je de inschrijving opent."
+                : "De voorinschrijving is gesloten. Ter plekke toevoegen kan via Inchecken."}
+          </p>
+          <code className="block truncate rounded bg-[#0b1117] px-2 py-1 text-sm text-gedempt" data-inschrijflink>{inschrijfUrl}</code>
+          <div className="flex flex-wrap gap-2">
+            <KopieerKnop tekst={inschrijfUrl} label="Link kopiëren" />
+            <a className="knop-klein" href={`/inschrijven/${t.publieke_slug}`} target="_blank" rel="noopener">Pagina openen</a>
+            <Link className="knop-klein" href={`/toernooien/${id}/poster`}>Poster met QR-code afdrukken</Link>
+          </div>
+        </div>
+        <div className="w-40 justify-self-start rounded-xl bg-white p-2 md:w-48" aria-label="QR-code naar de inschrijfpagina" dangerouslySetInnerHTML={{ __html: qr }} />
+      </section>
+
+      {eigenaar && metContact > 0 && (t.status === "afgerond" || t.status === "bezig") && (
+        <section className="kaart mt-5">
+          <h2 className="mb-1 text-lg font-bold">Contactgegevens wissen (AVG)</h2>
+          <p className="mb-3 text-gedempt">
+            Na het toernooi zijn e-mailadressen en telefoonnummers niet meer nodig. Wis ze van alle {metContact} inschrijvingen; namen en uitslagen blijven bewaard.
+          </p>
+          <form action={contactgegevensWissen.bind(null, id)}>
+            <BevestigKnop vraag="E-mailadressen en telefoonnummers van alle inschrijvingen wissen?" className="knop">Contactgegevens wissen</BevestigKnop>
+          </form>
+        </section>
+      )}
 
       {eigenaar && (
         <section className="kaart mt-8 border-[#5a2326]">

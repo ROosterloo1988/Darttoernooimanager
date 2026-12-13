@@ -264,7 +264,7 @@ create policy "personen eigenaar" on public.personen for all to authenticated
   using (eigenaar_id = auth.uid() and public.is_actief())
   with check (eigenaar_id = auth.uid() and public.is_actief());
 create policy "personen medewerker lezen" on public.personen for select to authenticated
-  using (exists (select 1 from public.toernooi_resultaten r where r.persoon_id = id and public.is_medewerker(r.toernooi_id)));
+  using (exists (select 1 from public.toernooi_resultaten r where r.persoon_id = personen.id and public.is_medewerker(r.toernooi_id)));
 
 -- stand: eigenaar en medewerkers
 create policy "stand lezen" on public.toernooi_stand for select to authenticated

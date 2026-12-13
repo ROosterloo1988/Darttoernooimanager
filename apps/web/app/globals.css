@@ -54,3 +54,8 @@ body { background: var(--color-achtergrond); color: var(--color-tekst); font-fam
 @utility melding-ok {
   @apply rounded-xl border border-accent bg-[#0f2f1e] px-4 py-3 text-[#a8f0c6];
 }
+
+@media print {
+  html, body { background: #fff !important; color: #000; }
+  @page { size: A4 portrait; margin: 12mm; }
+}

@@ -1,0 +1,71 @@
+import { datumLang } from "@/lib/tijd";
+import { euro } from "@/lib/toernooi";
+
+export type MailToernooi = { naam: string; datum: string; starttijd: string | null; locatie: string; inschrijfgeld_centen: number; organisatie: string };
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+function opmaak(titel: string, alineas: string[], knop?: { tekst: string; url: string }, voet?: string) {
+  const html = `<!doctype html><html lang="nl"><body style="margin:0;background:#f2f4f7;font-family:Arial,Helvetica,sans-serif;color:#111">
+<div style="max-width:560px;margin:0 auto;padding:24px">
+<div style="background:#fff;border-radius:12px;padding:24px">
+<h1 style="font-size:22px;margin:0 0 16px">${esc(titel)}</h1>
+${alineas.map((a) => `<p style="font-size:16px;line-height:1.5;margin:0 0 12px">${a}</p>`).join("\n")}
+${knop ? `<p style="margin:20px 0"><a href="${esc(knop.url)}" style="background:#1f8f52;color:#fff;text-decoration:none;padding:12px 18px;border-radius:8px;font-weight:bold;display:inline-block">${esc(knop.tekst)}</a></p>` : ""}
+</div>
+${voet ? `<p style="font-size:13px;color:#667;line-height:1.5;margin:16px 4px">${voet}</p>` : ""}
+</div></body></html>`;
+  const tekst = [titel, "", ...alineas.map((a) => a.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&")), ...(knop ? ["", `${knop.tekst}: ${knop.url}`] : []), ...(voet ? ["", voet.replace(/<[^>]+>/g, "")] : [])].join("\n");
+  return { html, tekst };
+}
+
+function details(t: MailToernooi) {
+  const datum = datumLang(t.datum) + (t.starttijd ? `, aanvang ${t.starttijd.slice(0, 5)} uur` : "");
+  return `<b>${esc(t.naam)}</b><br>${esc(datum)}${t.locatie ? `<br>${esc(t.locatie)}` : ""}${t.inschrijfgeld_centen ? `<br>Inschrijfgeld: ${esc(euro(t.inschrijfgeld_centen))}` : ""}`;
+}
+
+const AVG = "Je gegevens worden alleen gebruikt voor dit toernooi. Je kunt je afmelden via de link in deze mail.";
+
+export function bevestigingMail(o: { naam: string; t: MailToernooi; status: "aangemeld" | "wachtlijst"; positie: number | null; afmeldUrl: string }) {
+  const wacht = o.status === "wachtlijst";
+  return {
+    onderwerp: wacht ? `Wachtlijst: ${o.t.naam}` : `Inschrijving bevestigd: ${o.t.naam}`,
+    ...opmaak(
+      wacht ? "Je staat op de wachtlijst" : "Je bent ingeschreven!",
+      [
+        `Hoi ${esc(o.naam)},`,
+        wacht
+          ? `Het toernooi is vol. Je staat op de wachtlijst op plek <b>${o.positie}</b>. Komt er een plek vrij, dan schuif je automatisch door en krijg je bericht.`
+          : `Bedankt voor je inschrijving. Je bent aangemeld voor:`,
+        details(o.t),
+        ...(o.t.inschrijfgeld_centen && !wacht ? ["Het inschrijfgeld betaal je volgens de afspraken van de organisatie (bijvoorbeeld contant op de dag zelf of via een Tikkie)."] : []),
+        `Groet,<br>${esc(o.t.organisatie)}`,
+      ],
+      { tekst: "Kan je toch niet? Afmelden", url: o.afmeldUrl },
+      AVG,
+    ),
+  };
+}
+
+export function doorgeschovenMail(o: { naam: string; t: MailToernooi; afmeldUrl: string }) {
+  return {
+    onderwerp: `Er is plek: je doet mee aan ${o.t.naam}`,
+    ...opmaak(
+      "Je bent doorgeschoven van de wachtlijst",
+      [`Hoi ${esc(o.naam)},`, "Goed nieuws: er is een plek vrijgekomen en je bent nu ingeschreven voor:", details(o.t), `Groet,<br>${esc(o.t.organisatie)}`],
+      { tekst: "Kan je toch niet? Afmelden", url: o.afmeldUrl },
+      AVG,
+    ),
+  };
+}
+
+export function uitnodigingMail(o: { organisatie: string; toernooi: string; url: string }) {
+  return {
+    onderwerp: `Uitnodiging: medewerker bij ${o.toernooi}`,
+    ...opmaak(
+      "Je bent uitgenodigd als medewerker",
+      [`<b>${esc(o.organisatie)}</b> nodigt je uit om mee te helpen bij het toernooi <b>${esc(o.toernooi)}</b>.`, "Log in (of maak een account aan) met dit e-mailadres om de uitnodiging te accepteren. De link is 14 dagen geldig."],
+      { tekst: "Uitnodiging bekijken", url: o.url },
+    ),
+  };
+}

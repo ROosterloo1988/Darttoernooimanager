@@ -4,7 +4,10 @@ import { revalidatePath } from "next/cache";
 import { maakServerClient } from "@/lib/supabase/server";
 import { vereisProfiel } from "@/lib/auth";
 import { leesToernooiFormulier, type ToernooiStatus } from "@/lib/toernooi";
-import { metMelding } from "@/lib/veilig";
+import { metMelding, siteUrl } from "@/lib/veilig";
+import { mailDoorgeschoven } from "@/lib/mail-versturen";
+import { verstuurMail } from "@/lib/mail";
+import { uitnodigingMail } from "@/lib/mail-sjablonen";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -32,8 +35,13 @@ export async function toernooiBijwerken(id: string, fd: FormData) {
   const supabase = await maakServerClient();
   const { data, error } = await supabase.from("toernooien").update(r.gegevens).eq("id", id).select("id");
   if (error || !data?.length) redirect(metMelding(`/toernooien/${id}/bewerken`, "fout", "Opslaan mislukt" + (error ? ": " + error.message : ": geen rechten om dit toernooi te wijzigen.")));
+  // meer plekken? dan schuift de wachtlijst door (met mail)
+  const { data: door } = await supabase.rpc("wachtlijst_bijwerken", { p_toernooi: id });
+  const n = (door as string[] | null)?.length ?? 0;
+  await mailDoorgeschoven((door as string[]) ?? []);
   revalidatePath("/dashboard");
-  redirect(metMelding(`/toernooien/${id}`, "ok", "Wijzigingen opgeslagen."));
+  revalidatePath(`/toernooien/${id}`, "layout");
+  redirect(metMelding(`/toernooien/${id}`, "ok", "Wijzigingen opgeslagen." + (n ? ` ${n} speler(s) van de wachtlijst doorgeschoven en gemaild.` : "")));
 }
 
 export async function toernooiStatusZetten(id: string, status: ToernooiStatus) {
@@ -60,10 +68,16 @@ export async function medewerkerUitnodigen(id: string, fd: FormData) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) redirect(metMelding(terug, "fout", "Vul een geldig e-mailadres in."));
   if (email === p.email.toLowerCase()) redirect(metMelding(terug, "fout", "Je kunt jezelf niet uitnodigen."));
   const supabase = await maakServerClient();
-  const { error } = await supabase.from("uitnodigingen").insert({ toernooi_id: id, email, aangemaakt_door: p.id });
-  if (error) redirect(metMelding(terug, "fout", "Uitnodigen mislukt: alleen de organisator kan medewerkers uitnodigen."));
+  const { data, error } = await supabase.from("uitnodigingen").insert({ toernooi_id: id, email, aangemaakt_door: p.id }).select("token, toernooien(naam)").single();
+  if (error || !data) redirect(metMelding(terug, "fout", "Uitnodigen mislukt: alleen de organisator kan medewerkers uitnodigen."));
+  const m = uitnodigingMail({
+    organisatie: p.organisatie_naam || p.naam || p.email,
+    toernooi: (data.toernooien as unknown as { naam: string } | null)?.naam ?? "",
+    url: `${siteUrl()}/uitnodiging/${data.token}`,
+  });
+  const gemaild = await verstuurMail({ aan: email, onderwerp: m.onderwerp, html: m.html, tekst: m.tekst, antwoordAan: p.email });
   revalidatePath(terug);
-  redirect(metMelding(terug, "ok", `Uitnodiging voor ${email} aangemaakt. Kopieer de link en stuur hem door.`));
+  redirect(metMelding(terug, "ok", gemaild ? `Uitnodiging gemaild naar ${email}. Je kunt de link ook zelf kopiëren.` : `Uitnodiging voor ${email} aangemaakt, maar de mail kon niet worden verstuurd. Kopieer de link en stuur hem zelf door.`));
 }
 
 export async function uitnodigingIntrekken(id: string, uitnodigingId: string) {
