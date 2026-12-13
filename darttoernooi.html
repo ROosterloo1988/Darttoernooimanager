@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Darttoernooi</title>
+<style>
+:root{
+  --bg:#f2f5f9;--card:#ffffff;--card2:#eaf0f6;--line:#c3cdd8;--text:#101820;--muted:#55626f;
+  --acc:#1f9d55;--acc2:#1b8a4b;--warn:#e09b00;--bad:#d93636;--blue:#1f6fd1;--r:14px;
+  --okText:#14703b;--warnText:#8a5600;
+  --dangerBg:#fde8e8;--dangerInk:#8f1d1d;--onBg:#dceaff;--inputBg:#fff;--headerBg:#fff;
+  --okBg:#e1f5e8;--okInk:#14592f;--warnBg:#fff2d3;--warnInk:#704700;--blueBg:#e1edff;--blueInk:#154e96;
+  --fitGoed:#2f6f49;--chipBg:#e9eff6;--chipLine:#b3c1d0;--selBg:#ffeab0;--selInk:#3d2a00;
+  --mhBg:#f1f4f8;--winBg:#dcf3e4;--winInk:#0c3d20;--loseInk:#8793a0;--tbdInk:#98a3ae;--gereedLine:#8e9cab;
+  --champBg:linear-gradient(90deg,#fff1c4,#fff);--checkBg:#eaf7ef;--checkWarnBg:#fff6dc;
+  --written:#7b5cf0;--playBg:#fff7e3;--sep:#a9b4c0;--toastBg:#16212c;--toastInk:#fff;
+}
+:root[data-theme="donker"]{
+  --bg:#0b0f14;--card:#141b24;--card2:#1c2531;--line:#2f3b4a;--text:#f1f4f8;--muted:#a3b0be;
+  --acc:#38d176;--acc2:#1b7a44;--warn:#ffc24a;--bad:#ff6b6b;--blue:#5aa9ff;
+  --okText:#38d176;--warnText:#ffc24a;
+  --dangerBg:#4d1a1a;--dangerInk:#ffd0d0;--onBg:#123d63;--inputBg:#0e141b;--headerBg:#070a0e;
+  --okBg:#12391f;--okInk:#c9f7da;--warnBg:#3d300f;--warnInk:#ffe3a3;--blueBg:#10304f;--blueInk:#cfe6ff;
+  --fitGoed:#b7e4c7;--chipBg:#223042;--chipLine:#3a4d63;--selBg:#5a4510;--selInk:#fff;
+  --mhBg:#10161e;--winBg:#14432a;--winInk:#fff;--loseInk:#7d8896;--tbdInk:#5f6b78;--gereedLine:#4b5a6b;
+  --champBg:linear-gradient(90deg,#3a2c05,#141b24);--checkBg:#0f2418;--checkWarnBg:#2a220c;
+  --written:#9a7bff;--playBg:#221c0c;--sep:#4b5a6b;--toastBg:#e9eef4;--toastInk:#0b0f14;
+}
+:root[data-theme="donker"] header{box-shadow:none}
+*{box-sizing:border-box}
+html{font-size:18px;-webkit-text-size-adjust:100%}
+@media (min-width:1000px){html{font-size:19px}}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.35;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:contain;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3,h4{margin:.2rem 0 .6rem;line-height:1.2}
+h2{font-size:1.45rem}h3{font-size:1.2rem}h4{font-size:1.02rem}
+p{margin:.4rem 0}
+button{font:inherit;color:inherit;min-height:52px;min-width:52px;padding:.45rem 1rem;border-radius:12px;border:2px solid var(--line);background:var(--card2);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:active{transform:scale(.97)}
+button.pri{background:var(--acc2);border-color:var(--acc2);color:#fff;font-weight:700}
+button.danger{background:var(--dangerBg);border-color:var(--bad);color:var(--dangerInk)}
+button.on{background:var(--onBg);border-color:var(--blue);font-weight:700}
+button.big{font-size:1.15rem;padding:.7rem 1.4rem;min-height:64px}
+button:disabled{opacity:.38;cursor:not-allowed;transform:none}
+input,select{font:inherit;min-height:52px;padding:.4rem .8rem;border-radius:12px;border:2px solid var(--line);background:var(--inputBg);color:var(--text);max-width:100%}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+small,.muted{color:var(--muted)}
+.hint{color:var(--muted);font-size:.92rem}
+.warn{color:var(--warnText)}
+.bad{color:var(--bad)}
+.ok{color:var(--okText)}
+
+/* header */
+header{position:sticky;top:0;z-index:20;background:var(--headerBg);box-shadow:0 2px 8px #0001;border-bottom:2px solid var(--line);padding:.4rem .6rem 0;padding-top:max(.4rem,env(safe-area-inset-top))}
+.bar{display:flex;align-items:center;gap:.5rem}
+.title{flex:1;font-weight:800;font-size:1.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.title .dot{display:inline-block;width:.8rem;height:.8rem;border-radius:50%;background:var(--acc);margin-right:.4rem;box-shadow:0 0 0 3px #b3262655}
+.hbtns{display:flex;gap:.4rem;align-items:center}
+.hbtns button{padding:.3rem .8rem}
+#undoLbl{font-size:.78rem;color:var(--muted);max-width:28vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs{display:flex;gap:.35rem;overflow-x:auto;padding:.45rem 0 .5rem;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{white-space:nowrap;background:transparent;border-color:transparent;color:var(--muted);font-weight:600}
+.tab.active{background:var(--card2);border-color:var(--acc);color:var(--text)}
+.tab .cnt{display:inline-block;background:var(--warn);color:#000;border-radius:99px;padding:0 .45rem;font-size:.8rem;margin-left:.3rem}
+
+main{padding:.9rem;max-width:1500px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);box-shadow:0 1px 3px #0000000f;border-radius:var(--r);padding:1rem;margin-bottom:1rem}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+.row.end{justify-content:flex-end}
+.spacer{flex:1}
+.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+.grid.small{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.big{font-size:1.2rem}
+.pill{display:inline-block;padding:.1rem .6rem;border-radius:99px;font-size:.85rem;font-weight:700;background:var(--card2);border:1px solid var(--line)}
+.pill.ok{background:var(--okBg);border-color:var(--acc);color:var(--okInk)}
+.pill.open{background:var(--warnBg);border-color:var(--warn);color:var(--warnInk)}
+.pill.busy{background:var(--warnBg);border-color:var(--warn);color:var(--warnInk)}
+.pill.blue{background:var(--blueBg);border-color:var(--blue);color:var(--blueInk)}
+.pill.bad{background:var(--dangerBg);border-color:var(--bad);color:var(--dangerInk)}
+
+/* steps */
+.steps{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem}
+.step{flex:1;min-width:120px;padding:.5rem .7rem;border-radius:10px;background:var(--card2);border:2px solid var(--line);color:var(--muted);font-size:.9rem}
+.step b{display:block;color:var(--text);font-size:1rem}
+.step.done{border-color:var(--acc2)}
+.step.cur{border-color:var(--acc);background:var(--okBg)}
+
+/* register */
+.addrow{display:flex;gap:.6rem}
+.addrow input{flex:1;font-size:1.25rem;min-height:60px}
+.plist{list-style:none;padding:0;margin:0}
+.plist li{display:flex;align-items:center;gap:.6rem;padding:.35rem 0;border-bottom:1px solid var(--line)}
+.plist .nr{width:2.4rem;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.plist .nm{flex:1;font-size:1.15rem;font-weight:600;overflow-wrap:anywhere}
+.count{font-size:2.4rem;font-weight:800;color:var(--acc);line-height:1}
+
+/* settings */
+.sets{display:grid;gap:.8rem 1.4rem;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.set label{display:block;font-size:.9rem;color:var(--muted);margin-bottom:.25rem}
+.stepper{display:flex;align-items:center;gap:.4rem}
+.stepper span{min-width:3.2rem;text-align:center;font-size:1.4rem;font-weight:800}
+.stepper button{font-size:1.4rem;padding:0;width:56px}
+
+/* proposals */
+.prop{border:2px solid var(--line);border-radius:var(--r);padding:1rem;background:var(--card);display:flex;flex-direction:column}
+.prop.best{border-color:var(--acc)}
+.prop ul{margin:.5rem 0 .8rem;padding-left:1.1rem}
+.prop li{margin:.25rem 0}
+.prop .spacer{flex:1}
+.tagrow{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.4rem}
+.fit-perfect{color:var(--okText)}.fit-goed{color:var(--fitGoed)}.fit-matig{color:var(--warnText)}
+
+/* pools */
+.pool{position:relative}
+.poolh{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.6rem}
+.poolh h3{margin:0}
+.poolh select{min-height:48px}
+.chips{display:flex;flex-wrap:wrap;gap:.45rem;min-height:56px}
+.chip{touch-action:none;background:var(--chipBg);border-color:var(--chipLine);font-weight:600}
+.chip.sel{background:var(--selBg);border-color:var(--warn);color:var(--selInk)}
+.chip.dragging{opacity:.35}
+.ghost{position:fixed;z-index:100;pointer-events:none;transform:translate(-50%,-60%) scale(1.08);box-shadow:0 10px 30px #0004;opacity:.95}
+.pool.drop-hover,.chip.drop-hover{outline:3px dashed var(--warn);outline-offset:2px}
+.pool.target{border-color:var(--warn)}
+.sched ol{margin:.2rem 0;padding-left:1.6rem}
+.sched li{padding:.28rem 0;border-bottom:1px dashed var(--line)}
+.sched .tl{color:var(--muted);font-size:.9rem;white-space:nowrap}
+
+/* ranking */
+.rankbtns{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.5rem}
+.rk{display:flex;align-items:center;gap:.5rem;text-align:left;min-height:60px;font-weight:600}
+.rk .pos{display:inline-flex;align-items:center;justify-content:center;min-width:2.4rem;height:2.4rem;border-radius:50%;background:var(--inputBg);border:2px dashed var(--line);font-weight:800;color:var(--muted);flex:none}
+.rk.placed{background:var(--okBg);border-color:var(--acc)}
+.rk.placed .pos{background:var(--acc);border:0;color:#fff}
+.pool.done{border-color:var(--acc2)}
+.rankline{margin-top:.6rem;font-size:.95rem;color:var(--muted)}
+.progress{height:14px;background:var(--card2);border-radius:99px;overflow:hidden;margin:.5rem 0}
+.progress>div{height:100%;background:var(--acc)}
+
+/* bracket */
+.subtabs{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.8rem}
+.bracket{display:flex;gap:1rem;overflow-x:auto;padding:.3rem .2rem 1rem;align-items:stretch;-webkit-overflow-scrolling:touch}
+.round{display:flex;flex-direction:column;min-width:235px;max-width:260px;flex:none}
+.round h4{text-align:center;color:var(--muted);margin-bottom:.5rem;font-size:.95rem;text-transform:uppercase;letter-spacing:.03em}
+.rcol{display:flex;flex-direction:column;justify-content:space-around;flex:1;gap:.6rem}
+.match{background:var(--card);border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.match .mh{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;border:0;border-radius:0;border-bottom:1px solid var(--line);background:var(--mhBg);color:var(--muted);font-size:.8rem;padding:.25rem .6rem;text-align:left;gap:.3rem}
+.match .pl{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;border-radius:0;background:transparent;text-align:left;min-height:52px;padding:.35rem .7rem;font-weight:600;gap:.4rem}
+.match .pl+.pl{border-top:1px solid var(--line)}
+.match .pl small{font-weight:500}
+.match .pl.win{background:var(--winBg);color:var(--winInk)}
+.match .pl.win::after{content:"✔";color:var(--acc);margin-left:.3rem}
+.match .pl.lose{color:var(--loseInk);text-decoration:line-through}
+.match .pl.tbd{color:var(--tbdInk);font-style:italic;font-weight:400}
+.match.st-bord{border-color:var(--blue)}
+.match.st-bord.playing{border-color:var(--warn)}
+.match.st-gereed{border-color:var(--gereedLine)}
+.match.st-bye{opacity:.6;border-style:dashed}
+.match.st-bye .pl{min-height:40px}
+.champ{background:var(--champBg);border:2px solid #d4a72c;border-radius:var(--r);padding:.8rem 1rem;margin-bottom:1rem;font-size:1.15rem}
+.champ b{font-size:1.4rem}
+.check{border-left:6px solid var(--acc);background:var(--checkBg)}
+.check.warnbox{border-left-color:var(--warn);background:var(--checkWarnBg)}
+.check ul{margin:.3rem 0;padding-left:1.2rem}
+
+/* boards */
+.boards{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.bcard{text-align:left;display:block;width:100%;padding:.8rem 1rem;border-radius:var(--r);background:var(--card);border:2px solid var(--line);min-height:150px}
+.bcard .bn{font-size:1.5rem;font-weight:800}
+.bcard .vs{font-size:1.15rem;font-weight:700;margin:.35rem 0}
+.bcard.free{border-style:dashed}
+.bcard.assigned{border-color:var(--blue)}
+.bcard.written{border-color:var(--written)}
+.bcard.playing{border-color:var(--warn);background:var(--playBg)}
+.bcard.off{opacity:.45}
+
+/* slips */
+.slip{background:var(--card);border:2px solid var(--blue);border-radius:var(--r);padding:.8rem 1rem;margin-bottom:.8rem}
+.slip.written{border-color:var(--written)}
+.slip.playing{border-color:var(--warn);background:var(--playBg)}
+.slip.queued{border-color:var(--line);border-style:dashed}
+.sline{display:flex;flex-wrap:wrap;gap:.3rem .7rem;align-items:baseline;font-size:1.2rem}
+.sline .sep{color:var(--sep)}
+.sline .sb{font-weight:800;color:var(--blue)}
+.sline b{font-weight:800}
+.sbtns{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem}
+.why{font-size:.82rem;color:var(--muted);margin-top:.2rem}
+
+/* modal */
+.back{position:fixed;inset:0;background:#1018207a;z-index:50;display:flex;align-items:center;justify-content:center;padding:1rem}
+.dlg{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:1.2rem;width:min(640px,100%);max-height:92vh;overflow:auto}
+.dlg-btns{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:flex-end;margin-top:1rem}
+.winbtns{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin:.6rem 0}
+.winbtn{min-height:90px;font-size:1.25rem;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.winbtn.on{background:var(--winBg);border-color:var(--acc)}
+.plpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.5rem}
+.plpick button{text-align:left;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.plpick button small{font-size:.78rem}
+.dlg input{width:100%;font-size:1.2rem}
+
+#toast{position:fixed;left:50%;bottom:calc(1rem + env(safe-area-inset-bottom));transform:translate(-50%,150%);background:var(--toastBg);color:var(--toastInk);padding:.5rem .6rem .5rem 1rem;border-radius:14px;z-index:60;display:flex;gap:.8rem;align-items:center;transition:transform .2s;max-width:92vw;font-weight:600;box-shadow:0 8px 30px #0005}
+#toast{visibility:hidden}
+#toast.show{transform:translate(-50%,0);visibility:visible}
+#toast button{background:var(--toastInk);color:var(--toastBg);border-color:var(--toastInk);min-height:48px}
+
+@media (max-width:620px){
+  main{padding:.6rem}
+  .winbtns{grid-template-columns:1fr}
+  .addrow{flex-direction:column}
+  #undoLbl{display:none}
+}
+@media print{
+  header,#toast,#modal,.noprint,button{display:none!important}
+  body{background:#fff;color:#000}
+  .card,.sched,.slip{background:#fff;color:#000;border:1px solid #888;break-inside:avoid}
+  .muted,.hint,small,.sched .tl{color:#333}
+  .grid{display:block}
+}
+/* ---------- afdrukken (A4) ---------- */
+#print{display:none}
+@media print{
+  body.printing > :not(#print){display:none!important}
+  body.printing #print{display:block!important}
+  body.printing{background:#fff}
+  .pr-page{break-after:page;page-break-after:always;width:auto!important;min-height:0!important;padding:0!important;box-shadow:none!important;margin:0!important;zoom:1!important}
+  .pr-page:last-child{break-after:auto;page-break-after:auto}
+}
+.pr-page{background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:1.25;width:192mm;-webkit-print-color-adjust:exact;print-color-adjust:exact;text-align:left}
+.pr-page.pr-land{width:279mm}
+.pr-page *{color:#000}
+.pr-preview{background:#8e99a5;padding:14px;border-radius:12px;overflow:auto}
+.pr-preview .pr-page{margin:0 auto 14px;padding:9mm;box-shadow:0 3px 14px #0006;zoom:.6;min-height:279mm}
+.pr-preview .pr-page.pr-land{min-height:192mm}
+@media (max-width:700px){.pr-preview .pr-page{zoom:.4}}
+.pr-small{font-size:8.5pt;color:#444!important}
+.pr-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2pt solid #000;padding-bottom:2mm;margin-bottom:4mm;gap:6mm}
+.pr-head h1{font-size:22pt;margin:0;line-height:1.1}
+.pr-meta{text-align:right;font-size:10pt}
+.pr-meta b{font-size:14pt}
+.pr-h2{font-size:12pt;font-weight:700;margin:5mm 0 2mm}
+.pr-tab{width:100%;border-collapse:collapse}
+.pr-tab th,.pr-tab td{border:.8pt solid #000;padding:1mm 2mm;vertical-align:middle}
+.pr-tab th{font-size:8.5pt;background:#e3e3e3;font-weight:700;text-align:center}
+.pr-tab td{height:8.5mm}
+.pr-c{width:14mm;text-align:center}.pr-n{width:8mm;text-align:center;font-weight:700}.pr-w{width:17mm;text-align:center}
+.pr-name{font-size:12.5pt;font-weight:700}
+.pr-name small{font-size:8pt;font-weight:400}
+.pr-x{background:#9c9c9c!important}
+.pr-box{display:inline-block;width:5mm;height:5mm;border:1pt solid #000;vertical-align:middle}
+.pr-res{font-size:12pt;letter-spacing:1mm;text-align:center;white-space:nowrap}
+.pr-two{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+.pr-slip{border:1.3pt solid #000;border-radius:2.5mm;padding:2.6mm 4mm;height:62mm;display:flex;flex-direction:column;gap:1.4mm;margin-bottom:9mm;position:relative;break-inside:avoid;page-break-inside:avoid}
+.pr-slip:last-child{margin-bottom:0}
+.pr-slip+.pr-slip::before{content:"✂";position:absolute;top:-5.2mm;left:-2mm;right:-2mm;border-top:1pt dashed #888;font-size:9pt;line-height:0;color:#888}
+.pr-sh{display:flex;justify-content:space-between;align-items:baseline;gap:4mm;font-size:12pt}
+.pr-sh2{display:flex;justify-content:space-between;font-size:9.5pt}
+.pr-big{font-size:17pt}
+.pr-sf{display:flex;justify-content:space-between;font-size:10pt;margin-top:auto;gap:4mm}
+.pr-sf b{font-size:12pt}
+.pr-br{display:flex;gap:3.5mm;height:168mm}
+.pr-col{flex:1;display:flex;flex-direction:column;min-width:0}
+.pr-rh{text-align:center;font-weight:700;font-size:9pt;height:6mm;text-transform:uppercase}
+.pr-ms{flex:1;display:flex;flex-direction:column;justify-content:space-around}
+.pr-m{border:.9pt solid #000;background:#fff}
+.pr-m .r{display:flex;align-items:stretch;border-top:.6pt solid #999;min-height:6.5mm}
+.pr-m .r:first-of-type{border-top:0}
+.pr-m .nm{flex:1;padding:.6mm 1.6mm;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:flex;align-items:center;gap:1mm}
+.pr-m .nm small{font-size:.75em;color:#444!important}
+.pr-m .sc{width:7mm;border-left:.6pt solid #999}
+.pr-m .r.w{font-weight:700}
+.pr-m .r.l .nm{color:#777!important;text-decoration:line-through}
+.pr-m .r.bye .nm{font-style:italic;color:#777!important}
+.pr-lab{font-size:6.5pt;color:#333!important;margin-bottom:.4mm;white-space:nowrap;overflow:hidden}
+.pr-s2 .pr-m,.pr-s4 .pr-m,.pr-s8 .pr-m{font-size:11pt}.pr-s4 .pr-m .r,.pr-s8 .pr-m .r,.pr-s2 .pr-m .r{min-height:9mm}
+.pr-s16 .pr-m{font-size:9pt}.pr-s16 .pr-m .r{min-height:6.5mm}
+.pr-s32 .pr-m{font-size:7pt}.pr-s32 .pr-m .r{min-height:4.1mm}.pr-s32 .pr-lab{font-size:5.5pt}
+.pr-s64 .pr-m{font-size:5.5pt}.pr-s64 .pr-m .r{min-height:2.4mm}.pr-s64 .pr-lab{display:none}
+.pr-champ{border:1.6pt solid #000;padding:2mm;font-weight:700;text-align:center;font-size:11pt}
+.pr-pools{display:grid;grid-template-columns:repeat(3,1fr);gap:5mm}.pr-pools.pr-cols2{grid-template-columns:1fr 1fr}
+.pr-pools .pr-pool h3{font-size:20pt}.pr-pools .pr-pool ol{font-size:15pt;line-height:1.45}.pr-pools .pr-pool h3 span{font-size:13pt}
+.pr-pools.pr-many .pr-pool h3{font-size:15pt}.pr-pools.pr-many .pr-pool ol{font-size:11.5pt;line-height:1.3}
+.pr-pool{border:1.2pt solid #000;border-radius:2mm;padding:2mm 3mm;break-inside:avoid}
+.pr-pool h3{margin:0 0 1mm;font-size:14pt;display:flex;justify-content:space-between;align-items:baseline}
+.pr-pool h3 span{font-size:10pt;font-weight:400}
+.pr-pool ol{margin:0;padding-left:6mm;font-size:11pt}
+.pr-note{border:1pt dashed #000;padding:4mm;font-size:12pt}
+.pr-line{display:inline-block;width:62mm;border-bottom:.9pt solid #000;height:1.1em;vertical-align:baseline}
+.pr-line-s{width:18mm}
+.pr-pools.pr-blank .pr-pool ol{font-size:12pt;line-height:2.05}
+.pr-pools.pr-blank .pr-pool li{border-bottom:.6pt solid #999}
+.pr-pools.pr-blank .pr-pool h3{font-size:13pt}
+.pr-reg td{height:8.2mm}
+.pr-blankbr .pr-br{height:150mm}
+.pr-tab td.pr-name:empty{width:62mm}
+.pr-blankbr .pr-m .r{min-height:8mm}.pr-blankbr.pr-s16 .pr-m .r{min-height:6.6mm}.pr-blankbr.pr-s32 .pr-m .r{min-height:3.9mm}.pr-s32 .pr-m .nm{padding:0 1.2mm}
+</style>
+<style id="pageStyle">@page{size:A4 portrait;margin:9mm}</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="title" id="ttl"></div>
+    <div class="hbtns">
+      <span id="undoLbl"></span>
+      <button id="btnTheme" data-a="theme" title="Licht / donker">🌙</button>
+      <button id="btnUndo" data-a="undo" title="Laatste stap ongedaan maken">↶ Ongedaan</button>
+      <button id="btnRedo" data-a="redo" title="Opnieuw uitvoeren">↷</button>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main id="app"></main>
+<div id="modal"></div>
+<div id="dlg"></div>
+<div id="toast"></div>
+<div id="print"></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+
+<!-- ===================== LOGICA (zonder DOM, testbaar) ===================== -->
+<script id="logic">
+(function (G) {
+'use strict';
+const L = {};
+
+L.range = n => Array.from({ length: n }, (_, i) => i);
+L.shuffle = function (arr, rnd) {
+  rnd = rnd || Math.random; const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+};
+L.nextPow2 = n => { let s = 1; while (s < n) s *= 2; return s; };
+L.log2 = n => 31 - Math.clz32(n);
+// order[slot] = seed (1-based); standaard toernooi-plaatsing
+L.seedOrder = function (S) {
+  let o = [1];
+  while (o.length < S) { const n = o.length * 2, x = []; for (const s of o) x.push(s, n + 1 - s); o = x; }
+  return o;
+};
+// ronde (1 = eerste ronde, log2(S) = finale) waarin plekken a en b elkaar kunnen treffen
+L.meetRound = (a, b) => 32 - Math.clz32(a ^ b);
+L.roundName = function (S, r) {
+  const left = S >> r;
+  const names = { 2: 'Finale', 4: 'Halve finale', 8: 'Kwartfinale', 16: 'Achtste finale', 32: 'Zestiende finale', 64: '1/32 finale', 128: '1/64 finale' };
+  return names[left] || ('Ronde ' + (r + 1));
+};
+L.roundNameByNum = function (S, roundNum) { return L.roundName(S, roundNum - 1); };
+L.poolName = i => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(Math.floor(i / 26) + 1) : '');
+L.rr = n => n * (n - 1) / 2;
+L.splitSizes = (N, P) => { const b = Math.floor(N / P), x = N % P; return L.range(P).map(i => b + (i < x ? 1 : 0)); };
+L.describeSizes = function (sizes) {
+  const m = new Map(); sizes.forEach(s => m.set(s, (m.get(s) || 0) + 1));
+  return [...m.entries()].sort((a, b) => b[0] - a[0]).map(([s, c]) => c + ' ' + (c === 1 ? 'poule' : 'poules') + ' van ' + s).join(' en ');
+};
+L.fmtMin = function (m) {
+  m = Math.round(m); const h = Math.floor(m / 60), r = m % 60;
+  if (!h) return r + ' min';
+  return h + 'u' + (r ? ' ' + String(r).padStart(2, '0') + 'm' : '');
+};
+// Poules over borden verdelen (grootste eerst naar het minst belaste bord)
+L.assignBoards = function (sizes, B) {
+  B = Math.max(1, B); const loads = new Array(B).fill(0), res = new Array(sizes.length);
+  const idx = L.range(sizes.length).sort((a, b) => sizes[b] - sizes[a] || a - b);
+  for (const i of idx) { let best = 0; for (let b = 1; b < B; b++) if (loads[b] < loads[best]) best = b; res[i] = best + 1; loads[best] += L.rr(sizes[i]); }
+  return res;
+};
+// aantal doorgaande spelers per poule; l < 0 = alle overige
+L.qualCount = function (size, w, l) {
+  const wq = Math.min(size, w), rest = size - wq;
+  return { w: wq, l: l < 0 ? rest : Math.min(rest, l) };
+};
+L.bracketInfo = function (M) {
+  if (M < 2) return { M, size: M, byes: 0, fit: M ? 'enkel' : 'geen' };
+  const S = L.nextPow2(M);
+  return { M, size: S, byes: S - M, fit: S === M ? 'perfect' : (S - M <= S / 4 ? 'goed' : 'matig') };
+};
+L.koRounds = function (M) { // echte wedstrijden per ronde
+  if (M < 2) return [];
+  const S = L.nextPow2(M), R = L.log2(S), res = [];
+  for (let r = 0; r < R; r++) res.push(r === 0 ? M - S / 2 : S >> (r + 1));
+  return res;
+};
+L.koMinutes = function (Ms, B, minutes, thirds) {
+  const layers = {};
+  Ms.forEach((M, k) => {
+    const rr = L.koRounds(M), R = rr.length;
+    rr.forEach((c, r) => { const key = R - r; layers[key] = (layers[key] || 0) + c + ((thirds && thirds[k] && key === 1 && R >= 2) ? 1 : 0); });
+  });
+  let t = 0; for (const k in layers) t += Math.ceil(layers[k] / Math.max(1, B)) * minutes;
+  return t;
+};
+L.evalPlan = function (sizes, B, minutes, w, l, thirds) {
+  const P = sizes.length, matches = sizes.map(L.rr), total = matches.reduce((a, b) => a + b, 0);
+  const boardOf = L.assignBoards(sizes, B), loads = new Array(B).fill(0), cnt = new Array(B).fill(0);
+  boardOf.forEach((b, i) => { loads[b - 1] += matches[i]; cnt[b - 1]++; });
+  const used = cnt.filter(c => c > 0);
+  const poolMin = Math.max(...loads) * minutes;
+  let W = 0, Lq = 0; sizes.forEach(s => { const q = L.qualCount(s, w, l); W += q.w; Lq += q.l; });
+  const wInfo = L.bracketInfo(W), lInfo = L.bracketInfo(Lq);
+  const koMin = L.koMinutes([W, Lq], B, minutes, thirds);
+  const small = Math.min(...sizes) < 3;
+  let score = poolMin + koMin + wInfo.byes * 4 + lInfo.byes * 2;
+  sizes.forEach(s => { if (s < 4) score += 15 * (4 - s); if (s > 6) score += 10 * (s - 6); });
+  if (small) score += 200;
+  if (P < B) score += (B - P) * 3;
+  return { key: sizes.join('-'), sizes, P, matches, total, boardOf, loads, ppbMin: Math.min(...used), ppbMax: Math.max(...used), boardsUsed: used.length, poolMin, koMin, W, L: Lq, wInfo, lInfo, small, score };
+};
+L.proposals = function (N, B, minutes, w, l, thirds) {
+  const all = [], maxSize = N <= 10 ? N : 8;
+  for (let P = 1; P <= Math.floor(N / 2); P++) {
+    const sizes = L.splitSizes(N, P);
+    if (sizes[0] > maxSize || sizes[sizes.length - 1] < 2) continue;
+    all.push(L.evalPlan(sizes, B, minutes, w, l, thirds));
+  }
+  let good = all.filter(p => !p.small);
+  if (good.length < 3) good = good.concat(all.filter(p => p.small).slice(0, 3 - good.length));
+  good.sort((a, b) => a.score - b.score);
+  return good;
+};
+
+// Speelvolgorde van een poule (round robin) met eerlijk roulerende teller uit dezelfde poule
+L.poolSchedule = function (pids) {
+  const n = pids.length; if (n < 2) return [];
+  const pairs = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) pairs.push([i, j]);
+  const last = new Array(n).fill(-9), games = new Array(n).fill(0), order = [];
+  while (pairs.length) {
+    const t = order.length; let bk = 0, bs = -Infinity;
+    pairs.forEach(([a, b], k) => {
+      const ra = t - last[a], rb = t - last[b];
+      const s = Math.min(ra, rb, 3) * 1000 - (games[a] + games[b]) * 20 + Math.min(ra + rb, 30);
+      if (s > bs) { bs = s; bk = k; }
+    });
+    const [a, b] = pairs.splice(bk, 1)[0]; order.push([a, b]); last[a] = last[b] = t; games[a]++; games[b]++;
+  }
+  const cnt = new Array(n).fill(0); let prev = -1;
+  const tel = order.map(([a, b], k) => {
+    const nx = order[k + 1] || [];
+    const key = x => cnt[x] * 100 + (x === prev ? 10 : 0) + (nx.includes(x) ? 5 : 0) + x * 0.001;
+    const cand = L.range(n).filter(x => x !== a && x !== b).sort((x, y) => key(x) - key(y));
+    let t = null; if (cand.length) { t = cand[0]; cnt[t]++; prev = t; }
+    return t;
+  });
+  // eerlijk maken: tellerbeurten verschuiven (via ketens) tot het verschil hoogstens 1 is
+  if (n >= 3) {
+    for (let guard = 0; guard < 200; guard++) {
+      const mx = Math.max(...cnt), mn = Math.min(...cnt); if (mx - mn <= 1) break;
+      const from = cnt.indexOf(mx);
+      // BFS over spelers: van speler x kan een beurt naar y als er een wedstrijd is waar x telt en y niet speelt
+      const par = new Array(n).fill(-2), viaM = new Array(n).fill(-1), q = [from]; par[from] = -1; let goal = -1;
+      while (q.length && goal < 0) {
+        const x = q.shift();
+        for (let k = 0; k < order.length && goal < 0; k++) {
+          if (tel[k] !== x) continue;
+          for (let y = 0; y < n; y++) {
+            if (par[y] !== -2 || order[k].includes(y)) continue;
+            par[y] = x; viaM[y] = k;
+            if (cnt[y] <= mx - 2) { goal = y; break; }
+            q.push(y);
+          }
+        }
+      }
+      if (goal < 0) break;
+      cnt[from]--; cnt[goal]++;
+      for (let y = goal; par[y] !== -1; y = par[y]) tel[viaM[y]] = y;
+    }
+  }
+  return order.map(([a, b], k) => ({ a: pids[a], b: pids[b], t: tel[k] == null ? null : pids[tel[k]] }));
+};
+
+L.qualifiers = function (pools, w, l) {
+  const W = [], Lq = [];
+  pools.forEach((p, pi) => p.ranking.forEach((pid, k) => {
+    const place = k + 1;
+    if (place <= w) W.push({ pid, pool: pi, place });
+    else if (l < 0 || place <= w + l) Lq.push({ pid, pool: pi, place });
+  }));
+  return { W, L: Lq };
+};
+
+/* Knock-out schema opbouwen.
+   Harde eis: spelers uit dezelfde poule (k stuks) in verschillende delen van het schema
+   (k=2: verschillende helften -> pas in de finale; k=3/4: verschillende kwarten; ...).
+   Daarna: geen twee 'beste plaatsen' (poulewinnaars) tegen elkaar in ronde 1, vrijlotingen naar
+   de best geplaatsten, en beste plaatsen zo goed mogelijk verspreid. */
+L.buildBracket = function (ents, rnd, budget) {
+  rnd = rnd || Math.random; budget = budget || 300;
+  const M = ents.length;
+  if (M < 2) return { size: M, slots: ents.map(e => e.pid), cost: 0 };
+  const S = L.nextPow2(M), R = L.log2(S), order = L.seedOrder(S);
+  const place = ents.map(e => e.place), top = Math.min(...place);
+  const byPool = {}; ents.forEach((e, i) => (byPool[e.pool] = byPool[e.pool] || []).push(i));
+  const groups = Object.values(byPool).filter(g => g.length > 1).map(g => ({ m: g, minR: Math.max(1, R - Math.ceil(Math.log2(g.length)) + 1) }));
+  const tiers = {}; ents.forEach((e, i) => (tiers[e.place] = tiers[e.place] || []).push(i));
+  const tierKeys = Object.keys(tiers).map(Number).sort((a, b) => a - b);
+  const slotOf = new Array(M), slots = new Array(S), bye = new Array(M);
+  function cost() {
+    let hard = 0, med = 0, soft = 0;
+    for (const g of groups) {
+      const m = g.m;
+      for (let a = 0; a < m.length; a++) for (let b = a + 1; b < m.length; b++) {
+        const r = L.meetRound(slotOf[m[a]], slotOf[m[b]]); if (r < g.minR) hard += (g.minR - r) * (g.minR - r);
+      }
+    }
+    bye.fill(false); const holders = [];
+    for (let k = 0; k < S; k += 2) {
+      const x = slots[k], y = slots[k + 1];
+      if (x >= 0 && y >= 0) { if (place[x] === top && place[y] === top) med++; else if (place[x] === place[y]) soft += 2; }
+      else { const h = x >= 0 ? x : y; bye[h] = true; holders.push(h); }
+    }
+    for (const h of holders) for (let i = 0; i < M; i++) if (!bye[i] && place[i] < place[h]) med++;
+    for (let d = 1; d < R; d++) {
+      const sh = R - d, cnt = new Array(1 << d).fill(0);
+      for (let i = 0; i < M; i++) if (place[i] === top) cnt[slotOf[i] >> sh]++;
+      for (const c of cnt) soft += c * c;
+    }
+    return hard * 1e9 + med * 1e5 + soft;
+  }
+  function swap(i, j) { const a = slotOf[i], b = slotOf[j]; slotOf[i] = b; slotOf[j] = a; slots[a] = j; slots[b] = i; }
+  const deadline = Date.now() + budget; let best = null, bestCost = Infinity;
+  for (let att = 0; att < 80; att++) {
+    const seq = []; for (const t of tierKeys) seq.push(...L.shuffle(tiers[t], rnd));
+    slots.fill(-1);
+    for (let s = 0; s < S; s++) { const sd = order[s]; if (sd <= M) { slots[s] = seq[sd - 1]; slotOf[seq[sd - 1]] = s; } }
+    let cur = cost(), improved = true;
+    while (improved) {
+      improved = false;
+      for (let i = 0; i < M; i++) for (let j = i + 1; j < M; j++) {
+        swap(i, j); const c = cost();
+        if (c < cur) { cur = c; improved = true; } else swap(i, j);
+      }
+      if (att > 0 && Date.now() > deadline) break;
+    }
+    if (cur < bestCost) { bestCost = cur; best = slots.slice(); }
+    if (bestCost < 1e5 && att >= 3) break;
+    if (Date.now() > deadline) break;
+  }
+  return { size: S, slots: best.map(i => i >= 0 ? ents[i].pid : null), cost: bestCost };
+};
+
+L.bracketReport = function (br) {
+  const rep = { size: br.size, M: br.ent.length, byes: [], problems: [], earliest: null, ideal: null, r1Top: 0, r1TopAvoidable: true, top: null, maxK: 0, ok: true };
+  if (br.size < 2) return rep;
+  const R = L.log2(br.size), pos = {};
+  br.slots.forEach((p, s) => { if (p != null) pos[p] = s; });
+  rep.top = Math.min(...br.ent.map(e => e.place));
+  const byPool = {}; br.ent.forEach(e => (byPool[e.pool] = byPool[e.pool] || []).push(e.pid));
+  let earliest = Infinity, ideal = Infinity;
+  for (const pool in byPool) {
+    const g = byPool[pool]; if (g.length < 2) continue;
+    rep.maxK = Math.max(rep.maxK, g.length);
+    const minR = Math.max(1, R - Math.ceil(Math.log2(g.length)) + 1); ideal = Math.min(ideal, minR);
+    for (let a = 0; a < g.length; a++) for (let b = a + 1; b < g.length; b++) {
+      const r = L.meetRound(pos[g[a]], pos[g[b]]); earliest = Math.min(earliest, r);
+      if (r < minR) rep.problems.push({ a: g[a], b: g[b], pool: +pool, r, minR });
+    }
+  }
+  rep.earliest = earliest === Infinity ? null : earliest; rep.ideal = ideal === Infinity ? null : ideal;
+  const topCount = br.ent.filter(e => e.place === rep.top).length;
+  for (let k = 0; k < br.size; k += 2) {
+    const x = br.slots[k], y = br.slots[k + 1];
+    if (x != null && y != null) { const ex = br.ent.find(e => e.pid === x), ey = br.ent.find(e => e.pid === y); if (ex.place === rep.top && ey.place === rep.top) rep.r1Top++; }
+    else rep.byes.push(x != null ? x : y);
+  }
+  rep.r1TopAvoidable = topCount <= br.size / 2;
+  rep.ok = rep.problems.length === 0;
+  return rep;
+};
+
+/* ---------- Knock-out: afgeleide toestand ---------- */
+L.koResolve = function (st) {
+  const ko = st.ko, map = {}, list = [];
+  if (!ko) return { map, list };
+  function add(d) {
+    const m = ko.m[d.id] || {}; d.meta = m;
+    const a = d.players[0], b = d.players[1];
+    if (d.r === 0 && !d.third && ((a == null) !== (b == null))) { d.bye = true; d.ready = false; d.winner = a != null ? a : b; d.loser = null; d.status = 'bye'; }
+    else if (a != null && b != null) {
+      d.ready = true; d.winner = (m.winner === a || m.winner === b) ? m.winner : null;
+      d.loser = d.winner ? (d.winner === a ? b : a) : null;
+      d.status = d.winner ? 'gespeeld' : (m.board ? 'bord' : 'gereed');
+    } else { d.ready = false; d.winner = null; d.loser = null; d.status = 'wacht'; }
+    map[d.id] = d; list.push(d);
+  }
+  for (const key of ['W', 'L']) {
+    const br = ko.brackets[key]; if (!br || br.size < 2) continue;
+    const R = L.log2(br.size);
+    for (let r = 0; r < R; r++) {
+      const n = br.size >> (r + 1);
+      for (let i = 0; i < n; i++) {
+        let a, b;
+        if (r === 0) { a = br.slots[2 * i]; b = br.slots[2 * i + 1]; }
+        else { a = map[key + ':' + (r - 1) + ':' + (2 * i)].winner; b = map[key + ':' + (r - 1) + ':' + (2 * i + 1)].winner; }
+        add({ id: key + ':' + r + ':' + i, br: key, r, i, R, size: br.size, third: false, players: [a == null ? null : a, b == null ? null : b] });
+      }
+    }
+    if (br.third && R >= 2) {
+      const s0 = map[key + ':' + (R - 2) + ':0'], s1 = map[key + ':' + (R - 2) + ':1'];
+      if (!s0.bye && !s1.bye) add({ id: key + ':T', br: key, r: R - 1, i: 1, R, size: br.size, third: true, players: [s0.loser, s1.loser] });
+    }
+  }
+  return { map, list };
+};
+L.koDependents = function (res, d) {
+  const out = []; if (d.third) return out;
+  if (d.r < d.R - 1) out.push(res.map[d.br + ':' + (d.r + 1) + ':' + (d.i >> 1)]);
+  if (d.r === d.R - 2 && res.map[d.br + ':T']) out.push(res.map[d.br + ':T']);
+  return out.filter(Boolean);
+};
+L.koCanEdit = (res, d) => !!(d && d.ready && !d.bye && L.koDependents(res, d).every(x => !x.winner));
+L.koPrio = function (a, b) {
+  const ra = a.third ? 1.5 : a.R - a.r, rb = b.third ? 1.5 : b.R - b.r;
+  return (rb - ra) || (a.i - b.i) || (a.br < b.br ? -1 : a.br > b.br ? 1 : 0);
+};
+L.pendingSet = function (st, res) { // spelers die nog een wedstrijd moeten spelen
+  const s = new Set();
+  for (const d of res.list) if (!d.winner && !d.bye) d.players.forEach(p => { if (p != null) s.add(p); });
+  return s;
+};
+L.tellerCounts = function (st) {
+  const c = {}; if (!st.ko) return c;
+  for (const id in st.ko.m) { const m = st.ko.m[id]; if (m.teller && (m.board || m.winner)) c[m.teller] = (c[m.teller] || 0) + 1; }
+  return c;
+};
+L.busySet = function (st, res, except) { // spelers die nu spelen of tellen op een bord
+  const s = new Set();
+  for (const b of st.ko.boards) {
+    if (!b.matchId || b.matchId === except) continue;
+    const d = res.map[b.matchId]; if (!d) continue;
+    d.players.forEach(p => { if (p) s.add(p); });
+    const m = st.ko.m[b.matchId]; if (m && m.teller) s.add(m.teller);
+  }
+  return s;
+};
+L.lastLoser = function (res, b) {
+  const prev = b.log[b.log.length - 1]; const d = prev && res.map[prev];
+  return d ? d.loser : null;
+};
+/* TELLER-REGEL: verliezer van de vorige wedstrijd op hetzelfde bord.
+   Anders: een uitgeschakelde speler (minst vaak geteld), anders een wachtende speler. */
+L.suggestTeller = function (st, res, d, b, busy) {
+  const ko = st.ko, inM = new Set(d.players.filter(p => p != null));
+  const prev = b.log[b.log.length - 1]; let note = '';
+  if (prev && res.map[prev] && res.map[prev].loser) {
+    const los = res.map[prev].loser;
+    if (!inM.has(los) && !busy.has(los)) return { pid: los, rule: true, why: 'Verliezer vorige wedstrijd op dit bord' };
+    note = inM.has(los) ? 'Vorige verliezer speelt deze wedstrijd zelf' : 'Vorige verliezer is elders bezig';
+  } else if (!prev) note = 'Eerste wedstrijd op dit bord';
+  else note = 'Geen verliezer bekend van vorige wedstrijd';
+  const pending = L.pendingSet(st, res), cnt = L.tellerCounts(st);
+  const reserved = new Set();
+  for (const o of ko.boards) if (o.n !== b.n && !o.matchId && !o.off) { const l = L.lastLoser(res, o); if (l) reserved.add(l); }
+  const queue = res.list.filter(x => x.status === 'gereed').sort(L.koPrio), qpos = {};
+  queue.forEach((x, k) => x.players.forEach(p => { if (!(p in qpos)) qpos[p] = queue.length - k; }));
+  const cands = st.players.filter(p => !inM.has(p.id) && !busy.has(p.id));
+  const key = p => [pending.has(p.id) ? 1 : 0, reserved.has(p.id) ? 1 : 0, cnt[p.id] || 0, qpos[p.id] || 0];
+  cands.sort((x, y) => { const a = key(x), c = key(y); for (let k = 0; k < a.length; k++) if (a[k] !== c[k]) return a[k] - c[k]; return x.name.localeCompare(y.name); });
+  const best = cands[0];
+  return { pid: best ? best.id : null, rule: false, why: note + (best ? (pending.has(best.id) ? ' – voorstel: speler die nog moet spelen' : ' – voorstel: uitgeschakelde speler') : ' – geen teller beschikbaar') };
+};
+L.koRefresh = function (st) {
+  const ko = st.ko; if (!ko) return;
+  const meta = id => (ko.m[id] = ko.m[id] || {});
+  let res = L.koResolve(st);
+  // 1. borden opschonen
+  for (const b of ko.boards) {
+    if (!b.matchId) continue;
+    const d = res.map[b.matchId];
+    if (!d || d.winner || !d.ready || b.off) {
+      if (d && d.winner && !b.log.includes(b.matchId)) b.log.push(b.matchId);
+      const m = ko.m[b.matchId];
+      if (m) { m.board = null; m.slip = false; m.playing = false; if (!m.winner && m.tellerAuto !== false) m.teller = null; }
+      b.matchId = null;
+    }
+  }
+  for (const id in ko.m) {
+    const m = ko.m[id];
+    if (m.board) { const b = ko.boards.find(x => x.n === m.board); if (!b || b.matchId !== id) { m.board = null; m.slip = false; m.playing = false; } }
+  }
+  res = L.koResolve(st);
+  // 2. tellers van toegewezen wedstrijden bijwerken (eerst de regel, dan de rest)
+  for (const pass of [1, 2]) {
+    for (const b of ko.boards) {
+      if (!b.matchId) continue;
+      const d = res.map[b.matchId], m = meta(d.id);
+      if (m.tellerAuto === false) { if (m.teller && !d.players.includes(m.teller)) continue; m.tellerAuto = true; }
+      const busy = L.busySet(st, res, d.id), s = L.suggestTeller(st, res, d, b, busy);
+      if (pass === 1) { if (s.rule) { m.teller = s.pid; m.tellerRule = true; m.tellerWhy = s.why; } continue; }
+      if (s.rule) continue;
+      const valid = m.teller && !d.players.includes(m.teller) && !busy.has(m.teller);
+      if (m.tellerRule || !valid) { m.teller = s.pid; m.tellerRule = false; m.tellerWhy = s.why; }
+    }
+  }
+  // 3. vrije borden vullen
+  for (const b of ko.boards) {
+    if (b.off || b.matchId) continue;
+    const busy = L.busySet(st, res, null);
+    const d = res.list.filter(x => x.status === 'gereed').sort(L.koPrio).find(x => !x.players.some(p => busy.has(p)));
+    if (!d) continue;
+    const m = meta(d.id);
+    m.board = b.n; m.slip = false; m.playing = false; m.tellerAuto = true;
+    b.matchId = d.id; d.status = 'bord'; d.meta = m;
+    const s = L.suggestTeller(st, res, d, b, L.busySet(st, res, d.id));
+    m.teller = s.pid; m.tellerRule = s.rule; m.tellerWhy = s.why;
+  }
+};
+L.koSetWinner = function (st, id, pid) {
+  const res = L.koResolve(st), d = res.map[id];
+  if (!d || !d.ready || d.bye) return 'Deze wedstrijd kan nog niet gespeeld worden.';
+  if (!d.players.includes(pid)) return 'Ongeldige speler.';
+  if (d.winner === pid) return true;
+  if (d.winner && !L.koCanEdit(res, d)) return 'Wijzigen kan niet meer: de volgende wedstrijd is al gespeeld.';
+  const m = st.ko.m[id] = st.ko.m[id] || {};
+  m.winner = pid; m.playing = false; m.t = Date.now();
+  if (m.board) {
+    const b = st.ko.boards.find(x => x.n === m.board);
+    if (b && b.matchId === id) { b.matchId = null; b.log.push(id); }
+    m.playedOn = m.board; m.board = null;
+  }
+  L.koRefresh(st); return true;
+};
+L.koClear = function (st, id) {
+  const res = L.koResolve(st), d = res.map[id];
+  if (!d || !d.winner || d.bye) return 'Er is geen uitslag om te wissen.';
+  if (!L.koCanEdit(res, d)) return 'Wissen kan niet meer: de volgende wedstrijd is al gespeeld.';
+  const m = st.ko.m[id]; m.winner = null;
+  if (m.playedOn) {
+    const b = st.ko.boards.find(x => x.n === m.playedOn);
+    if (b) { b.log = b.log.filter(x => x !== id); if (!b.matchId && !b.off) { b.matchId = id; m.board = b.n; } }
+    m.playedOn = null;
+  }
+  L.koRefresh(st); return true;
+};
+L.koSetTeller = function (st, id, pid) {
+  const m = st.ko.m[id] = st.ko.m[id] || {};
+  if (pid == null) { m.tellerAuto = true; m.tellerRule = false; m.teller = null; }
+  else { m.teller = pid; m.tellerAuto = false; m.tellerRule = false; m.tellerWhy = 'Handmatig gekozen'; }
+  L.koRefresh(st); return true;
+};
+L.koMoveBoard = function (st, id, n) {
+  const ko = st.ko, t = ko.boards.find(b => b.n === n);
+  if (!t || t.off || t.matchId) return 'Dat bord is niet vrij.';
+  const res = L.koResolve(st), d = res.map[id];
+  if (!d || !d.ready || d.winner) return 'Deze wedstrijd kan niet verplaatst worden.';
+  const m = ko.m[id] = ko.m[id] || {};
+  const old = ko.boards.find(b => b.matchId === id); if (old) old.matchId = null;
+  t.matchId = id; m.board = n; m.slip = false; m.playing = false;
+  if (m.tellerAuto !== false) { m.teller = null; m.tellerRule = false; }
+  L.koRefresh(st); return true;
+};
+L.koBracketState = function (st, res, key) {
+  const br = st.ko && st.ko.brackets[key]; if (!br) return null;
+  if (br.size < 2) return { champion: br.slots[0] || null, second: null, third: null, fourth: null, done: true, played: 0, total: 0, current: null };
+  const R = L.log2(br.size), fin = res.map[key + ':' + (R - 1) + ':0'], th = res.map[key + ':T'];
+  const ms = res.list.filter(d => d.br === key && !d.bye);
+  const open = ms.filter(d => !d.winner && !d.third);
+  const cur = open.length ? Math.min(...open.map(d => d.r)) : null;
+  return {
+    champion: fin.winner, second: fin.loser, third: th ? th.winner : null, fourth: th ? th.loser : null,
+    done: !!fin.winner && (!th || !!th.winner), played: ms.filter(d => d.winner).length, total: ms.length,
+    current: cur == null ? (th && !th.winner ? '3e/4e plaats' : null) : L.roundName(br.size, cur)
+  };
+};
+L.koGenerate = function (st, rnd) {
+  if (!st.pools.length || st.pools.some(p => p.ranking.length !== p.players.length)) return 'Nog niet alle poules zijn afgerond.';
+  const s = st.settings, q = L.qualifiers(st.pools, s.wCount, s.lCount);
+  const mk = (key, title, ents, third) => {
+    if (!ents.length) return null;
+    const b = L.buildBracket(ents, rnd);
+    return { key, title, size: b.size, slots: b.slots, ent: ents, third: !!third };
+  };
+  st.ko = {
+    brackets: { W: mk('W', 'Winnaarsronde', q.W, s.thirdW), L: mk('L', 'Verliezersronde', q.L, s.thirdL) },
+    m: {}, boards: L.range(Math.max(1, s.boards)).map(i => ({ n: i + 1, matchId: null, log: [], off: false }))
+  };
+  L.koRefresh(st); return true;
+};
+L.koRebuild = function (st, key, rnd) {
+  const br = st.ko.brackets[key]; if (!br) return 'Geen schema.';
+  const res = L.koResolve(st);
+  if (res.list.some(d => d.br === key && d.winner && !d.bye)) return 'Er zijn al uitslagen in dit schema.';
+  const b = L.buildBracket(br.ent, rnd); br.size = b.size; br.slots = b.slots;
+  for (const id in st.ko.m) if (id.startsWith(key + ':')) delete st.ko.m[id];
+  for (const bd of st.ko.boards) if (bd.matchId && bd.matchId.startsWith(key + ':')) bd.matchId = null;
+  L.koRefresh(st); return true;
+};
+L.koSetBoards = function (st, B) {
+  const ko = st.ko; if (!ko) return true;
+  while (ko.boards.length < B) ko.boards.push({ n: ko.boards.length + 1, matchId: null, log: [], off: false });
+  while (ko.boards.length > B) {
+    const last = ko.boards[ko.boards.length - 1];
+    if (last.matchId) return 'Bord ' + last.n + ' is nog in gebruik.';
+    ko.boards.pop();
+  }
+  L.koRefresh(st); return true;
+};
+
+G.DartLogic = L;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+
+<!-- ===================== INTERFACE ===================== -->
+<script id="ui">
+(function () {
+'use strict';
+const DL = window.DartLogic;
+const KEY = 'darttoernooi.v1', HKEY = KEY + '.hist', UKEY = KEY + '.ui';
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const PH = { register: 0, pools: 1, poolplay: 2, knockout: 3 };
+
+function fresh() {
+  return { v: 1, name: 'Darttoernooi', phase: 'register', created: Date.now(), seq: 1, players: [],
+    settings: { boards: 4, minutes: 10, wCount: 2, lCount: 2, thirdW: false, thirdL: false, bestOfPool: 3, bestOfKO: 3, bestOfFinal: 5, slipStats: true },
+    plan: null, pools: [], ko: null };
+}
+function isValidState(s) { return s && typeof s === 'object' && s.v === 1 && Array.isArray(s.players) && (s.phase in PH); }
+function normalize(s) {
+  const f = fresh();
+  s.settings = Object.assign(f.settings, s.settings || {});
+  if (!Array.isArray(s.pools)) s.pools = [];
+  s.pools.forEach(p => { if (!Array.isArray(p.ranking)) p.ranking = []; });
+  if (!s.seq) s.seq = s.players.length + 1;
+  if (!s.name) s.name = f.name;
+  return s;
+}
+function loadState() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (isValidState(s)) return normalize(s); } catch (e) {} return null; }
+let state = loadState() || fresh();
+let hist = (() => { try { const h = JSON.parse(localStorage.getItem(HKEY)); if (h && Array.isArray(h.undo) && Array.isArray(h.redo)) return h; } catch (e) {} return { undo: [], redo: [] }; })();
+let ui = Object.assign({ view: 'dash', koTab: 'W', showAll: false, wake: false, theme: 'licht' }, (() => { try { return JSON.parse(localStorage.getItem(UKEY)) || {}; } catch (e) { return {}; } })());
+ui.sel = null; ui.modal = null; ui.preview = null;
+let lastSaved = null;
+
+function saveUI() { try { localStorage.setItem(UKEY, JSON.stringify({ view: ui.view, koTab: ui.koTab, showAll: ui.showAll, wake: ui.wake, theme: ui.theme })); } catch (e) {} }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); lastSaved = new Date(); }
+  catch (e) { toast('⚠ Opslaan mislukt! Maak direct een back-up (Beheer).'); }
+  for (let t = 0; t < 6; t++) {
+    try { localStorage.setItem(HKEY, JSON.stringify(hist)); break; }
+    catch (e) { if (!hist.undo.length && !hist.redo.length) break; hist.redo = []; hist.undo.splice(0, Math.max(1, Math.ceil(hist.undo.length / 2))); }
+  }
+  saveUI();
+}
+let lastError = '';
+function mutate(label, fn) {
+  const snap = JSON.stringify(state);
+  lastError = '';
+  let r;
+  try { r = fn(state); } catch (e) { console.error(e); r = 'Er ging iets mis: ' + e.message; }
+  if (r === false || typeof r === 'string') {
+    state = JSON.parse(snap);
+    if (typeof r === 'string') { lastError = r; toast(r); }
+    render(); return false;
+  }
+  hist.undo.push({ label, snap, t: Date.now() });
+  if (hist.undo.length > 60) hist.undo.shift();
+  hist.redo = [];
+  if (state.ko && state.phase === 'knockout') DL.koRefresh(state);
+  save(); render(); return true;
+}
+function undo() {
+  const h = hist.undo.pop(); if (!h) { toast('Niets om ongedaan te maken'); return; }
+  hist.redo.push({ label: h.label, snap: JSON.stringify(state), t: Date.now() });
+  state = normalize(JSON.parse(h.snap)); ui.sel = null; ui.modal = null;
+  if (!tabAllowed(ui.view)) ui.view = 'dash';
+  save(); render(); toast('Ongedaan gemaakt: ' + h.label);
+}
+function redo() {
+  const h = hist.redo.pop(); if (!h) { toast('Niets om opnieuw te doen'); return; }
+  hist.undo.push({ label: h.label, snap: JSON.stringify(state), t: Date.now() });
+  state = normalize(JSON.parse(h.snap)); ui.sel = null; ui.modal = null;
+  if (!tabAllowed(ui.view)) ui.view = 'dash';
+  save(); render(); toast('Opnieuw uitgevoerd: ' + h.label);
+}
+
+/* ---------- helpers ---------- */
+function tname(id) { return id == null ? 'geen vrije speler (zelf regelen)' : pname(id); }
+function pname(id) { if (id == null) return '—'; const p = state.players.find(x => x.id === id); return p ? p.name : '?'; }
+function normName(s) { return String(s).trim().replace(/\s+/g, ' ').toLowerCase(); }
+function tag(pid) {
+  if (!state.ko) return '';
+  for (const k of ['W', 'L']) { const br = state.ko.brackets[k]; if (!br) continue; const e = br.ent.find(x => x.pid === pid); if (e) return e.place + (state.pools[e.pool] ? state.pools[e.pool].name : ''); }
+  return '';
+}
+function brTitle(k) { return k === 'W' ? 'Winnaarsronde' : 'Verliezersronde'; }
+function matchLabel(d) { return brTitle(d.br) + ' – ' + (d.third ? 'Wedstrijd om 3e/4e plaats' : DL.roundName(d.size, d.r)); }
+function poolDone(p) { return p.players.length > 0 && p.ranking.length === p.players.length; }
+let tt = null;
+function toast(msg, withUndo) {
+  const t = $('#toast');
+  t.innerHTML = '<span>' + esc(msg) + '</span>' + (withUndo ? '<button data-a="undo">↶ Ongedaan maken</button>' : '');
+  t.classList.add('show'); clearTimeout(tt);
+  tt = setTimeout(() => t.classList.remove('show'), withUndo ? 5500 : 3000);
+}
+function ask(title, html, buttons) {
+  return new Promise(resolve => {
+    const d = $('#dlg');
+    d.innerHTML = '<div class="back" data-dback="1"><div class="dlg" role="dialog"><h3>' + esc(title) + '</h3>' + (html ? '<div>' + html + '</div>' : '') +
+      '<div class="dlg-btns">' + buttons.map((b, i) => '<button class="' + (b.cls || '') + '" data-dv="' + i + '">' + esc(b.label) + '</button>').join('') + '</div></div></div>';
+    const close = v => { d.innerHTML = ''; d.onclick = null; resolve(v); };
+    d.onclick = e => {
+      e.stopPropagation();
+      const b = e.target.closest('[data-dv]');
+      if (b) return close(buttons[+b.dataset.dv].value);
+      if (e.target.dataset && e.target.dataset.dback) close(null);
+    };
+    const f = d.querySelector('.pri'); if (f) f.focus();
+  });
+}
+function askText(title, value, label) {
+  return new Promise(resolve => {
+    const d = $('#dlg');
+    d.innerHTML = '<div class="back"><div class="dlg"><h3>' + esc(title) + '</h3>' + (label ? '<p class="hint">' + esc(label) + '</p>' : '') +
+      '<input id="dlgInput" value="' + esc(value || '') + '" autocomplete="off"><div class="dlg-btns"><button data-dv="0">Annuleren</button><button class="pri" data-dv="1">Opslaan</button></div></div></div>';
+    const inp = $('#dlgInput'); inp.focus(); inp.select();
+    const close = v => { d.innerHTML = ''; d.onclick = null; resolve(v); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') close(inp.value); if (e.key === 'Escape') close(null); });
+    d.onclick = e => { e.stopPropagation(); const b = e.target.closest('[data-dv]'); if (b) close(b.dataset.dv === '1' ? inp.value : null); };
+  });
+}
+
+/* ---------- navigatie ---------- */
+const TABS = [['dash', 'Overzicht'], ['reg', 'Inschrijven'], ['pools', 'Poules'], ['rank', 'Eindstanden'], ['ko', 'Knock-out'], ['slips', 'Briefjes'], ['print', 'Afdrukken'], ['menu', 'Beheer']];
+function tabAllowed(v) {
+  const p = PH[state.phase];
+  if (v === 'pools') return p >= 1;
+  if (v === 'rank') return p >= 2;
+  if (v === 'ko') return p >= 2;
+  if (v === 'slips') return p >= 2;
+  return true;
+}
+function go(v) { if (!tabAllowed(v)) return; ui.view = v; ui.sel = null; ui.preview = null; saveUI(); render(); window.scrollTo(0, 0); }
+
+function renderHeader() {
+  applyTheme();
+  $('#ttl').innerHTML = '<span class="dot"></span>' + esc(state.name);
+  const openPools = state.pools.filter(p => !poolDone(p)).length;
+  let slipCnt = 0;
+  if (state.ko && state.phase === 'knockout') slipCnt = state.ko.boards.filter(b => b.matchId && !(state.ko.m[b.matchId] || {}).slip).length;
+  $('#tabs').innerHTML = TABS.map(([k, l]) => {
+    let c = '';
+    if (k === 'rank' && state.phase === 'poolplay' && openPools) c = '<span class="cnt">' + openPools + '</span>';
+    if (k === 'slips' && slipCnt) c = '<span class="cnt">' + slipCnt + '</span>';
+    if (k === 'reg' && state.phase === 'register') c = '<span class="cnt">' + state.players.length + '</span>';
+    return '<button class="tab ' + (ui.view === k ? 'active' : '') + '" data-a="go" data-v="' + k + '" ' + (tabAllowed(k) ? '' : 'disabled') + '>' + l + c + '</button>';
+  }).join('');
+  const u = hist.undo[hist.undo.length - 1];
+  $('#btnUndo').disabled = !u; $('#btnRedo').disabled = !hist.redo.length;
+  $('#undoLbl').textContent = u ? 'Laatste: ' + u.label : '';
+}
+
+function render() {
+  if (!tabAllowed(ui.view)) ui.view = 'dash';
+  const keep = {};
+  document.querySelectorAll('[data-keep]').forEach(el => keep[el.dataset.keep] = [el.scrollLeft, el.scrollTop]);
+  renderHeader();
+  const V = { dash: vDash, reg: vReg, pools: vPools, rank: vRank, ko: vKO, slips: vSlips, print: vPrint, menu: vMenu }[ui.view];
+  app.innerHTML = V();
+  document.querySelectorAll('[data-keep]').forEach(el => { const k = keep[el.dataset.keep]; if (k) { el.scrollLeft = k[0]; el.scrollTop = k[1]; } });
+  renderModal();
+  if (ui.view === 'reg' && state.phase === 'register' && ui.focusName) { const n = $('#nameInput'); if (n) n.focus(); ui.focusName = false; }
+}
+
+/* ---------- OVERZICHT ---------- */
+function stepper() {
+  const p = PH[state.phase];
+  const st = [['1', 'Inschrijven', state.players.length + ' deelnemers'], ['2', 'Poules', state.pools.length ? state.pools.length + ' poules' : 'nog indelen'],
+    ['3', 'Eindstanden', state.pools.length ? state.pools.filter(poolDone).length + '/' + state.pools.length + ' afgerond' : '—'], ['4', 'Knock-out', state.ko ? (koAllDone() ? 'afgerond 🏆' : 'bezig') : '—']];
+  return '<div class="steps">' + st.map((s, i) => '<div class="step ' + (i < p ? 'done' : i === p ? 'cur' : '') + '"><b>' + s[0] + '. ' + s[1] + '</b>' + esc(s[2]) + '</div>').join('') + '</div>';
+}
+function koAllDone() {
+  if (!state.ko) return false;
+  const res = DL.koResolve(state);
+  return ['W', 'L'].every(k => { const bs = DL.koBracketState(state, res, k); return !bs || bs.done; });
+}
+function vDash() {
+  const s = state; let h = '<div class="card"><h2>' + esc(s.name) + '</h2>' + stepper() + '</div>';
+  if (s.phase === 'register') {
+    h += '<div class="card"><div class="count">' + s.players.length + '</div><p>deelnemers ingeschreven</p><div class="row"><button class="pri big" data-a="go" data-v="reg">Naar inschrijven</button></div></div>';
+  }
+  if (s.phase === 'pools') {
+    h += '<div class="card"><p class="big">Inschrijving gesloten met <b>' + s.players.length + '</b> deelnemers.</p><p>' + (s.plan ? 'Poule-indeling gekozen – controleer en zet hem vast.' : 'Kies een poule-indeling.') + '</p><button class="pri big" data-a="go" data-v="pools">Naar poules</button></div>';
+  }
+  if (s.phase === 'poolplay') {
+    const open = s.pools.filter(p => !poolDone(p));
+    h += '<div class="card"><h3>Borden (poulefase)</h3><div class="boards">';
+    for (let n = 1; n <= s.settings.boards; n++) {
+      const ps = s.pools.filter(p => p.board === n), cur = ps.find(p => !poolDone(p));
+      const cls = !ps.length ? 'free off' : cur ? 'playing' : 'free';
+      h += '<div class="bcard ' + cls + '"><div class="bn">Bord ' + n + '</div>' +
+        (!ps.length ? '<div class="muted">Geen poule</div>' : cur ? '<div class="pill busy">Bezig</div><div class="vs">Poule ' + esc(cur.name) + '</div><div class="muted">Daarna: ' + (ps.filter(p => !poolDone(p) && p !== cur).map(p => 'Poule ' + esc(p.name)).join(', ') || '—') + '</div>' : '<div class="pill ok">Vrij</div><div class="muted">Poules klaar: ' + ps.map(p => esc(p.name)).join(', ') + '</div>') + '</div>';
+    }
+    h += '</div></div>';
+    h += '<div class="card"><h3>Open poules (' + open.length + ' van ' + s.pools.length + ')</h3>' + (open.length ? '<div class="row">' + open.map(p => '<button data-a="go" data-v="rank">Poule ' + esc(p.name) + ' · bord ' + p.board + '</button>').join('') + '</div>' : '<p class="ok">Alle poules zijn afgerond! Ga naar Knock-out om het schema te maken.</p><button class="pri big" data-a="go" data-v="ko">Naar knock-out →</button>') + '</div>';
+  }
+  if (s.phase === 'knockout' && s.ko) {
+    const res = DL.koResolve(s);
+    h += '<div class="card"><h3>Borden</h3><div class="boards">' + s.ko.boards.map(b => boardCard(b, res)).join('') + '</div></div>';
+    h += '<div class="card"><h3>Lopende rondes</h3><div class="grid">';
+    for (const k of ['W', 'L']) {
+      const bs = DL.koBracketState(s, res, k); if (!bs) continue;
+      const pct = bs.total ? Math.round(100 * bs.played / bs.total) : 100;
+      h += '<div><h4>' + brTitle(k) + '</h4>' + (bs.champion && bs.done ? '<div class="champ">🏆 Winnaar: <b>' + esc(pname(bs.champion)) + '</b></div>' : '<p>Huidige ronde: <b>' + esc(bs.current || '—') + '</b></p>') +
+        '<div class="progress"><div style="width:' + pct + '%"></div></div><p class="muted">' + bs.played + ' van ' + bs.total + ' wedstrijden gespeeld</p><button data-a="kotab" data-v="' + k + '">Schema bekijken</button></div>';
+    }
+    const q = res.list.filter(d => d.status === 'gereed').length;
+    h += '</div>' + (q ? '<p class="warn">' + q + ' wedstrijd(en) wachten op een vrij bord.</p>' : '') + '</div>';
+  }
+  return h;
+}
+function boardCard(b, res) {
+  if (b.off) return '<button class="bcard off" data-a="boardOff" data-n="' + b.n + '"><div class="bn">Bord ' + b.n + '</div><div class="pill bad">Buiten gebruik</div><div class="muted">Tik om weer in gebruik te nemen</div></button>';
+  if (!b.matchId) {
+    const l = DL.lastLoser(res, b);
+    return '<div class="bcard free"><div class="bn">Bord ' + b.n + '</div><div class="pill ok">Vrij</div><div class="muted" style="margin-top:.4rem">' + (l ? 'Laatste verliezer: ' + esc(pname(l)) : 'Nog geen wedstrijd gespeeld') + '</div></div>';
+  }
+  const d = res.map[b.matchId], m = d.meta;
+  const cls = m.playing ? 'playing' : m.slip ? 'written' : 'assigned';
+  const st = m.playing ? '<span class="pill busy">Bezig</span>' : m.slip ? '<span class="pill blue">Briefje geschreven</span>' : '<span class="pill blue">Klaar om te beginnen</span>';
+  return '<button class="bcard ' + cls + '" data-a="match" data-id="' + d.id + '"><div class="bn">Bord ' + b.n + '</div>' + st +
+    '<div class="vs">' + esc(pname(d.players[0])) + ' <span class="muted">vs</span> ' + esc(pname(d.players[1])) + '</div><div class="muted">' + esc(matchLabel(d)) + '</div><div>Teller: <b>' + esc(tname(m.teller)) + '</b></div></button>';
+}
+
+/* ---------- INSCHRIJVEN ---------- */
+function dupSet() { const c = {}; state.players.forEach(p => { const k = normName(p.name); c[k] = (c[k] || 0) + 1; }); return c; }
+function vReg() {
+  const s = state, open = s.phase === 'register', dup = dupSet();
+  let h = '';
+  if (open) {
+    h += '<div class="card"><h2>Deelnemers inschrijven</h2><div class="addrow"><input id="nameInput" placeholder="Naam deelnemer" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="40"><button class="pri big" data-a="add">+ Toevoegen</button></div><p class="hint">Typ een naam en tik op Toevoegen (of druk op Enter).</p></div>';
+  } else {
+    h += '<div class="card"><h2>Deelnemers</h2><p class="warn">De inschrijving is gesloten. Namen wijzigen kan nog wel.</p>' + (s.phase === 'pools' ? '<button data-a="reopen">Inschrijving heropenen</button>' : '') + '</div>';
+  }
+  h += '<div class="card"><div class="row"><div class="count">' + s.players.length + '</div><div>deelnemers' + (Object.values(dup).some(c => c > 1) ? '<br><span class="warn">⚠ Er staan dubbele namen op de lijst</span>' : '') + '</div></div>';
+  if (!s.players.length) h += '<p class="muted">Nog niemand ingeschreven.</p>';
+  h += '<ul class="plist">';
+  const list = s.players.map((p, i) => ({ p, i })).reverse();
+  for (const { p, i } of list) {
+    h += '<li><span class="nr">' + (i + 1) + '.</span><span class="nm">' + esc(p.name) + (dup[normName(p.name)] > 1 ? ' <span class="pill open">dubbel</span>' : '') + '</span><button data-a="ren" data-id="' + p.id + '">Bewerken</button>' + (open ? '<button class="danger" data-a="del" data-id="' + p.id + '">Verwijderen</button>' : '') + '</li>';
+  }
+  h += '</ul></div>';
+  if (open) h += '<div class="card"><div class="row"><button class="pri big" data-a="closeReg" ' + (s.players.length < 4 ? 'disabled' : '') + '>Inschrijving sluiten → poule-indeling</button>' + (s.players.length < 4 ? '<span class="muted">Minimaal 4 deelnemers nodig.</span>' : '') + '</div></div>';
+  return h;
+}
+async function addPlayer() {
+  const inp = $('#nameInput'); if (!inp) return;
+  const name = inp.value.trim().replace(/\s+/g, ' ');
+  if (!name) { inp.focus(); return; }
+  if (state.players.some(p => normName(p.name) === normName(name))) {
+    const ok = await ask('Dubbele naam', '<p><b>' + esc(name) + '</b> staat al op de lijst. Toch toevoegen? (Tip: voeg een achternaam of letter toe.)</p>', [{ label: 'Annuleren', value: false }, { label: 'Toch toevoegen', value: true, cls: 'pri' }]);
+    if (!ok) { const n = $('#nameInput'); if (n) { n.value = name; n.focus(); n.select(); } return; }
+  }
+  ui.focusName = true;
+  mutate('Speler toegevoegd: ' + name, s => { s.players.push({ id: 'p' + (s.seq++), name }); });
+}
+
+/* ---------- POULES ---------- */
+function setRow(k, label, val, min, max) {
+  return '<div class="set"><label>' + label + '</label><div class="stepper"><button data-a="step" data-k="' + k + '" data-d="-1" ' + (val <= min ? 'disabled' : '') + '>−</button><span>' + val + '</span><button data-a="step" data-k="' + k + '" data-d="1" ' + (val >= max ? 'disabled' : '') + '>+</button></div></div>';
+}
+function advSettings() {
+  const s = state.settings;
+  const wOpts = [1, 2, 3, 4].map(v => '<option value="' + v + '" ' + (s.wCount === v ? 'selected' : '') + '>Plaats 1 t/m ' + v + '</option>').join('');
+  const lOpts = [[0, 'Geen verliezersronde'], [1, '1 plek'], [2, '2 plekken'], [3, '3 plekken'], [4, '4 plekken'], [-1, 'Alle overige spelers']].map(([v, t]) => '<option value="' + v + '" ' + (s.lCount === v ? 'selected' : '') + '>' + t + (v > 0 ? ' (plaats ' + (s.wCount + 1) + (v > 1 ? ' t/m ' + (s.wCount + v) : '') + ')' : '') + '</option>').join('');
+  return '<div class="set"><label>Naar winnaarsronde</label><select data-c="wCount">' + wOpts + '</select></div><div class="set"><label>Naar verliezersronde</label><select data-c="lCount">' + lOpts + '</select></div>';
+}
+function koFitLine(name, info) {
+  if (info.M === 0) return '<li class="muted">' + name + ': geen spelers</li>';
+  if (info.M === 1) return '<li class="fit-matig">' + name + ': maar 1 speler</li>';
+  const t = info.byes === 0 ? 'past precies, geen vrijlotingen' : info.byes + ' vrijloting' + (info.byes > 1 ? 'en' : '');
+  return '<li class="fit-' + info.fit + '">' + name + ': ' + info.M + ' spelers → ' + info.size + '-schema, ' + t + '</li>';
+}
+function vPools() {
+  const s = state, st = s.settings;
+  if (s.phase === 'pools') {
+    let h = '<div class="card noprint"><h2>Poule-indeling</h2><div class="sets">' + setRow('boards', 'Aantal beschikbare dartborden', st.boards, 1, 40) + setRow('minutes', 'Gemiddelde duur per wedstrijd (min)', st.minutes, 3, 60) + advSettings() + '</div>' +
+      '<div class="row" style="margin-top:.8rem"><button data-a="reopen">← Inschrijving heropenen</button></div></div>';
+    if (!s.plan) {
+      const props = DL.proposals(s.players.length, st.boards, st.minutes, st.wCount, st.lCount, [st.thirdW, st.thirdL]);
+      const shown = ui.showAll ? props : props.slice(0, 5);
+      const fastest = Math.min(...props.map(p => p.poolMin + p.koMin));
+      h += '<h2>Voorstellen voor ' + s.players.length + ' deelnemers op ' + st.boards + ' bord' + (st.boards > 1 ? 'en' : '') + '</h2><div class="grid">';
+      shown.forEach((p, i) => {
+        const tags = [];
+        if (i === 0) tags.push('<span class="pill ok">Aanbevolen</span>');
+        if (p.poolMin + p.koMin === fastest) tags.push('<span class="pill blue">Snelst</span>');
+        if (p.wInfo.byes === 0 && p.lInfo.byes === 0 && p.W >= 2) tags.push('<span class="pill ok">Past perfect op knock-out</span>');
+        if (p.small) tags.push('<span class="pill open">Kleine poule(s)</span>');
+        const mm = [...new Set(p.sizes)].map(sz => L_rr(sz) + ' per poule van ' + sz).join(', ');
+        h += '<div class="prop ' + (i === 0 ? 'best' : '') + '"><div class="tagrow">' + tags.join('') + '</div><h3>' + p.P + ' poule' + (p.P > 1 ? 's' : '') + '</h3><div class="big"><b>' + DL.describeSizes(p.sizes) + '</b></div><ul>' +
+          '<li>Wedstrijden: ' + mm + ' — <b>totaal ' + p.total + '</b></li>' +
+          '<li>Borden: ' + (p.ppbMin === p.ppbMax ? p.ppbMin : p.ppbMin + '–' + p.ppbMax) + ' poule' + (p.ppbMax > 1 ? 's' : '') + ' per bord (' + p.boardsUsed + ' van ' + st.boards + ' borden in gebruik)</li>' +
+          '<li>Geschatte duur: poules ±' + DL.fmtMin(p.poolMin) + ', knock-out ±' + DL.fmtMin(p.koMin) + ' → <b>totaal ±' + DL.fmtMin(p.poolMin + p.koMin) + '</b></li>' +
+          koFitLine('Winnaarsronde', p.wInfo) + (st.lCount !== 0 ? koFitLine('Verliezersronde', p.lInfo) : '') +
+          '</ul><div class="spacer"></div><button class="pri" data-a="choose" data-key="' + p.key + '">Kies dit voorstel</button></div>';
+      });
+      h += '</div>';
+      if (props.length > 5) h += '<div class="row" style="margin-top:1rem"><button data-a="toggleAll">' + (ui.showAll ? 'Minder voorstellen tonen' : 'Alle ' + props.length + ' voorstellen tonen') + '</button></div>';
+      return h;
+    }
+    h += '<div class="card noprint"><div class="row"><h2 style="margin:0">' + DL.describeSizes(s.pools.map(p => p.players.length)) + '</h2><div class="spacer"></div><button data-a="redraw">🎲 Opnieuw loten</button><button data-a="unplan">Ander voorstel kiezen</button></div>' +
+      '<p class="hint">Verplaatsen: sleep een speler naar een andere poule, óf tik een speler aan en tik daarna op een andere poule (verplaatsen) of een andere speler (wisselen).</p>' + (ui.sel ? '<p class="warn">Geselecteerd: <b>' + esc(pname(ui.sel)) + '</b> – tik op een poule of een speler. <button data-a="desel">Annuleren</button></p>' : '') + '</div>';
+    const selPool = ui.sel ? s.pools.findIndex(p => p.players.includes(ui.sel)) : -1;
+    h += '<div class="grid noprint">' + s.pools.map((p, i) => {
+      const opts = DL.range(st.boards).map(b => '<option value="' + (b + 1) + '" ' + (p.board === b + 1 ? 'selected' : '') + '>Bord ' + (b + 1) + '</option>').join('');
+      return '<div class="card pool ' + (ui.sel && selPool !== i ? 'target' : '') + '" data-pooldrop="' + i + '" data-a="poolTap" data-i="' + i + '"><div class="poolh"><h3>Poule ' + esc(p.name) + '</h3><span class="muted">' + p.players.length + ' spelers · ' + L_rr(p.players.length) + ' wedstr.</span><div class="spacer"></div><select data-c="poolBoard" data-i="' + i + '" aria-label="Bord">' + opts + '</select></div><div class="chips">' +
+        p.players.map(pid => '<button class="chip ' + (ui.sel === pid ? 'sel' : '') + '" data-a="chip" data-pid="' + pid + '">' + esc(pname(pid)) + '</button>').join('') + '</div></div>';
+    }).join('') + '</div>';
+    h += '<div class="card noprint"><div class="row"><button class="pri big" data-a="startPools">✔ Indeling vastzetten en starten</button><span class="muted">Daarna kun je de briefjes schrijven en de eindstanden invoeren.</span></div></div>';
+    h += schedHTML(true);
+    return h;
+  }
+  let h = '<div class="card noprint"><div class="row"><h2 style="margin:0">Poules en speelvolgorde</h2><div class="spacer"></div><button data-a="openDoc" data-doc="poolSlips" data-arg="all">🖨 Briefjes afdrukken</button><button data-a="openDoc" data-doc="poolSheets" data-arg="all">🖨 Poulebladen</button>' + (s.phase === 'poolplay' ? '<button data-a="editPools">Indeling aanpassen</button>' : '') + '</div><p class="hint">Per wedstrijd staat de teller erbij: een speler uit dezelfde poule die die wedstrijd niet speelt (eerlijk verdeeld).</p></div>';
+  h += schedHTML(false);
+  return h;
+}
+function L_rr(n) { return DL.rr(n); }
+function schedHTML(collapsed) {
+  const s = state;
+  let h = '<div class="card"><h3>Speelvolgorde per poule (voor de briefjes)</h3><div class="grid">';
+  for (const p of s.pools) {
+    const sch = DL.poolSchedule(p.players);
+    h += '<div class="sched"><h4>Poule ' + esc(p.name) + ' — Bord ' + p.board + (poolDone(p) ? ' <span class="pill ok">afgerond</span>' : '') + '</h4><ol>' +
+      sch.map(m => '<li><b>' + esc(pname(m.a)) + '</b> – <b>' + esc(pname(m.b)) + '</b> <span class="tl">· Teller: ' + (m.t ? esc(pname(m.t)) : 'iemand van buiten de poule') + '</span></li>').join('') + '</ol></div>';
+  }
+  h += '</div></div>';
+  return collapsed ? '<details class="noprint-open"><summary class="hint" style="padding:.6rem 0;min-height:48px">Speelvolgorde en tellers tonen</summary>' + h + '</details>' : h;
+}
+function drawPools(s, sizes) {
+  const ids = DL.shuffle(s.players.map(p => p.id));
+  const boards = DL.assignBoards(sizes, s.settings.boards);
+  let k = 0;
+  s.pools = sizes.map((n, i) => ({ name: DL.poolName(i), board: boards[i], players: ids.slice(k, k += n), ranking: [] }));
+}
+function poolIdx(pid) { return state.pools.findIndex(p => p.players.includes(pid)); }
+function movePlayer(pid, to) {
+  const from = poolIdx(pid); ui.sel = null;
+  if (from < 0 || from === to) { render(); return; }
+  if (state.pools[from].players.length <= 2) { toast('Een poule moet minstens 2 spelers houden.'); render(); return; }
+  mutate(pname(pid) + ' naar poule ' + state.pools[to].name, s => {
+    const f = s.pools[from], t = s.pools[to];
+    f.players = f.players.filter(x => x !== pid); t.players.push(pid); f.ranking = []; t.ranking = [];
+  });
+}
+function swapPlayers(a, b) {
+  const pa = poolIdx(a), pb = poolIdx(b); ui.sel = null;
+  if (pa < 0 || pb < 0 || pa === pb) { render(); return; }
+  mutate(pname(a) + ' ⇄ ' + pname(b), s => {
+    const A = s.pools[pa], B = s.pools[pb];
+    A.players[A.players.indexOf(a)] = b; B.players[B.players.indexOf(b)] = a; A.ranking = []; B.ranking = [];
+  });
+}
+
+/* ---------- EINDSTANDEN ---------- */
+function vRank() {
+  const s = state, locked = s.phase === 'knockout', done = s.pools.filter(poolDone).length, open = s.pools.filter(p => !poolDone(p));
+  let h = '<div class="card"><h2>Poule-eindstanden</h2><p class="big">' + done + ' van ' + s.pools.length + ' poules afgerond</p><div class="progress"><div style="width:' + (s.pools.length ? 100 * done / s.pools.length : 0) + '%"></div></div>' +
+    (open.length ? '<p>Nog open: ' + open.map(p => '<span class="pill open">Poule ' + esc(p.name) + '</span>').join(' ') + '</p>' : '<p class="ok">Alle poules zijn afgerond.</p>') +
+    (locked ? '<p class="warn">De eindstanden zijn vergrendeld omdat het knock-outschema al gemaakt is. Verwijder eerst het schema (tab Knock-out) om iets te wijzigen.</p>' : '<p class="hint">Tik de spelers per poule aan in volgorde van eindstand: eerst de 1e, dan de 2e, enz. De laatste plek wordt automatisch ingevuld. Verkeerd getikt? Tik de speler nogmaals aan om hem terug te zetten.</p>') + '</div>';
+  h += '<div class="grid">' + s.pools.map((p, i) => {
+    const d = poolDone(p), left = p.players.length - p.ranking.length;
+    return '<div class="card pool ' + (d ? 'done' : '') + '"><div class="poolh"><h3>Poule ' + esc(p.name) + '</h3><span class="muted">Bord ' + p.board + '</span><div class="spacer"></div>' + (d ? '<span class="pill ok">Afgerond ✓</span>' : '<span class="pill open">Open – nog ' + left + ' plek' + (left > 1 ? 'ken' : '') + '</span>') + '</div>' +
+      '<div class="rankbtns">' + p.players.map(pid => { const k = p.ranking.indexOf(pid); return '<button class="rk ' + (k >= 0 ? 'placed' : '') + '" data-a="rank" data-i="' + i + '" data-pid="' + pid + '" ' + (locked ? 'disabled' : '') + '><span class="pos">' + (k >= 0 ? (k + 1) + 'e' : '?') + '</span><span>' + esc(pname(pid)) + '</span></button>'; }).join('') + '</div>' +
+      (p.ranking.length ? '<div class="rankline">' + p.ranking.map((pid, k) => (k + 1) + '. ' + esc(pname(pid))).join(' · ') + '</div>' : '') +
+      (!locked && p.ranking.length ? '<div class="row" style="margin-top:.6rem"><button data-a="rankClear" data-i="' + i + '">Wissen</button></div>' : '') + '</div>';
+  }).join('') + '</div>';
+  if (!open.length && s.phase === 'poolplay') h += '<div class="card"><button class="pri big" data-a="go" data-v="ko">Naar knock-out indeling →</button></div>';
+  return h;
+}
+
+/* ---------- KNOCK-OUT ---------- */
+function vKO() {
+  const s = state, st = s.settings;
+  if (s.phase === 'poolplay') {
+    const open = s.pools.filter(p => !poolDone(p));
+    let W = 0, Lq = 0; s.pools.forEach(p => { const q = DL.qualCount(p.players.length, st.wCount, st.lCount); W += q.w; Lq += q.l; });
+    let h = '<div class="card"><h2>Knock-out indeling</h2><div class="sets">' + advSettings() + setRow('boards', 'Aantal borden', st.boards, 1, 40) +
+      '<div class="set"><label>Wedstrijd om 3e/4e plaats</label><div class="row"><button data-a="third" data-k="thirdW" class="' + (st.thirdW ? 'on' : '') + '">Winnaarsronde: ' + (st.thirdW ? 'aan' : 'uit') + '</button><button data-a="third" data-k="thirdL" class="' + (st.thirdL ? 'on' : '') + '">Verliezersronde: ' + (st.thirdL ? 'aan' : 'uit') + '</button></div></div></div>' +
+      '<ul>' + koFitLine('Winnaarsronde', DL.bracketInfo(W)) + (st.lCount !== 0 ? koFitLine('Verliezersronde', DL.bracketInfo(Lq)) : '') + '</ul>' +
+      '<p class="hint">Spelers uit dezelfde poule komen in tegenovergestelde helften (bij meer dan 2 per poule: verschillende kwarten). Vrijlotingen gaan bij voorkeur naar de poulewinnaars.</p>' +
+      (open.length ? '<p class="warn">Nog niet alle poules zijn afgerond: ' + open.map(p => 'Poule ' + esc(p.name)).join(', ') + '</p>' : '') +
+      '<button class="pri big" data-a="genKO" ' + (open.length ? 'disabled' : '') + '>Knock-out schema maken</button></div>';
+    return h;
+  }
+  const res = DL.koResolve(s);
+  const keys = ['W', 'L'].filter(k => s.ko.brackets[k]);
+  if (!keys.includes(ui.koTab) && ui.koTab !== 'B') ui.koTab = keys[0];
+  let h = '<div class="subtabs noprint">' + keys.map(k => '<button class="' + (ui.koTab === k ? 'on' : '') + '" data-a="kotab" data-v="' + k + '">' + brTitle(k) + '</button>').join('') + (keys.length > 1 ? '<button class="' + (ui.koTab === 'B' ? 'on' : '') + '" data-a="kotab" data-v="B">Beide</button>' : '') + '<div class="spacer"></div><button data-a="go" data-v="slips">Briefjes →</button></div>';
+  for (const k of (ui.koTab === 'B' ? keys : [ui.koTab])) h += bracketSection(k, res);
+  h += '<div class="card noprint"><h3>Schema beheren</h3><div class="row">' + keys.map(k => '<button data-a="rebuild" data-k="' + k + '">' + brTitle(k) + ' opnieuw indelen</button>').join('') +
+    keys.map(k => { const br = s.ko.brackets[k]; return br.size >= 4 ? '<button data-a="koThird" data-k="' + k + '" class="' + (br.third ? 'on' : '') + '">3e/4e plaats ' + brTitle(k).toLowerCase() + ': ' + (br.third ? 'aan' : 'uit') + '</button>' : ''; }).join('') +
+    '<button class="danger" data-a="delKO">Knock-out schema verwijderen</button></div><p class="hint">Opnieuw indelen kan alleen zolang er in dat schema nog geen uitslag is ingevoerd.</p></div>';
+  return h;
+}
+function bracketSection(k, res) {
+  const br = state.ko.brackets[k];
+  let h = '<div class="card"><h2>' + brTitle(k) + '</h2>';
+  if (br.size < 2) return h + (br.size === 1 ? '<div class="champ">🏆 Enige deelnemer: <b>' + esc(pname(br.slots[0])) + '</b></div>' : '<p>Geen spelers.</p>') + '</div>';
+  const bs = DL.koBracketState(state, res, k);
+  if (bs.champion) h += '<div class="champ">🏆 Winnaar ' + brTitle(k).toLowerCase() + ': <b>' + esc(pname(bs.champion)) + '</b> &nbsp; · 2e: ' + esc(pname(bs.second)) + (bs.third ? ' · 3e: ' + esc(pname(bs.third)) + ' · 4e: ' + esc(pname(bs.fourth)) : '') + '</div>';
+  h += checkHTML(br);
+  const R = DL.log2(br.size);
+  h += '<div class="bracket" data-keep="br' + k + '">';
+  for (let r = 0; r < R; r++) {
+    const ms = res.list.filter(d => d.br === k && d.r === r && !d.third);
+    h += '<div class="round"><h4>' + DL.roundName(br.size, r) + '</h4><div class="rcol">' + ms.map(matchBox).join('') + '</div>';
+    if (r === R - 1 && res.map[k + ':T']) h += '<h4 style="margin-top:1rem">3e/4e plaats</h4>' + matchBox(res.map[k + ':T']);
+    h += '</div>';
+  }
+  h += '</div></div>';
+  return h;
+}
+function checkHTML(br) {
+  const rep = DL.bracketReport(br), R = DL.log2(br.size);
+  const items = [];
+  if (rep.earliest == null) items.push('✓ Geen twee spelers uit dezelfde poule in dit schema.');
+  else if (rep.ok) items.push('✓ Spelers uit dezelfde poule treffen elkaar op zijn vroegst in: <b>' + DL.roundName(br.size, rep.earliest - 1) + '</b>' + (rep.earliest < R ? ' (beste mogelijke, want ' + rep.maxK + ' spelers per poule in dit schema)' : ''));
+  else rep.problems.forEach(p => items.push('⚠ <b>Waarschuwing:</b> ' + esc(pname(p.a)) + ' en ' + esc(pname(p.b)) + ' (poule ' + esc(state.pools[p.pool].name) + ') kunnen elkaar al treffen in de <b>' + DL.roundName(br.size, p.r - 1) + '</b>'));
+  const topName = rep.top === 1 ? 'poulewinnaars' : 'nummers ' + rep.top;
+  if (rep.r1Top === 0) items.push('✓ Geen ' + topName + ' tegen elkaar in de eerste ronde.');
+  else items.push((rep.r1TopAvoidable ? '⚠ ' : '• ') + rep.r1Top + 'x twee ' + topName + ' tegen elkaar in de eerste ronde' + (rep.r1TopAvoidable ? '' : ' (onvermijdelijk bij dit aantal)') + '.');
+  if (rep.byes.length) items.push('• ' + rep.byes.length + ' vrijloting' + (rep.byes.length > 1 ? 'en' : '') + ': ' + rep.byes.map(p => esc(pname(p)) + ' (' + tag(p) + ')').join(', '));
+  else items.push('✓ Geen vrijlotingen nodig.');
+  const warn = !rep.ok || (rep.r1Top && rep.r1TopAvoidable);
+  return '<div class="card check ' + (warn ? 'warnbox' : '') + '"><b>Controle indeling</b><ul>' + items.map(i => '<li>' + i + '</li>').join('') + '</ul></div>';
+}
+function matchBox(d) {
+  if (d.bye) return '<div class="match st-bye"><div class="mh">Vrijloting</div><div class="pl win">' + esc(pname(d.winner)) + ' <small>' + tag(d.winner) + '</small></div><div class="pl tbd">— vrij —</div></div>';
+  const m = d.meta || {};
+  let head = '';
+  if (d.status === 'bord') head = '<b style="color:var(--text)">Bord ' + m.board + '</b>' + (m.playing ? ' · bezig' : m.slip ? ' · briefje ✓' : '') + ' · Teller: ' + esc(tname(m.teller));
+  else if (d.status === 'gespeeld') head = 'Gespeeld' + (m.playedOn ? ' op bord ' + m.playedOn : '') + (m.teller ? ' · Teller: ' + esc(pname(m.teller)) : '');
+  else if (d.status === 'gereed') head = 'Wacht op een vrij bord';
+  else head = 'Wacht op spelers';
+  const pl = k => {
+    const p = d.players[k];
+    if (p == null) return '<div class="pl tbd">nog onbekend</div>';
+    const cls = d.winner ? (d.winner === p ? 'win' : 'lose') : '';
+    return '<button class="pl ' + cls + '" data-a="pick" data-id="' + d.id + '" data-pid="' + p + '"><span>' + esc(pname(p)) + '</span><small>' + tag(p) + '</small></button>';
+  };
+  return '<div class="match st-' + d.status + (m.playing ? ' playing' : '') + '"><button class="mh" data-a="match" data-id="' + d.id + '"><span>' + head + '</span><span>⋯</span></button>' + pl(0) + pl(1) + '</div>';
+}
+async function pickWinner(id, pid, fromModal) {
+  const res = DL.koResolve(state), d = res.map[id];
+  if (!d || !d.ready) { toast('Deze wedstrijd wacht nog op spelers.'); return; }
+  if (!d.winner) {
+    if (fromModal) ui.modal = null;
+    if (mutate('Winnaar ' + pname(pid) + ' (' + matchLabel(d) + ')', s => DL.koSetWinner(s, id, pid))) toast(pname(pid) + ' wint – ' + pname(d.players.find(x => x !== pid)) + ' is uitgeschakeld', true);
+    return;
+  }
+  if (d.winner === pid) { if (!fromModal) { ui.modal = { t: 'match', id }; render(); } return; }
+  if (!DL.koCanEdit(res, d)) { toast('Wijzigen kan niet meer: de volgende wedstrijd is al gespeeld. Wis eerst die uitslag.'); return; }
+  const ok = await ask('Winnaar wijzigen?', '<p>' + esc(matchLabel(d)) + '</p><p>Winnaar wijzigen van <b>' + esc(pname(d.winner)) + '</b> naar <b>' + esc(pname(pid)) + '</b>?</p>', [{ label: 'Annuleren', value: false }, { label: 'Ja, wijzigen', value: true, cls: 'pri' }]);
+  if (!ok) return;
+  ui.modal = null;
+  if (mutate('Winnaar gewijzigd naar ' + pname(pid), s => DL.koSetWinner(s, id, pid))) toast('Winnaar gewijzigd naar ' + pname(pid), true);
+}
+
+/* ---------- MODALS (wedstrijd / teller) ---------- */
+function renderModal() {
+  const el = $('#modal');
+  if (!ui.modal || !state.ko) { el.innerHTML = ''; ui.modal = null; return; }
+  const res = DL.koResolve(state), d = res.map[ui.modal.id];
+  if (!d) { el.innerHTML = ''; ui.modal = null; return; }
+  el.innerHTML = '<div class="back" data-a="closeModal"><div class="dlg" data-a="noop">' + (ui.modal.t === 'teller' ? tellerModal(d, res) : matchModal(d, res)) + '</div></div>';
+}
+function matchModal(d, res) {
+  const m = d.meta || {};
+  let h = '<h3>' + esc(matchLabel(d)) + '</h3>';
+  if (d.status === 'bord') h += '<p><span class="pill blue">Bord ' + m.board + '</span> ' + (m.playing ? '<span class="pill busy">Bezig</span>' : '') + (m.slip ? ' <span class="pill blue">Briefje geschreven</span>' : '') + '</p>';
+  if (d.status === 'gespeeld') h += '<p class="muted">Gespeeld' + (m.playedOn ? ' op bord ' + m.playedOn : '') + '.</p>';
+  if (d.status === 'gereed') h += '<p class="warn">Wacht op een vrij bord.</p>';
+  if (!d.ready) h += '<p class="muted">Deze wedstrijd wacht nog op de uitslag van een eerdere wedstrijd.</p>';
+  else {
+    h += '<p class="hint">Tik de winnaar aan:</p><div class="winbtns">' + d.players.map(p => '<button class="winbtn ' + (d.winner === p ? 'on' : '') + '" data-a="mwin" data-id="' + d.id + '" data-pid="' + p + '">' + (d.winner === p ? '🏆 ' : '') + esc(pname(p)) + '<small>' + tag(p) + '</small></button>').join('') + '</div>';
+    if (d.winner && !DL.koCanEdit(res, d)) h += '<p class="warn">Deze uitslag is vastgezet omdat de volgende wedstrijd al gespeeld is.</p>';
+  }
+  if (d.status === 'bord' || (d.status === 'gespeeld' && m.teller)) {
+    h += '<div class="card" style="margin-top:.6rem"><div class="row"><div>Teller: <b class="big">' + esc(tname(m.teller)) + '</b><div class="why">' + esc(m.tellerWhy || '') + '</div></div><div class="spacer"></div>' + (d.status === 'bord' ? '<button data-a="tellerPick" data-id="' + d.id + '">Teller wijzigen</button>' : '') + '</div></div>';
+  }
+  if (d.status === 'bord') {
+    h += '<div class="row"><button data-a="slip" data-id="' + d.id + '" class="' + (m.slip ? 'on' : '') + '">✎ Briefje geschreven' + (m.slip ? ' ✓' : '') + '</button><button data-a="playing" data-id="' + d.id + '" class="' + (m.playing ? 'on' : '') + '">▶ Bezig' + (m.playing ? ' ✓' : '') + '</button></div>';
+  }
+  if (d.status === 'bord' || d.status === 'gereed') {
+    const free = state.ko.boards.filter(b => !b.off && !b.matchId);
+    if (free.length) h += '<p class="hint" style="margin-top:.8rem">Naar ander (vrij) bord verplaatsen:</p><div class="row">' + free.map(b => '<button data-a="moveBoard" data-id="' + d.id + '" data-n="' + b.n + '">Bord ' + b.n + '</button>').join('') + '</div>';
+  }
+  h += '<div class="dlg-btns">' + (d.winner && DL.koCanEdit(res, d) ? '<button class="danger" data-a="clearRes" data-id="' + d.id + '">Uitslag wissen</button>' : '') + '<button class="pri" data-a="closeModal">Sluiten</button></div>';
+  return h;
+}
+function tellerModal(d, res) {
+  const m = d.meta || {}, busy = DL.busySet(state, res, d.id), pending = DL.pendingSet(state, res), cnt = DL.tellerCounts(state);
+  const b = state.ko.boards.find(x => x.n === m.board);
+  const sug = b ? DL.suggestTeller(state, res, d, b, busy) : null;
+  const cands = state.players.filter(p => !d.players.includes(p.id)).sort((x, y) => (pending.has(x.id) - pending.has(y.id)) || (busy.has(x.id) - busy.has(y.id)) || x.name.localeCompare(y.name));
+  let h = '<h3>Teller kiezen</h3><p>' + esc(matchLabel(d)) + ': <b>' + esc(pname(d.players[0])) + '</b> vs <b>' + esc(pname(d.players[1])) + '</b></p>';
+  if (sug && sug.pid) h += '<p>Automatisch: <b>' + esc(pname(sug.pid)) + '</b> <span class="why">(' + esc(sug.why) + ')</span></p><div class="row"><button class="pri" data-a="setTeller" data-id="' + d.id + '" data-pid="">Automatisch (regel) gebruiken</button></div>';
+  h += '<p class="hint" style="margin-top:.8rem">Of kies zelf (uitgeschakelde spelers eerst):</p><div class="plpick">' + cands.map(p => {
+    const lab = [pending.has(p.id) ? 'speelt nog' : 'uitgeschakeld'];
+    if (busy.has(p.id)) lab.push('⚠ nu bezig op een bord');
+    lab.push((cnt[p.id] || 0) + '× geteld');
+    return '<button class="' + (m.teller === p.id ? 'on' : '') + '" data-a="setTeller" data-id="' + d.id + '" data-pid="' + p.id + '"><span>' + esc(p.name) + '</span><small>' + lab.join(' · ') + '</small></button>';
+  }).join('') + '</div><div class="dlg-btns"><button data-a="match" data-id="' + d.id + '">Terug</button></div>';
+  return h;
+}
+
+/* ---------- BRIEFJES ---------- */
+function vSlips() {
+  const s = state;
+  if (s.phase === 'poolplay') return '<div class="card"><h2>Briefjes – poulefase</h2><p class="hint">Het knock-outschema is nog niet gemaakt. Hieronder de speelvolgorde per poule met tellers.</p><div class="row"><button class="pri" data-a="openDoc" data-doc="poolSlips" data-arg="all">🖨 Wedstrijdbriefjes afdrukken</button><button data-a="openDoc" data-doc="poolSheets" data-arg="all">🖨 Poulebladen</button></div></div>' + schedHTML(false);
+  const res = DL.koResolve(s);
+  const on = s.ko.boards.filter(b => b.matchId).map(b => res.map[b.matchId]);
+  const queued = res.list.filter(d => d.status === 'gereed').sort(DL.koPrio);
+  const waiting = res.list.filter(d => d.status === 'wacht').length;
+  const played = res.list.filter(d => d.status === 'gespeeld').sort((a, b) => (b.meta.t || 0) - (a.meta.t || 0));
+  const free = s.ko.boards.filter(b => !b.matchId && !b.off);
+  let h = '<div class="card noprint"><div class="row"><h2 style="margin:0">Volgende wedstrijden / Briefjes</h2><div class="spacer"></div><button class="pri" data-a="openDoc" data-doc="koSlips">🖨 Briefjes afdrukken</button></div><p class="hint">Schrijf de briefjes over, markeer ze als geschreven en zet ze op "bezig" zodra er gegooid wordt. Tik op "Uitslag" om de winnaar in te voeren.</p>' + (free.length ? '<p>Vrije borden: ' + free.map(b => '<span class="pill ok">Bord ' + b.n + '</span>').join(' ') + '</p>' : '') + '</div>';
+  h += '<h3>Op een bord (' + on.length + ')</h3>';
+  if (!on.length) h += '<p class="muted">Geen wedstrijden op een bord.</p>';
+  for (const d of on) {
+    const m = d.meta;
+    const conflict = m.teller && DL.busySet(s, res, d.id).has(m.teller);
+    h += '<div class="slip ' + (m.playing ? 'playing' : m.slip ? 'written' : '') + '"><div class="sline"><span class="sb">Bord ' + m.board + '</span><span class="sep">|</span><span>' + esc(matchLabel(d)) + '</span><span class="sep">|</span><span><b>' + esc(pname(d.players[0])) + '</b> vs <b>' + esc(pname(d.players[1])) + '</b></span><span class="sep">|</span><span>Teller: <b>' + esc(tname(m.teller)) + '</b></span></div>' +
+      '<div class="why">' + esc(m.tellerWhy || '') + (conflict ? ' <span class="warn">⚠ Deze teller is ook elders bezig!</span>' : '') + '</div>' +
+      '<div class="sbtns noprint"><button data-a="slip" data-id="' + d.id + '" class="' + (m.slip ? 'on' : '') + '">✎ Briefje geschreven' + (m.slip ? ' ✓' : '') + '</button><button data-a="playing" data-id="' + d.id + '" class="' + (m.playing ? 'on' : '') + '">▶ Bezig' + (m.playing ? ' ✓' : '') + '</button><button data-a="tellerPick" data-id="' + d.id + '">Teller wijzigen</button><button class="pri" data-a="match" data-id="' + d.id + '">Uitslag…</button></div></div>';
+  }
+  h += '<h3 style="margin-top:1.4rem">Klaar om te spelen – wacht op een vrij bord (' + queued.length + ')</h3>';
+  if (!queued.length) h += '<p class="muted">Geen.</p>';
+  for (const d of queued) h += '<div class="slip queued"><div class="sline"><span class="sb">Bord ?</span><span class="sep">|</span><span>' + esc(matchLabel(d)) + '</span><span class="sep">|</span><span><b>' + esc(pname(d.players[0])) + '</b> vs <b>' + esc(pname(d.players[1])) + '</b></span><span class="sep">|</span><span class="muted">Teller: volgt bij toewijzing</span></div><div class="sbtns noprint"><button data-a="match" data-id="' + d.id + '">Details…</button></div></div>';
+  if (waiting) h += '<p class="muted">' + waiting + ' wedstrijd(en) wachten nog op uitslagen van eerdere rondes.</p>';
+  if (played.length) {
+    h += '<details class="noprint" style="margin-top:1rem"><summary style="min-height:48px;padding:.6rem 0">Gespeelde wedstrijden (' + played.length + ') – corrigeren</summary>';
+    for (const d of played) h += '<div class="slip queued"><div class="sline"><span>' + esc(matchLabel(d)) + '</span><span class="sep">|</span><span><b>' + esc(pname(d.winner)) + '</b> won van ' + esc(pname(d.loser)) + '</span>' + (d.meta.playedOn ? '<span class="sep">|</span><span class="muted">Bord ' + d.meta.playedOn + '</span>' : '') + '</div><div class="sbtns"><button data-a="match" data-id="' + d.id + '">Corrigeren…</button></div></div>';
+    h += '</details>';
+  }
+  return h;
+}
+
+/* ---------- BEHEER ---------- */
+function vMenu() {
+  const s = state;
+  let h = '<div class="card"><h2>Toernooi</h2><div class="set"><label>Naam van het toernooi</label><input data-c="tname" value="' + esc(s.name) + '" maxlength="60" style="width:100%"></div></div>';
+  h += appCard();
+  h += '<div class="card"><h2>Back-up</h2><p>Alles wordt automatisch in deze browser opgeslagen' + (lastSaved ? ' (laatst om ' + lastSaved.toLocaleTimeString('nl-NL') + ')' : '') + '. Maak tussendoor een back-up-bestand voor de zekerheid.</p><div class="row"><button class="pri" data-a="export">⬇ Back-up exporteren</button><button data-a="import">⬆ Back-up importeren</button></div></div>';
+  if (s.ko && s.phase === 'knockout') {
+    h += '<div class="card"><h2>Borden (knock-out)</h2><p class="hint">Zet een bord buiten gebruik als het (tijdelijk) niet beschikbaar is.</p><div class="row">' + s.ko.boards.map(b => '<button data-a="boardOff" data-n="' + b.n + '" class="' + (b.off ? 'danger' : '') + '">Bord ' + b.n + ': ' + (b.off ? 'buiten gebruik' : b.matchId ? 'bezet' : 'vrij') + '</button>').join('') + '</div><div class="row" style="margin-top:.6rem">' + setRow('boards', 'Aantal borden', s.settings.boards, 1, 40) + '</div></div>';
+  } else {
+    h += '<div class="card"><h2>Instellingen</h2><div class="sets">' + setRow('boards', 'Aantal borden', s.settings.boards, 1, 40) + setRow('minutes', 'Minuten per wedstrijd', s.settings.minutes, 3, 60) + '</div></div>';
+  }
+  h += '<div class="card"><h2>Geschiedenis</h2><p class="hint">Elke stap kan ongedaan gemaakt worden met de knop "↶ Ongedaan" bovenin.</p><ol reversed style="padding-left:1.6rem">' + hist.undo.slice(-12).reverse().map(x => '<li>' + esc(x.label) + ' <small>' + new Date(x.t || 0).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) + '</small></li>').join('') + '</ol>' + (!hist.undo.length ? '<p class="muted">Nog geen stappen.</p>' : '') + '</div>';
+   h += '<div class="card"><h2>Weergave</h2><div class="row"><button data-a="theme" data-v="licht" class="' + (ui.theme !== 'donker' ? 'on' : '') + '">☀️ Licht</button><button data-a="theme" data-v="donker" class="' + (ui.theme === 'donker' ? 'on' : '') + '">🌙 Donker</button></div><p class="hint">Ook te wisselen met de knop 🌙/☀️ bovenin.</p></div>';
+  h += '<div class="card"><h2>Scherm</h2><button data-a="wake" class="' + (ui.wake ? 'on' : '') + '">Scherm aan houden: ' + (ui.wake ? 'aan' : 'uit') + '</button></div>';
+  h += '<div class="card"><h2>Nieuw toernooi</h2><p>Start een nieuw toernooi. Alle huidige gegevens worden gewist (maak eerst een back-up!).</p><button class="danger big" data-a="newT">Nieuw toernooi</button></div>';
+  h += '<p class="muted">Deze app werkt volledig offline. Alle gegevens staan alleen op dit apparaat.</p>';
+  return h;
+}
+function exportBackup() {
+  const data = { app: 'darttoernooi', v: 1, exported: new Date().toISOString(), state };
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
+  const slug = (state.name || 'toernooi').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'toernooi';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = slug + '-backup-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.json';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  toast('Back-up gedownload');
+}
+$('#importFile').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const r = new FileReader();
+  r.onload = async () => {
+    let st;
+    try { const j = JSON.parse(r.result); st = j && j.state ? j.state : j; } catch (err) { st = null; }
+    if (!isValidState(st)) { toast('Dit is geen geldig back-upbestand.'); return; }
+    const ok = await ask('Back-up importeren?', '<p>Toernooi <b>' + esc(st.name) + '</b> met ' + st.players.length + ' deelnemers.</p><p>De huidige gegevens worden vervangen. (Dit kan daarna nog ongedaan gemaakt worden.)</p>', [{ label: 'Annuleren', value: false }, { label: 'Importeren', value: true, cls: 'pri' }]);
+    if (!ok) return;
+    ui.view = 'dash';
+    mutate('Back-up geïmporteerd', s => { Object.keys(s).forEach(k => delete s[k]); Object.assign(s, normalize(st)); });
+    toast('Back-up geïmporteerd');
+  };
+  r.readAsText(f);
+});
+let wakeLock = null;
+async function setWake(on) {
+  try {
+    if (on) { if ('wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); } else { toast('Scherm aan houden wordt door deze browser niet ondersteund'); } }
+    else if (wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) { /* stil */ }
+}
+document.addEventListener('visibilitychange', () => { if (ui.wake && document.visibilityState === 'visible') setWake(true); });
+
+/* ---------- AFDRUKKEN ---------- */
+const BEST_OF = [1, 3, 5, 7, 9, 11, 13];
+function boTxt(n) { return 'best of ' + n + ' leg' + (n > 1 ? 's' : ''); }
+function letterOf(i) { return String.fromCharCode(65 + i); }
+function slipHTML(o) {
+  const st = state.settings.slipStats !== false;
+  const row = (p, i) => '<tr><td class="pr-n">' + (i + 1) + '</td><td class="pr-name">' + (o.names ? o.names[i] : p ? esc(pname(p)) + (o.tags && o.tags[i] ? ' <small>(' + esc(o.tags[i]) + ')</small>' : '') : '') + '</td><td class="pr-c"></td>' + (st ? '<td class="pr-c"></td><td class="pr-c"></td>' : '') + '<td class="pr-w"><span class="pr-box"></span></td></tr>';
+  return '<div class="pr-slip"><div class="pr-sh"><b>' + (o.kopHTML || esc(o.kop || '______________________')) + '</b><span>Bord <b class="pr-big">' + (o.bordHTML || o.bord || '____') + '</b></span></div>' +
+    '<div class="pr-sh2"><span>' + esc(o.sub || '') + '</span><span>' + (o.boHTML || (o.bestOf ? boTxt(o.bestOf) : 'best of ____')) + '</span><span class="pr-small">' + (o.noTop ? '' : esc(state.name)) + '</span></div>' +
+    '<table class="pr-tab"><thead><tr><th class="pr-n">#</th><th style="text-align:left">Naam</th><th class="pr-c">Legs</th>' + (st ? '<th class="pr-c">180</th><th class="pr-c">HF</th>' : '') + '<th class="pr-w">Winnaar</th></tr></thead><tbody>' + row(o.a, 0) + row(o.b, 1) + '</tbody></table>' +
+    '<div class="pr-sf"><span>Teller / schrijver: <b>' + (o.tellerHTML || (o.teller ? esc(pname(o.teller)) : '____________________')) + '</b></span><span>Paraaf teller: __________</span></div></div>';
+}
+function slipPages(slips) {
+  if (!slips.length) return '<section class="pr-page"><div class="pr-note">Er zijn op dit moment geen briefjes om af te drukken.</div></section>';
+  let h = ''; for (let i = 0; i < slips.length; i += 4) h += '<section class="pr-page">' + slips.slice(i, i + 4).join('') + '</section>';
+  return h;
+}
+function poolSlipList(which) {
+  const out = [];
+  state.pools.forEach((p, pi) => {
+    if (which !== 'all' && +which !== pi) return;
+    const sch = DL.poolSchedule(p.players);
+    sch.forEach((m, k) => out.push(slipHTML({ kop: 'Poule ' + p.name, sub: 'Wedstrijd ' + (k + 1) + ' van ' + sch.length, bord: p.board, bestOf: state.settings.bestOfPool, a: m.a, b: m.b, teller: m.t })));
+  });
+  return out;
+}
+function poolSheet(p) {
+  return poolSheetCore({ title: 'Poule ' + esc(p.name), board: String(p.board), bestOf: boTxt(state.settings.bestOfPool), ids: p.players, name: pid => esc(pname(pid)), top: esc(state.name) });
+}
+function poolSheetCore(o) {
+  const ids = o.ids, n = ids.length, sch = DL.poolSchedule(ids), st = state.settings.slipStats !== false;
+  const L = pid => letterOf(ids.indexOf(pid));
+  const nm = pid => { const x = o.name(pid); return x ? ' ' + x : ''; };
+  let h = '<section class="pr-page"><div class="pr-head"><div><div class="pr-small">' + o.top + '</div><h1>' + o.title + '</h1></div><div class="pr-meta">Bord <b>' + o.board + '</b><br>' + o.bestOf + '<br>' + n + ' spelers · ' + sch.length + ' wedstrijden</div></div>';
+  h += '<div class="pr-h2">Uitslagentabel</div><table class="pr-tab"><thead><tr><th class="pr-n"></th><th style="text-align:left">Naam</th>' + ids.map((_, i) => '<th class="pr-c">' + letterOf(i) + '</th>').join('') + '<th class="pr-c">Gew.</th><th class="pr-c">Voor</th><th class="pr-c">Tegen</th><th class="pr-c">Saldo</th>' + (st ? '<th class="pr-c">180</th><th class="pr-c">HF</th>' : '') + '<th class="pr-c">Plaats</th></tr></thead><tbody>' +
+    ids.map((pid, i) => '<tr><td class="pr-n">' + letterOf(i) + '</td><td class="pr-name">' + o.name(pid) + '</td>' + ids.map((_, j) => '<td class="pr-c' + (i === j ? ' pr-x' : '') + '"></td>').join('') + '<td class="pr-c"></td><td class="pr-c"></td><td class="pr-c"></td><td class="pr-c"></td>' + (st ? '<td class="pr-c"></td><td class="pr-c"></td>' : '') + '<td class="pr-c"></td></tr>').join('') + '</tbody></table>';
+  const tab = list => '<table class="pr-tab"><thead><tr><th class="pr-n">#</th><th style="text-align:left">Wedstrijd</th><th>Uitslag</th><th style="text-align:left">Teller</th><th class="pr-n">✓</th></tr></thead><tbody>' +
+    list.map(({ m, k }) => '<tr><td class="pr-n">' + (k + 1) + '</td><td><b>' + L(m.a) + '</b>' + nm(m.a) + ' – <b>' + L(m.b) + '</b>' + nm(m.b) + '</td><td class="pr-res">__ – __</td><td>' + (m.t ? '<b>' + L(m.t) + '</b>' + nm(m.t) : '') + '</td><td class="pr-n"><span class="pr-box"></span></td></tr>').join('') + '</tbody></table>';
+  const rows = sch.map((m, k) => ({ m, k }));
+  h += '<div class="pr-h2">Speelvolgorde en tellers</div>';
+  if (rows.length > 15) { const half = Math.ceil(rows.length / 2); h += '<div class="pr-two">' + tab(rows.slice(0, half)) + tab(rows.slice(half)) + '</div>'; }
+  else h += tab(rows);
+  h += '<p class="pr-small" style="margin-top:4mm">De teller is een speler uit deze poule die de wedstrijd niet zelf speelt. Vul na afloop de plaatsen in en geef ze door aan de wedstrijdtafel.</p></section>';
+  return h;
+}
+/* ----- lege formulieren (vooraf printen, met de hand invullen) ----- */
+const BL = '<span class="pr-line"></span>', BLS = '<span class="pr-line pr-line-s"></span>';
+function lettersN(n) { return DL.range(n).map(letterOf); }
+function blankPoolSheet(n) {
+  return poolSheetCore({ title: 'Poule ' + BLS, board: BLS, bestOf: 'best of ' + BLS, ids: lettersN(n), name: () => '', top: 'Toernooi: ' + BL });
+}
+function blankPoolSlips(n) {
+  const sch = DL.poolSchedule(lettersN(n));
+  return slipPages(sch.map((m, k) => slipHTML({ kop: null, kopHTML: 'Poule ' + BLS + ' <span class="pr-small">(' + n + ' spelers)</span>', sub: 'Wedstrijd ' + (k + 1) + ' van ' + sch.length, bordHTML: BLS, boHTML: 'best of ' + BLS, names: [ '<b>' + m.a + '</b> ' + BL, '<b>' + m.b + '</b> ' + BL ], tellerHTML: '<b>' + m.t + '</b> ' + BL, noTop: true })));
+}
+function blankOverview() {
+  let h = '<section class="pr-page"><div class="pr-head"><div><div class="pr-small">Toernooi: ' + BL + '</div><h1>Poule-indeling</h1></div><div class="pr-meta">Aantal deelnemers: ' + BLS + '<br>best of ' + BLS + '</div></div><div class="pr-pools pr-blank">';
+  for (let i = 0; i < 9; i++) h += '<div class="pr-pool"><h3>Poule ' + BLS + ' <span>Bord ' + BLS + '</span></h3><ol type="A">' + lettersN(7).map(() => '<li>&nbsp;</li>').join('') + '</ol></div>';
+  return h + '</div></section>';
+}
+function blankRegister() {
+  let h = '';
+  for (let pg = 0; pg < 2; pg++) {
+    h += '<section class="pr-page"><div class="pr-head"><div><div class="pr-small">Toernooi: ' + BL + '</div><h1>Inschrijflijst' + (pg ? ' (vervolg)' : '') + '</h1></div><div class="pr-meta">Datum: ' + BLS + '</div></div><table class="pr-tab pr-reg"><thead><tr><th class="pr-n">Nr</th><th style="text-align:left">Naam</th><th class="pr-c">Betaald</th><th class="pr-c">Poule</th><th class="pr-c">Plaats</th></tr></thead><tbody>';
+    for (let i = 1; i <= 30; i++) h += '<tr><td class="pr-n">' + (pg * 30 + i) + '</td><td></td><td class="pr-c"><span class="pr-box"></span></td><td class="pr-c"></td><td class="pr-c"></td></tr>';
+    h += '</tbody></table></section>';
+  }
+  return h;
+}
+function blankBracket(S) {
+  const R = DL.log2(S);
+  const box = withLab => '<div>' + (withLab ? '<div class="pr-lab">Bord ____ · Teller ______________</div>' : '') + '<div class="pr-m"><div class="r"><span class="nm"></span><span class="sc"></span></div><div class="r"><span class="nm"></span><span class="sc"></span></div></div></div>';
+  let h = '<section class="pr-page pr-land pr-s' + S + ' pr-blankbr"><div class="pr-head"><div><div class="pr-small">Toernooi: ' + BL + '</div><h1>Knock-out ' + S + ' spelers</h1></div><div class="pr-meta">Winnaarsronde ☐ &nbsp; Verliezersronde ☐<br>best of ' + BLS + ' · finale best of ' + BLS + '</div></div><div class="pr-br">';
+  for (let r = 0; r < R; r++) h += '<div class="pr-col"><div class="pr-rh">' + DL.roundName(S, r) + '</div><div class="pr-ms">' + DL.range(S >> (r + 1)).map(() => box(S <= 16)).join('') + '</div></div>';
+  h += '<div class="pr-col"><div class="pr-rh">Winnaar</div><div class="pr-ms"><div class="pr-champ">&nbsp;</div>' + (S >= 4 ? '<div><div class="pr-rh" style="height:auto;margin-bottom:1mm">3e/4e plaats</div>' + box(S <= 16) + '</div>' : '') + '</div></div>';
+  return h + '</div><p class="pr-small" style="margin-top:2mm">Tip: zet spelers uit dezelfde poule in verschillende helften (de 1e boven, de 2e onder), dan treffen ze elkaar pas in de finale. Vrijlotingen bij voorkeur voor poulewinnaars.</p></section>';
+}
+
+function poolOverview() {
+  let h = '<section class="pr-page"><div class="pr-head"><div><div class="pr-small">' + esc(state.name) + '</div><h1>Poule-indeling</h1></div><div class="pr-meta">' + state.players.length + ' deelnemers<br>' + state.pools.length + ' poules · ' + boTxt(state.settings.bestOfPool) + '</div></div><div class="pr-pools pr-cols' + (state.pools.length <= 4 ? 2 : 3) + (state.pools.length > 9 ? ' pr-many' : '') + '">';
+  h += state.pools.map(p => '<div class="pr-pool"><h3>Poule ' + esc(p.name) + ' <span>Bord ' + p.board + '</span></h3><ol type="A">' + p.players.map(pid => '<li>' + esc(pname(pid)) + '</li>').join('') + '</ol></div>').join('');
+  return h + '</div></section>';
+}
+function koSlipMatches(withQueue) {
+  const res = DL.koResolve(state);
+  const on = state.ko.boards.filter(b => b.matchId).map(b => res.map[b.matchId]);
+  const q = withQueue ? res.list.filter(d => d.status === 'gereed').sort(DL.koPrio) : [];
+  return on.concat(q);
+}
+function koBestOf(d) { return (!d.third && d.r === d.R - 1) ? state.settings.bestOfFinal : state.settings.bestOfKO; }
+function koSlipList(withQueue) {
+  return koSlipMatches(withQueue).map(d => slipHTML({ kop: matchLabel(d), sub: d.meta.board ? '' : 'Bord en teller volgen', bord: d.meta.board, bestOf: koBestOf(d), a: d.players[0], b: d.players[1], tags: [tag(d.players[0]), tag(d.players[1])], teller: d.meta.board ? d.meta.teller : null }));
+}
+function bracketPrint(k) {
+  const br = state.ko.brackets[k]; if (!br || br.size < 2) return '';
+  const res = DL.koResolve(state), R = DL.log2(br.size);
+  const box = d => {
+    const m = d.meta || {};
+    const lab = d.status === 'bord' ? 'Bord ' + m.board + ' · teller ' + tname(m.teller) : (d.status === 'gespeeld' && m.playedOn ? 'Bord ' + m.playedOn : '');
+    const row = i => {
+      const p = d.players[i];
+      if (d.bye && p == null) return '<div class="r bye"><span class="nm">vrij</span><span class="sc"></span></div>';
+      const cls = d.winner && !d.bye ? (d.winner === p ? ' w' : ' l') : '';
+      return '<div class="r' + cls + '"><span class="nm">' + (p ? esc(pname(p)) + ' <small>' + tag(p) + '</small>' : '') + '</span><span class="sc"></span></div>';
+    };
+    return '<div>' + (br.size <= 32 ? '<div class="pr-lab">' + esc(lab) + '&nbsp;</div>' : '') + '<div class="pr-m">' + row(0) + row(1) + '</div></div>';
+  };
+  let h = '<section class="pr-page pr-land pr-s' + br.size + '"><div class="pr-head"><div><div class="pr-small">' + esc(state.name) + '</div><h1>' + brTitle(k) + '</h1></div><div class="pr-meta">' + br.ent.length + ' spelers · ' + br.size + '-schema<br>' + boTxt(state.settings.bestOfKO) + ' · finale ' + boTxt(state.settings.bestOfFinal) + '</div></div><div class="pr-br">';
+  for (let r = 0; r < R; r++) {
+    const ms = res.list.filter(d => d.br === k && d.r === r && !d.third);
+    h += '<div class="pr-col"><div class="pr-rh">' + DL.roundName(br.size, r) + '</div><div class="pr-ms">' + ms.map(box).join('') + '</div></div>';
+  }
+  const bs = DL.koBracketState(state, res, k), th = res.map[k + ':T'];
+  h += '<div class="pr-col"><div class="pr-rh">Winnaar</div><div class="pr-ms"><div class="pr-champ">' + (bs.champion ? '🏆 ' + esc(pname(bs.champion)) : '&nbsp;') + '</div>' + (th ? '<div><div class="pr-rh" style="height:auto;margin-bottom:1mm">3e/4e plaats</div>' + box(th) + '</div>' : '') + '</div></div>';
+  return h + '</div></section>';
+}
+const DOCS = {
+  poolOverview: { title: 'Poule-indeling (om op te hangen)', build: () => poolOverview() },
+  poolSheets: { title: 'Poulebladen – 1 A4 per poule', build: a => state.pools.filter((p, i) => a === 'all' || a == null || +a === i).map(poolSheet).join('') },
+  poolSlips: { title: 'Wedstrijdbriefjes poules', build: a => slipPages(poolSlipList(a == null ? 'all' : a)) },
+  koSlips: { title: 'Briefjes – wedstrijden op een bord', build: () => slipPages(koSlipList(false)), mark: true },
+  koSlipsAll: { title: 'Briefjes – op een bord + wachtrij', build: () => slipPages(koSlipList(true)), mark: true },
+  bracketW: { title: 'Schema winnaarsronde', land: true, build: () => bracketPrint('W') },
+  bracketL: { title: 'Schema verliezersronde', land: true, build: () => bracketPrint('L') },
+  blank: { title: 'Lege wedstrijdbriefjes', build: () => slipPages([1, 2, 3, 4].map(() => slipHTML({ noTop: true }))) },
+  blankPoolSheet: { title: 'Leeg pouleblad', build: a => blankPoolSheet(+a), argTxt: a => a + ' spelers' },
+  blankPoolSlips: { title: 'Lege poulebriefjes', build: a => blankPoolSlips(+a), argTxt: a => a + ' spelers' },
+  blankBracket: { title: 'Leeg knock-outschema', land: true, build: a => blankBracket(+a), argTxt: a => a + ' spelers' },
+  blankOverview: { title: 'Lege poule-indeling', build: () => blankOverview() },
+  blankRegister: { title: 'Lege inschrijflijst (60 namen)', build: () => blankRegister() }
+};
+function docTitle(p) { const d = DOCS[p.doc]; let t = d.title; if (d.argTxt) return t + ' – ' + d.argTxt(p.arg); if (p.arg != null && p.arg !== 'all' && state.pools[+p.arg]) t += ' – poule ' + state.pools[+p.arg].name; return t; }
+function buildDoc(p) { return DOCS[p.doc].build(p.arg); }
+function preparePrint(p) {
+  const d = DOCS[p.doc];
+  $('#print').innerHTML = buildDoc(p);
+  $('#pageStyle').textContent = '@page{size:A4 ' + (d.land ? 'landscape' : 'portrait') + ';margin:9mm}';
+  document.body.classList.add('printing');
+}
+function startPrint(p) { preparePrint(p); setTimeout(() => window.print(), 60); }
+window.addEventListener('afterprint', () => { document.body.classList.remove('printing'); $('#pageStyle').textContent = '@page{size:A4 portrait;margin:9mm}'; });
+function boSelect(k, label) {
+  const v = state.settings[k];
+  return '<div class="set"><label>' + label + '</label><select data-c="bo" data-k="' + k + '">' + BEST_OF.map(n => '<option value="' + n + '" ' + (n === v ? 'selected' : '') + '>' + boTxt(n) + '</option>').join('') + '</select></div>';
+}
+function docBtn(doc, label, arg, cls) { return '<button class="' + (cls || '') + '" data-a="openDoc" data-doc="' + doc + '"' + (arg != null ? ' data-arg="' + arg + '"' : '') + '>' + label + '</button>'; }
+function vPrint() {
+  const s = state;
+  if (ui.preview && DOCS[ui.preview.doc]) {
+    const d = DOCS[ui.preview.doc];
+    let mark = '';
+    if (d.mark && s.ko) { const n = koSlipMatches(ui.preview.doc === 'koSlipsAll').filter(x => x.meta.board && !x.meta.slip).length; if (n) mark = '<button data-a="markPrinted" data-doc="' + ui.preview.doc + '">✎ ' + n + ' briefje' + (n > 1 ? 's' : '') + ' markeren als geschreven</button>'; }
+    return '<div class="card noprint"><div class="row"><button data-a="closePreview">← Terug</button><h2 style="margin:0">' + esc(docTitle(ui.preview)) + '</h2><div class="spacer"></div>' + mark + '<button class="pri big" data-a="doPrint">🖨 Afdrukken</button></div><p class="hint">Voorbeeld (verkleind). Kies bij het afdrukken papierformaat A4' + (d.land ? ', liggend' : '') + ' en schaal 100%.</p></div><div class="pr-preview">' + buildDoc(ui.preview) + '</div>';
+  }
+  let h = '<div class="card"><h2>Afdrukken</h2><p class="hint">Alle briefjes en schema\'s worden automatisch ingevuld met namen, bordnummers en tellers. Je krijgt eerst een voorbeeld te zien.</p><div class="sets">' +
+    boSelect('bestOfPool', 'Poulewedstrijden') + boSelect('bestOfKO', 'Knock-outwedstrijden') + boSelect('bestOfFinal', 'Finales') +
+    '<div class="set"><label>Kolommen 180 en HF (high finish)</label><button data-a="slipStats" class="' + (s.settings.slipStats !== false ? 'on' : '') + '">' + (s.settings.slipStats !== false ? 'Aan' : 'Uit') + '</button></div></div></div>';
+  h += '<div class="card"><h3>Poulefase</h3>';
+  if (s.pools.length) {
+    if (s.phase === 'pools') h += '<p class="warn">Let op: de poule-indeling is nog niet vastgezet.</p>';
+    const nm = s.pools.reduce((a, p) => a + DL.rr(p.players.length), 0);
+    h += '<div class="row">' + docBtn('poolOverview', '📋 Poule-indeling (ophangen)') + docBtn('poolSheets', '📄 Poulebladen (1 A4 per poule)', 'all') + docBtn('poolSlips', '✂ Wedstrijdbriefjes alle poules (' + nm + ')', 'all', 'pri') + '</div>';
+    h += '<p class="hint" style="margin-top:.8rem">Per poule:</p><div class="row">' + s.pools.map((p, i) => docBtn('poolSlips', 'Briefjes poule ' + esc(p.name) + ' (' + DL.rr(p.players.length) + ')', i) + docBtn('poolSheets', 'Blad ' + esc(p.name), i)).join('') + '</div>';
+  } else h += '<p class="muted">Beschikbaar zodra er een poule-indeling is gekozen.</p>';
+  h += '</div><div class="card"><h3>Knock-out</h3>';
+  if (s.ko && s.phase === 'knockout') {
+    const a = koSlipMatches(false).length, b = koSlipMatches(true).length;
+    h += '<div class="row">' + docBtn('koSlips', '✂ Briefjes wedstrijden op een bord (' + a + ')', null, 'pri') + docBtn('koSlipsAll', '✂ Op een bord + wachtrij (' + b + ')') + (s.ko.brackets.W && s.ko.brackets.W.size > 1 ? docBtn('bracketW', '🏆 Schema winnaarsronde') : '') + (s.ko.brackets.L && s.ko.brackets.L.size > 1 ? docBtn('bracketL', '🏆 Schema verliezersronde') : '') + '</div><p class="hint">Briefjes uit de wachtrij hebben nog geen bord en teller: die vul je in zodra de wedstrijd een bord krijgt.</p>';
+  } else h += '<p class="muted">Beschikbaar zodra het knock-outschema is gemaakt.</p>';
+  h += '</div><div class="card"><h3>Lege formulieren – vooraf printen, met de hand invullen</h3><p class="hint">Handig als er op de toernooilocatie geen printer is. Bij de poules staan de speelvolgorde en de teller per wedstrijd al vast met letters (A, B, C…): je schrijft alleen de namen op het pouleblad en op de briefjes.</p>' +
+    '<p style="margin-bottom:.3rem"><b>Poulebladen</b> (uitslagentabel + speelvolgorde met tellers)</p><div class="row">' + [3, 4, 5, 6, 7, 8].map(n => docBtn('blankPoolSheet', n + ' spelers', n)).join('') + '</div>' +
+    '<p style="margin:.9rem 0 .3rem"><b>Wedstrijdbriefjes per poule</b> (alle wedstrijden met letters en teller)</p><div class="row">' + [3, 4, 5, 6, 7, 8].map(n => docBtn('blankPoolSlips', n + ' spelers (' + DL.rr(n) + ')', n)).join('') + '</div>' +
+    '<p style="margin:.9rem 0 .3rem"><b>Knock-outschema</b> (A4 liggend)</p><div class="row">' + [4, 8, 16, 32].map(n => docBtn('blankBracket', n + ' spelers', n)).join('') + '</div>' +
+    '<p style="margin:.9rem 0 .3rem"><b>Overig</b></p><div class="row">' + docBtn('blankRegister', '📝 Inschrijflijst') + docBtn('blankOverview', '📋 Poule-indeling') + docBtn('blank', '✂ Lege wedstrijdbriefjes (4 per A4)') + '</div></div>';
+  return h;
+}
+function applyTheme() {
+  const dark = ui.theme === 'donker';
+  document.documentElement.dataset.theme = dark ? 'donker' : 'licht';
+  const b = $('#btnTheme'); if (b) { b.textContent = dark ? '☀️' : '🌙'; b.title = dark ? 'Licht thema' : 'Donker thema'; }
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? '#070a0e' : '#ffffff';
+}
+
+/* ---------- ACTIES ---------- */
+const A = {
+  go: ds => go(ds.v),
+  undo: () => undo(),
+  redo: () => redo(),
+  add: () => addPlayer(),
+  ren: async ds => {
+    const p = state.players.find(x => x.id === ds.id); if (!p) return;
+    let v = await askText('Naam wijzigen', p.name); if (v == null) return;
+    v = v.trim().replace(/\s+/g, ' '); if (!v || v === p.name) return;
+    if (state.players.some(x => x.id !== p.id && normName(x.name) === normName(v))) {
+      const ok = await ask('Dubbele naam', '<p><b>' + esc(v) + '</b> staat al op de lijst. Toch zo noemen?</p>', [{ label: 'Annuleren', value: false }, { label: 'Toch opslaan', value: true, cls: 'pri' }]);
+      if (!ok) return;
+    }
+    mutate('Naam gewijzigd: ' + p.name + ' → ' + v, s => { s.players.find(x => x.id === p.id).name = v; });
+  },
+  del: ds => {
+    const p = state.players.find(x => x.id === ds.id); if (!p) return;
+    if (mutate('Speler verwijderd: ' + p.name, s => { s.players = s.players.filter(x => x.id !== p.id); })) toast(p.name + ' verwijderd', true);
+  },
+  closeReg: async () => {
+    const dup = Object.values(dupSet()).some(c => c > 1);
+    const ok = await ask('Inschrijving sluiten?', '<p>Er zijn <b>' + state.players.length + '</b> deelnemers ingeschreven.' + (dup ? '</p><p class="warn">⚠ Let op: er staan dubbele namen op de lijst.' : '') + '</p>', [{ label: 'Annuleren', value: false }, { label: 'Sluiten en poules maken', value: true, cls: 'pri' }]);
+    if (!ok) return;
+    ui.view = 'pools';
+    mutate('Inschrijving gesloten', s => { s.phase = 'pools'; s.plan = null; s.pools = []; });
+  },
+  reopen: async () => {
+    const ok = await ask('Inschrijving heropenen?', '<p>De poule-indeling wordt verwijderd.</p>', [{ label: 'Annuleren', value: false }, { label: 'Heropenen', value: true, cls: 'pri' }]);
+    if (!ok) return;
+    ui.view = 'reg';
+    mutate('Inschrijving heropend', s => { s.phase = 'register'; s.plan = null; s.pools = []; s.ko = null; });
+  },
+  step: ds => {
+    const k = ds.k, d = +ds.d, lim = { boards: [1, 40], minutes: [3, 60] }[k];
+    const v = Math.max(lim[0], Math.min(lim[1], state.settings[k] + d * (k === 'minutes' ? 1 : 1)));
+    if (v === state.settings[k]) return;
+    mutate((k === 'boards' ? 'Aantal borden: ' : 'Minuten per wedstrijd: ') + v, s => {
+      s.settings[k] = v;
+      if (k === 'boards') {
+        if (s.phase === 'pools' && s.pools.length) { const b = DL.assignBoards(s.pools.map(p => p.players.length), v); s.pools.forEach((p, i) => p.board = b[i]); }
+        else s.pools.forEach(p => { if (p.board > v) p.board = ((p.board - 1) % v) + 1; });
+        if (s.ko) return DL.koSetBoards(s, v);
+      }
+    });
+  },
+  toggleAll: () => { ui.showAll = !ui.showAll; render(); },
+  choose: ds => {
+    const sizes = ds.key.split('-').map(Number);
+    mutate('Voorstel gekozen: ' + DL.describeSizes(sizes), s => { s.plan = { sizes }; drawPools(s, sizes); });
+    window.scrollTo(0, 0);
+  },
+  redraw: () => mutate('Opnieuw geloot', s => drawPools(s, s.plan.sizes)),
+  unplan: () => mutate('Ander voorstel kiezen', s => { s.plan = null; s.pools = []; }),
+  desel: () => { ui.sel = null; render(); },
+  chip: ds => {
+    if (state.phase !== 'pools') return;
+    if (ui.sel === ds.pid) ui.sel = null;
+    else if (ui.sel && poolIdx(ui.sel) !== poolIdx(ds.pid)) { swapPlayers(ui.sel, ds.pid); return; }
+    else ui.sel = ds.pid;
+    render();
+  },
+  poolTap: ds => { if (ui.sel) movePlayer(ui.sel, +ds.i); },
+  startPools: () => {
+    if (state.pools.some(p => p.players.length < 2)) { toast('Elke poule moet minstens 2 spelers hebben.'); return; }
+    if (mutate('Poule-indeling vastgezet', s => { s.phase = 'poolplay'; })) toast('Indeling vastgezet. Schrijf de briefjes en vul daarna de eindstanden in.');
+  },
+  editPools: async () => {
+    const ok = await ask('Indeling aanpassen?', '<p>Je kunt weer spelers verplaatsen. Van poules die je wijzigt wordt de ingevulde eindstand gewist.</p>', [{ label: 'Annuleren', value: false }, { label: 'Aanpassen', value: true, cls: 'pri' }]);
+    if (ok) mutate('Indeling aanpassen', s => { s.phase = 'pools'; });
+  },
+  print: () => window.print(),
+  rank: ds => {
+    const i = +ds.i, pid = ds.pid, p = state.pools[i];
+    if (state.phase !== 'poolplay') return;
+    const k = p.ranking.indexOf(pid);
+    if (k >= 0) { mutate(pname(pid) + ' teruggezet (poule ' + p.name + ')', s => { s.pools[i].ranking.splice(k, 1); }); return; }
+    const ok = mutate((p.ranking.length + 1) + 'e plaats poule ' + p.name + ': ' + pname(pid), s => {
+      const q = s.pools[i]; q.ranking.push(pid);
+      if (q.ranking.length === q.players.length - 1) q.ranking.push(q.players.find(x => !q.ranking.includes(x)));
+    });
+    if (ok && poolDone(state.pools[i])) toast('Poule ' + p.name + ' afgerond: ' + state.pools[i].ranking.map((x, n) => (n + 1) + '. ' + pname(x)).join(', '), true);
+  },
+  rankClear: ds => mutate('Eindstand poule ' + state.pools[+ds.i].name + ' gewist', s => { s.pools[+ds.i].ranking = []; }),
+  third: ds => mutate('3e/4e plaats ' + (ds.k === 'thirdW' ? 'winnaars' : 'verliezers'), s => { s.settings[ds.k] = !s.settings[ds.k]; }),
+  koThird: ds => {
+    const res = DL.koResolve(state), t = res.map[ds.k + ':T'];
+    if (t && t.winner) { toast('De wedstrijd om de 3e plaats is al gespeeld.'); return; }
+    mutate('3e/4e plaats ' + brTitle(ds.k).toLowerCase(), s => { const br = s.ko.brackets[ds.k]; br.third = !br.third; s.settings[ds.k === 'W' ? 'thirdW' : 'thirdL'] = br.third; if (!br.third) delete s.ko.m[ds.k + ':T']; });
+  },
+  genKO: () => {
+    ui.koTab = 'W';
+    if (mutate('Knock-out schema gemaakt', s => { const r = DL.koGenerate(s); if (r !== true) return r; s.phase = 'knockout'; })) toast('Knock-out schema gemaakt – wedstrijden zijn aan de borden toegewezen');
+  },
+  rebuild: async ds => {
+    const ok = await ask(brTitle(ds.k) + ' opnieuw indelen?', '<p>De spelers worden opnieuw over het schema verdeeld (met dezelfde regels).</p>', [{ label: 'Annuleren', value: false }, { label: 'Opnieuw indelen', value: true, cls: 'pri' }]);
+    if (ok) mutate(brTitle(ds.k) + ' opnieuw ingedeeld', s => DL.koRebuild(s, ds.k));
+  },
+  delKO: async () => {
+    const ok = await ask('Knock-out schema verwijderen?', '<p>Alle knock-outuitslagen worden gewist en je gaat terug naar de poule-eindstanden. (Dit kan daarna nog ongedaan gemaakt worden.)</p>', [{ label: 'Annuleren', value: false }, { label: 'Verwijderen', value: true, cls: 'danger' }]);
+    if (ok) { ui.view = 'rank'; mutate('Knock-out schema verwijderd', s => { s.ko = null; s.phase = 'poolplay'; }); }
+  },
+  kotab: ds => { ui.koTab = ds.v; ui.view = 'ko'; saveUI(); render(); },
+  pick: ds => pickWinner(ds.id, ds.pid, false),
+  mwin: ds => pickWinner(ds.id, ds.pid, true),
+  match: ds => { ui.modal = { t: 'match', id: ds.id }; renderModal(); },
+  tellerPick: ds => { ui.modal = { t: 'teller', id: ds.id }; renderModal(); },
+  closeModal: () => { ui.modal = null; renderModal(); },
+  noop: () => {},
+  setTeller: ds => { const pid = ds.pid || null; ui.modal = { t: 'match', id: ds.id }; mutate(pid ? 'Teller: ' + pname(pid) : 'Teller automatisch', s => DL.koSetTeller(s, ds.id, pid)); },
+  slip: ds => mutate('Briefje ' + ((state.ko.m[ds.id] || {}).slip ? 'niet ' : '') + 'geschreven', s => { const m = s.ko.m[ds.id]; m.slip = !m.slip; }),
+  playing: ds => mutate('Wedstrijd ' + ((state.ko.m[ds.id] || {}).playing ? 'niet meer ' : '') + 'bezig', s => { const m = s.ko.m[ds.id]; m.playing = !m.playing; if (m.playing) m.slip = true; }),
+  moveBoard: ds => mutate('Naar bord ' + ds.n, s => DL.koMoveBoard(s, ds.id, +ds.n)),
+  clearRes: async ds => {
+    const ok = await ask('Uitslag wissen?', '<p>De wedstrijd komt weer open te staan.</p>', [{ label: 'Annuleren', value: false }, { label: 'Wissen', value: true, cls: 'danger' }]);
+    if (ok) mutate('Uitslag gewist', s => DL.koClear(s, ds.id));
+  },
+  boardOff: ds => { const n = +ds.n, b = state.ko.boards.find(x => x.n === n); mutate('Bord ' + n + (b.off ? ' weer in gebruik' : ' buiten gebruik'), s => { const x = s.ko.boards.find(y => y.n === n); x.off = !x.off; }); },
+  openDoc: ds => { ui.preview = { doc: ds.doc, arg: ds.arg == null ? null : ds.arg }; ui.view = 'print'; render(); window.scrollTo(0, 0); },
+  closePreview: () => { ui.preview = null; render(); },
+  doPrint: () => { if (ui.preview) startPrint(ui.preview); },
+  markPrinted: ds => {
+    const ids = koSlipMatches(ds.doc === 'koSlipsAll').filter(x => x.meta.board && !x.meta.slip).map(x => x.id);
+    if (mutate(ids.length + ' briefjes gemarkeerd als geschreven', s => { ids.forEach(id => { s.ko.m[id].slip = true; }); })) toast(ids.length + ' briefjes gemarkeerd als geschreven', true);
+  },
+  slipStats: () => mutate('Kolommen 180/HF ' + (state.settings.slipStats !== false ? 'uit' : 'aan'), s => { s.settings.slipStats = s.settings.slipStats === false; }),
+  theme: ds => { ui.theme = ds.v || (ui.theme === 'donker' ? 'licht' : 'donker'); saveUI(); render(); },
+  install: async () => { if (!installPrompt) return; installPrompt.prompt(); try { await installPrompt.userChoice; } catch (e) {} installPrompt = null; render(); },
+  export: () => exportBackup(),
+  import: () => $('#importFile').click(),
+  wake: () => { ui.wake = !ui.wake; setWake(ui.wake); saveUI(); render(); },
+  newT: async () => {
+    const v = await ask('Nieuw toernooi starten?', '<p class="warn">Alle deelnemers, poules en uitslagen van <b>' + esc(state.name) + '</b> worden gewist.</p><p>Maak eerst een back-up als je de gegevens wilt bewaren.</p>', [{ label: 'Annuleren', value: 0 }, { label: '⬇ Eerst back-up maken', value: 1 }, { label: 'Ja, alles wissen', value: 2, cls: 'danger' }]);
+    if (v === 1) { exportBackup(); return; }
+    if (v !== 2) return;
+    ui.view = 'reg'; ui.focusName = true;
+    mutate('Nieuw toernooi', s => { const f = fresh(); f.settings = Object.assign({}, s.settings); Object.keys(s).forEach(k => delete s[k]); Object.assign(s, f); });
+    toast('Nieuw toernooi gestart', true);
+  }
+};
+let suppressNext = false;
+document.addEventListener('pointerdown', () => { suppressNext = false; }, true);
+document.addEventListener('click', e => {
+  if (suppressNext) { suppressNext = false; e.preventDefault(); return; }
+  const el = e.target.closest('[data-a]'); if (!el) return;
+  if (e.target.closest('select,input,textarea,summary') && !e.target.closest('select,input,textarea,summary').dataset.a) return;
+  if (el.disabled) return;
+  if (el.dataset.a === 'closeModal' && el.classList.contains('back') && e.target !== el) return;
+  const f = A[el.dataset.a]; if (f) f(el.dataset, el, e);
+});
+document.addEventListener('change', e => {
+  const el = e.target.closest('[data-c]'); if (!el) return;
+  const c = el.dataset.c;
+  if (c === 'wCount' || c === 'lCount') { const v = +el.value; mutate((c === 'wCount' ? 'Winnaarsronde: plaats 1 t/m ' : 'Verliezersronde: ') + (v < 0 ? 'alle overige' : v), s => { s.settings[c] = v; }); }
+  if (c === 'poolBoard') { const i = +el.dataset.i, v = +el.value; mutate('Poule ' + state.pools[i].name + ' naar bord ' + v, s => { s.pools[i].board = v; }); }
+  if (c === 'bo') { const v = +el.value, k = el.dataset.k; mutate((k === 'bestOfPool' ? 'Poules' : k === 'bestOfKO' ? 'Knock-out' : 'Finales') + ': ' + boTxt(v), s => { s.settings[k] = v; }); }
+  if (c === 'tname') { const v = el.value.trim() || 'Darttoernooi'; if (v !== state.name) mutate('Toernooinaam: ' + v, s => { s.name = v; }); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'nameInput') { e.preventDefault(); addPlayer(); }
+  if (e.key === 'Escape' && ui.modal) { ui.modal = null; renderModal(); }
+});
+
+/* ---------- slepen van spelers tussen poules ---------- */
+let drag = null;
+app.addEventListener('pointerdown', e => {
+  if (state.phase !== 'pools' || ui.view !== 'pools') return;
+  const chip = e.target.closest('.chip[data-pid]'); if (!chip) return;
+  drag = { pid: chip.dataset.pid, x: e.clientX, y: e.clientY, el: chip, on: false, ghost: null };
+});
+function clearHover() { document.querySelectorAll('.drop-hover').forEach(x => x.classList.remove('drop-hover')); }
+window.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (!drag.on) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 12) return;
+    drag.on = true; const g = drag.el.cloneNode(true); g.classList.add('ghost'); document.body.appendChild(g); drag.ghost = g; drag.el.classList.add('dragging');
+  }
+  drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
+  clearHover();
+  const t = document.elementFromPoint(e.clientX, e.clientY);
+  const tc = t && (t.closest('.chip[data-pid]') || t.closest('[data-pooldrop]'));
+  if (tc && tc !== drag.el) tc.classList.add('drop-hover');
+});
+window.addEventListener('pointerup', e => {
+  if (!drag) return; const d = drag; drag = null;
+  if (!d.on) return;
+  d.ghost.remove(); clearHover(); suppressNext = true;
+  const t = document.elementFromPoint(e.clientX, e.clientY);
+  const chip = t && t.closest('.chip[data-pid]'), pool = t && t.closest('[data-pooldrop]');
+  if (chip && chip.dataset.pid !== d.pid) swapPlayers(d.pid, chip.dataset.pid);
+  else if (pool) movePlayer(d.pid, +pool.dataset.pooldrop);
+  else render();
+});
+window.addEventListener('pointercancel', () => { if (drag) { if (drag.ghost) drag.ghost.remove(); drag.el.classList.remove('dragging'); clearHover(); drag = null; } });
+
+/* ---------- webapp (PWA): alleen als de app via een website wordt geopend ---------- */
+let installPrompt = null;
+const isWeb = /^https?:$/.test(location.protocol);
+const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+if (isWeb) {
+  [['manifest', 'manifest.webmanifest'], ['icon', 'icons/icoon.svg'], ['apple-touch-icon', 'icons/icoon-180.png']].forEach(([rel, href]) => { const l = document.createElement('link'); l.rel = rel; l.href = href; document.head.appendChild(l); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; if (ui.view === 'menu') render(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; toast('App geïnstalleerd'); if (ui.view === 'menu') render(); });
+function appCard() {
+  let h = '<div class="card"><h2>App installeren</h2>';
+  if (isStandalone()) h += '<p class="ok">✓ Je gebruikt Darttoernooi als geïnstalleerde app.</p>';
+  else if (installPrompt) h += '<p>Zet Darttoernooi als app op je tablet: eigen icoon, volledig scherm en ook zonder internet te openen.</p><button class="pri big" data-a="install">📲 Installeren als app</button>';
+  else if (isWeb) h += '<p>Zet Darttoernooi als app op het beginscherm:</p><ul><li><b>iPad / iPhone (Safari):</b> tik op Deel <span class="pill">⬆</span> en kies <b>Zet op beginscherm</b>.</li><li><b>Android (Chrome):</b> menu <span class="pill">⋮</span> → <b>App installeren</b> of <b>Toevoegen aan startscherm</b>.</li></ul>';
+  else h += '<p>Je hebt de app nu als los bestand geopend. Dat werkt prima offline. Wil je een app-icoon op het beginscherm? Open dan de online versie (website) één keer en installeer hem van daaruit.</p>';
+  if (isWeb) h += '<p class="hint">Na de eerste keer openen werkt de app ook zonder internet. Je gegevens blijven op dit apparaat. Let op: de online versie en het losse bestand hebben elk hun eigen opslag; zet gegevens over met Back-up exporteren/importeren.</p>';
+  return h + '</div>';
+}
+
+/* ---------- start ---------- */
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+if (ui.wake) setWake(true);
+window.addEventListener('storage', e => { if (e.key === KEY) { const s = loadState(); if (s) { state = s; render(); } } });
+render();
+window.__dart = { get state() { return state; }, render, buildDoc: p => buildDoc(p), preparePrint: p => preparePrint(p), docs: Object.keys(DOCS) };
+})();
+</script>
+</body>
+</html>
