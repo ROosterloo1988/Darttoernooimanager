@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+/* Donker thema, goed leesbaar in een zaal; grote aanraakvlakken (min. 48px) */
+@theme {
+  --color-achtergrond: #0e141b;
+  --color-vlak: #17202a;
+  --color-vlak2: #1f2b38;
+  --color-rand: #2e3d4d;
+  --color-tekst: #eef3f8;
+  --color-gedempt: #9fb0c2;
+  --color-accent: #2fbf71;
+  --color-accent-donker: #1f8f52;
+  --color-gevaar: #e5484d;
+  --color-let-op: #f5a524;
+  --color-info: #4ea1ff;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+html { font-size: 17px; }
+@media (min-width: 768px) { html { font-size: 18px; } }
+body { background: var(--color-achtergrond); color: var(--color-tekst); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
+
+@utility knop {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-rand bg-vlak2 px-4 py-2 font-semibold text-tekst transition select-none hover:border-gedempt active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50;
+  touch-action: manipulation;
+}
+@utility knop-primair {
+  @apply knop border-accent bg-accent text-[#04140b] hover:border-accent hover:bg-[#3fd583];
+}
+@utility knop-gevaar {
+  @apply knop border-gevaar bg-transparent text-[#ff8b8e] hover:bg-gevaar hover:text-white;
+}
+@utility knop-klein {
+  @apply knop min-h-10 px-3 py-1 text-sm;
+}
+@utility invoer {
+  @apply min-h-12 w-full rounded-xl border-2 border-rand bg-[#0b1117] px-3 py-2 text-tekst placeholder:text-gedempt focus:border-accent focus:outline-none;
+}
+@utility label {
+  @apply mb-1 block text-sm font-semibold text-gedempt;
+}
+@utility kaart {
+  @apply rounded-2xl border border-rand bg-vlak p-4 md:p-5;
+}
+@utility pil {
+  @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-sm font-semibold;
+}
+@utility link {
+  @apply text-info underline-offset-2 hover:underline;
+}
+@utility melding-fout {
+  @apply rounded-xl border border-gevaar bg-[#3a1416] px-4 py-3 text-[#ffb3b5];
+}
+@utility melding-ok {
+  @apply rounded-xl border border-accent bg-[#0f2f1e] px-4 py-3 text-[#a8f0c6];
+}

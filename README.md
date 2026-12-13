@@ -1,39 +1,82 @@
-# Darttoernooi
+# Darttoernooi – online platform
 
-Offline webapp voor het beheren van een darttoernooi op één tablet.
+Online uitbreiding van de offline tablet-app (`offline/`) voor het organiseren van darttoernooien.
+Next.js + Supabase (login, Postgres met Row Level Security, realtime, opslag).
 
-**Als webapp:** zet de map online (bijv. GitHub Pages) en open de website op de tablet. Na de eerste keer werkt
-hij offline en kun je hem installeren als app (Safari: Deel → Zet op beginscherm; Chrome: App installeren).
+| Map | Inhoud |
+|---|---|
+| `apps/web` | Next.js-webapp (beheer, wedstrijdtafel, inschrijfpagina, publieksscherm) |
+| `supabase/` | Databasemigraties, demo-gegevens (`seed.sql`) en lokale configuratie |
+| `tests/` | Rechtentest (RLS) en end-to-endtests in de browser |
+| `offline/` | De bestaande offline app (één HTML-bestand) met eigen tests |
+| `docs/` | Schermafbeeldingen per fase |
 
-**Als los bestand:** open `darttoernooi.html` in de browser van de tablet (Chrome/Safari).
-Er is geen internet nodig. Alle gegevens worden automatisch in de browser opgeslagen.
-Maak tussendoor een back-up via **Beheer → Back-up exporteren**.
+## Status per fase
 
-Stappen: Inschrijven → Poules (voorstel kiezen, loten, verplaatsen) → Eindstanden per poule
-→ Knock-out (winnaars- en verliezersronde) → Briefjes / Overzicht.
-Elke stap is terug te draaien met **↶ Ongedaan** bovenin. Met 🌙/☀️ wissel je tussen een licht en donker thema.
+- [x] **Fase 1** – accounts (registreren, inloggen, wachtwoord vergeten), rollen (beheerder, organisator,
+  medewerker per toernooi via uitnodigingslink), toernooien aanmaken/bewerken/kopiëren/verwijderen,
+  dashboard (lopend/komend/afgelopen), historie per toernooi, spelersoverzicht over meerdere toernooien,
+  speler verwijderen (AVG), platformbeheer (accounts blokkeren)
+- [ ] Fase 2 – voorinschrijving, statussen, inchecken
+- [ ] Fase 3 – toernooiverloop (poules, knock-out, tellers, briefjes)
+- [ ] Fase 4 – publieksscherm
+- [ ] Fase 5 – sponsoren en logo's
+- [ ] Fase 6 – offline-modus met synchronisatie, JSON-uitwisseling met de offline app
 
-## Afdrukken
+## Lokaal starten
 
-Tab **Afdrukken** (eerst een voorbeeld, dan printen op A4). Alles is vooraf ingevuld met namen, bordnummers en tellers:
+Vereist: Node 20+, Docker.
 
-- Poule-indeling om op te hangen
-- Poulebladen: uitslagentabel (kruistabel, voor/tegen/saldo, 180/HF, plaats) en speelvolgorde met teller
-- Wedstrijdbriefjes poules en knock-out (4 per A4, met legs, 180, HF, winnaar en teller)
-- Knock-outschema's (liggend) en lege briefjes
+```bash
+npm install
+```
 
-**Lege formulieren** (vooraf printen, met de hand invullen als er geen printer is): inschrijflijst, poule-indeling,
-poulebladen en wedstrijdbriefjes voor poules van 3 t/m 8 (speelvolgorde en teller per wedstrijd staan al vast met
-letters A, B, C…), knock-outschema's voor 4/8/16/32 spelers en lege briefjes. Klaar om te printen in `voorbeelden/leeg/`.
+```bash
+npx supabase start
+```
 
-Voorbeelden staan in `voorbeelden/`, schermafbeeldingen in `schermafbeeldingen/`.
+```bash
+npx supabase db reset
+```
+
+Zet in `apps/web/.env.local` de waarden uit `npx supabase status` (zie `apps/web/.env.example`), en start de app:
+
+```bash
+npm run dev
+```
+
+Open http://localhost:3000. Demo-accounts (wachtwoord `darts123`): `organisator@demo.nl`,
+`medewerker@demo.nl`, `bullseye@demo.nl` (tweede organisator) en `beheerder@demo.nl`.
+Mails (bevestigen, wachtwoord vergeten) zijn lokaal te zien in Mailpit: http://127.0.0.1:54324.
+
+## Rollen en rechten
+
+Rechten worden in de database afgedwongen (RLS), niet alleen in de interface:
+
+- **Organisator**: ziet en beheert alleen zijn eigen toernooien, spelers en resultaten.
+- **Medewerker**: per toernooi uitgenodigd (link met e-mailadres); mag het toernooi bekijken en bedienen,
+  maar niets wijzigen aan de instellingen of verwijderen.
+- **Beheerder**: ziet alle accounts en kan ze blokkeren. Een account wordt beheerder met:
+  `update profielen set rol = 'beheerder' where email = '…';`
 
 ## Tests
 
 ```bash
-node tests/logic.test.js     # logica: 8/13/24/37 deelnemers × 2/4/6 borden, alle voorstellen, volledige simulatie
-node tests/matrix.test.js    # overzichtstabel per combinatie: schema's, byes en teller-regel
-node tests/ui.smoke.js       # klikt complete toernooien door in Chromium (Playwright)
-node tests/print.pdf.js      # maakt de voorbeeld-PDF's in voorbeelden/
-node tests/pwa.test.js       # webapp: service worker, manifest en offline openen
+npx supabase db reset && node tests/rls.test.mjs          # rechten per rol (35 controles)
 ```
+
+```bash
+npx supabase db reset && node tests/e2e/fase1.e2e.mjs     # klikt fase 1 door in Chromium (app moet draaien)
+```
+
+```bash
+npm run test:offline                                       # logica van de offline app
+```
+
+## Naar productie
+
+1. Maak een Supabase-project aan (regio EU/Frankfurt) en koppel het: `npx supabase link`, dan `npx supabase db push`.
+2. Zet in Supabase bij Authentication de *Site URL* en *Redirect URLs* op het adres van de site, en zet
+   e-mailbevestiging aan.
+3. Zet de site op Vercel (map `apps/web`) met de omgevingsvariabelen uit `.env.example`.
+   `SUPABASE_SERVICE_ROLE_KEY` alleen als servervariabele; die is nodig voor blokkeren en account verwijderen.

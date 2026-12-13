@@ -1,0 +1,16 @@
+{
+  "name": "darttoernooimanager",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/web",
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset",
+    "test:db": "node tests/rls.test.mjs",
+    "test:offline": "node offline/tests/logic.test.js && node offline/tests/matrix.test.js"
+  },
+  "devDependencies": {
+    "supabase": "^3.6.0"
+  }
+}

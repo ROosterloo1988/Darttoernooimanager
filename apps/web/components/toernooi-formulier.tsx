@@ -1,0 +1,142 @@
+import { isoNaarLokaal } from "@/lib/tijd";
+import { STATUS_LABEL, type ToernooiInvoer, type ToernooiStatus } from "@/lib/toernooi";
+
+function Getal({ naam, label, waarde, min, max, hint }: { naam: string; label: string; waarde: number | string; min: number; max: number; hint?: string }) {
+  return (
+    <div>
+      <label className="label" htmlFor={naam}>{label}</label>
+      <input className="invoer" id={naam} name={naam} type="number" inputMode="numeric" min={min} max={max} defaultValue={waarde} />
+      {hint && <p className="mt-1 text-sm text-gedempt">{hint}</p>}
+    </div>
+  );
+}
+
+function BestOf({ naam, label, waarde }: { naam: string; label: string; waarde: number }) {
+  return (
+    <div>
+      <label className="label" htmlFor={naam}>{label}</label>
+      <select className="invoer" id={naam} name={naam} defaultValue={waarde}>
+        {[1, 3, 5, 7, 9, 11, 13].map((n) => (
+          <option key={n} value={n}>Best of {n} leg{n > 1 ? "s" : ""}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+/** Formulier voor aanmaken, bewerken en kopiëren van een toernooi (werkt zonder JavaScript). */
+export function ToernooiFormulier({
+  waarden,
+  actie,
+  knop,
+  metStatus,
+  gekopieerdVan,
+}: {
+  waarden: ToernooiInvoer;
+  actie: (fd: FormData) => Promise<void>;
+  knop: string;
+  metStatus?: boolean;
+  gekopieerdVan?: string;
+}) {
+  const f = waarden.speelformat, d = waarden.doorgang;
+  return (
+    <form action={actie} className="space-y-5">
+      {gekopieerdVan && <input type="hidden" name="gekopieerd_van" value={gekopieerdVan} />}
+      <section className="kaart space-y-4">
+        <h2 className="text-lg font-bold">Algemeen</h2>
+        <div>
+          <label className="label" htmlFor="naam">Naam van het toernooi</label>
+          <input className="invoer text-lg" id="naam" name="naam" required maxLength={120} defaultValue={waarden.naam} />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="datum">Datum</label>
+            <input className="invoer" id="datum" name="datum" type="date" required defaultValue={waarden.datum} />
+          </div>
+          <div>
+            <label className="label" htmlFor="starttijd">Aanvang (optioneel)</label>
+            <input className="invoer" id="starttijd" name="starttijd" type="time" defaultValue={waarden.starttijd?.slice(0, 5) ?? ""} />
+          </div>
+        </div>
+        <div>
+          <label className="label" htmlFor="locatie">Locatie</label>
+          <input className="invoer" id="locatie" name="locatie" maxLength={200} defaultValue={waarden.locatie} placeholder="Bijv. Clubhuis De Pijl, Dorpsstraat 1, Ergenshuizen" />
+        </div>
+        {metStatus && (
+          <div>
+            <label className="label" htmlFor="status">Status</label>
+            <select className="invoer" id="status" name="status" defaultValue={waarden.status}>
+              {(Object.keys(STATUS_LABEL) as ToernooiStatus[]).map((s) => (
+                <option key={s} value={s}>{STATUS_LABEL[s]}</option>
+              ))}
+            </select>
+          </div>
+        )}
+      </section>
+
+      <section className="kaart space-y-4">
+        <h2 className="text-lg font-bold">Deelname</h2>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Getal naam="borden" label="Aantal dartborden" waarde={waarden.borden} min={1} max={64} />
+          <Getal naam="max_deelnemers" label="Maximaal aantal deelnemers" waarde={waarden.max_deelnemers ?? ""} min={2} max={1024} hint="Leeg = geen maximum. Daarboven: wachtlijst." />
+          <div>
+            <label className="label" htmlFor="inschrijfgeld">Inschrijfgeld (€)</label>
+            <input className="invoer" id="inschrijfgeld" name="inschrijfgeld" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" defaultValue={(waarden.inschrijfgeld_centen / 100).toFixed(2).replace(".", ",")} />
+          </div>
+        </div>
+        <div>
+          <label className="label" htmlFor="inschrijving_sluit_op">Voorinschrijving sluit op (optioneel)</label>
+          <input className="invoer sm:max-w-xs" id="inschrijving_sluit_op" name="inschrijving_sluit_op" type="datetime-local" defaultValue={isoNaarLokaal(waarden.inschrijving_sluit_op)} />
+        </div>
+      </section>
+
+      <section className="kaart space-y-4">
+        <h2 className="text-lg font-bold">Speelformat</h2>
+        <div className="grid gap-4 sm:grid-cols-4">
+          <div>
+            <label className="label" htmlFor="startscore">Startscore</label>
+            <select className="invoer" id="startscore" name="startscore" defaultValue={f.startscore}>
+              {[301, 501, 701].map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </div>
+          <BestOf naam="poule_best_of" label="Poule" waarde={f.poule_best_of} />
+          <BestOf naam="ko_best_of" label="Knock-out" waarde={f.ko_best_of} />
+          <BestOf naam="finale_best_of" label="Finale" waarde={f.finale_best_of} />
+        </div>
+      </section>
+
+      <section className="kaart space-y-4">
+        <h2 className="text-lg font-bold">Doorgangsregels</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="winnaars">Naar de Winnaarsronde</label>
+            <select className="invoer" id="winnaars" name="winnaars" defaultValue={d.winnaars}>
+              {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n === 1 ? "Alleen plaats 1" : `Plaats 1 t/m ${n}`}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="verliezers">Naar de Verliezersronde (de plekken daarna)</label>
+            <select className="invoer" id="verliezers" name="verliezers" defaultValue={d.verliezers}>
+              <option value={0}>Geen verliezersronde</option>
+              {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} plek{n > 1 ? "ken" : ""}</option>)}
+              <option value={-1}>Alle overige spelers</option>
+            </select>
+          </div>
+        </div>
+        <fieldset className="flex flex-wrap gap-3">
+          <legend className="label">Wedstrijd om de 3e/4e plaats</legend>
+          <label className="knop cursor-pointer has-[:checked]:border-accent">
+            <input type="checkbox" name="derde_plaats_wr" className="size-5 accent-accent" defaultChecked={d.derde_plaats_wr} /> Winnaarsronde
+          </label>
+          <label className="knop cursor-pointer has-[:checked]:border-accent">
+            <input type="checkbox" name="derde_plaats_vr" className="size-5 accent-accent" defaultChecked={d.derde_plaats_vr} /> Verliezersronde
+          </label>
+        </fieldset>
+      </section>
+
+      <div className="flex flex-wrap gap-3">
+        <button className="knop-primair text-lg">{knop}</button>
+      </div>
+    </form>
+  );
+}

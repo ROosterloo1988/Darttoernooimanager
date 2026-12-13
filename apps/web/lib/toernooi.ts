@@ -1,0 +1,115 @@
+import { lokaalNaarISO, vandaag } from "@/lib/tijd";
+
+export type Speelformat = { startscore: number; poule_best_of: number; ko_best_of: number; finale_best_of: number };
+export type Doorgang = { winnaars: number; verliezers: number; derde_plaats_wr: boolean; derde_plaats_vr: boolean };
+export type ToernooiStatus = "concept" | "inschrijving" | "bezig" | "afgerond";
+
+export type Toernooi = {
+  id: string;
+  eigenaar_id: string;
+  naam: string;
+  datum: string;
+  starttijd: string | null;
+  locatie: string;
+  borden: number;
+  max_deelnemers: number | null;
+  inschrijfgeld_centen: number;
+  inschrijving_sluit_op: string | null;
+  speelformat: Speelformat;
+  doorgang: Doorgang;
+  status: ToernooiStatus;
+  publieke_slug: string;
+  schermcode: string;
+  gekopieerd_van: string | null;
+  aangemaakt_op: string;
+  bijgewerkt_op: string;
+};
+
+export const STATUS_LABEL: Record<ToernooiStatus, string> = {
+  concept: "Concept",
+  inschrijving: "Inschrijving open",
+  bezig: "Bezig",
+  afgerond: "Afgerond",
+};
+
+export const STANDAARD_FORMAT: Speelformat = { startscore: 501, poule_best_of: 3, ko_best_of: 3, finale_best_of: 5 };
+export const STANDAARD_DOORGANG: Doorgang = { winnaars: 2, verliezers: 2, derde_plaats_wr: false, derde_plaats_vr: false };
+
+export type Categorie = "lopend" | "komend" | "afgelopen";
+
+/** Indeling voor het dashboard: bezig = lopend; afgerond of datum voorbij = afgelopen; anders komend. */
+export function categorie(t: Pick<Toernooi, "status" | "datum">, nu = vandaag()): Categorie {
+  if (t.status === "bezig") return "lopend";
+  if (t.status === "afgerond" || t.datum < nu) return "afgelopen";
+  return "komend";
+}
+
+export function euro(centen: number): string {
+  return new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(centen / 100);
+}
+
+export function formatTekst(f: Speelformat): string {
+  return `${f.startscore}, best of ${f.poule_best_of} legs (poule), best of ${f.ko_best_of} (knock-out), finale best of ${f.finale_best_of}`;
+}
+
+export function doorgangTekst(d: Doorgang): string {
+  const w = d.winnaars === 1 ? "Plaats 1" : `Plaats 1 t/m ${d.winnaars}`;
+  let v: string;
+  if (d.verliezers === 0) v = "geen verliezersronde";
+  else if (d.verliezers === -1) v = `plaats ${d.winnaars + 1} en lager → Verliezersronde`;
+  else v = (d.verliezers === 1 ? `plaats ${d.winnaars + 1}` : `plaats ${d.winnaars + 1} t/m ${d.winnaars + d.verliezers}`) + " → Verliezersronde";
+  return `${w} → Winnaarsronde, ${v}`;
+}
+
+function geheel(v: FormDataEntryValue | null, min: number, max: number, standaard: number): number {
+  const n = Number(String(v ?? "").trim());
+  return Number.isInteger(n) && n >= min && n <= max ? n : standaard;
+}
+
+export type ToernooiInvoer = Omit<Toernooi, "id" | "eigenaar_id" | "publieke_slug" | "schermcode" | "gekopieerd_van" | "aangemaakt_op" | "bijgewerkt_op">;
+
+/** Leest en controleert het toernooiformulier. Geeft een foutmelding of de gegevens. */
+export function leesToernooiFormulier(fd: FormData): { fout: string } | { gegevens: ToernooiInvoer } {
+  const naam = String(fd.get("naam") ?? "").trim();
+  if (!naam) return { fout: "Vul een naam in." };
+  if (naam.length > 120) return { fout: "De naam is te lang (maximaal 120 tekens)." };
+  const datum = String(fd.get("datum") ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(datum)) return { fout: "Kies een datum." };
+  const starttijd = String(fd.get("starttijd") ?? "");
+  const maxRuw = String(fd.get("max_deelnemers") ?? "").trim();
+  const max = maxRuw === "" ? null : Number(maxRuw);
+  if (max !== null && (!Number.isInteger(max) || max < 2 || max > 1024)) return { fout: "Maximaal aantal deelnemers moet tussen 2 en 1024 liggen (of leeg voor geen maximum)." };
+  const geldRuw = String(fd.get("inschrijfgeld") ?? "0").trim().replace(",", ".");
+  const geld = geldRuw === "" ? 0 : Number(geldRuw);
+  if (!Number.isFinite(geld) || geld < 0 || geld > 10000) return { fout: "Ongeldig inschrijfgeld." };
+  const sluitRuw = String(fd.get("inschrijving_sluit_op") ?? "");
+  const sluit = sluitRuw ? lokaalNaarISO(sluitRuw) : null;
+  if (sluitRuw && !sluit) return { fout: "Ongeldige sluitingsdatum voor de voorinschrijving." };
+  const status = String(fd.get("status") ?? "concept") as ToernooiStatus;
+  const verliezers = geheel(fd.get("verliezers"), -1, 8, 2);
+  return {
+    gegevens: {
+      naam,
+      datum,
+      starttijd: /^\d{2}:\d{2}/.test(starttijd) ? starttijd.slice(0, 5) : null,
+      locatie: String(fd.get("locatie") ?? "").trim().slice(0, 200),
+      borden: geheel(fd.get("borden"), 1, 64, 4),
+      max_deelnemers: max,
+      inschrijfgeld_centen: Math.round(geld * 100),
+      inschrijving_sluit_op: sluit,
+      speelformat: {
+        startscore: geheel(fd.get("startscore"), 101, 1001, 501),
+        poule_best_of: geheel(fd.get("poule_best_of"), 1, 21, 3),
+        ko_best_of: geheel(fd.get("ko_best_of"), 1, 21, 3),
+        finale_best_of: geheel(fd.get("finale_best_of"), 1, 21, 5),
+      },
+      doorgang: {
+        winnaars: geheel(fd.get("winnaars"), 1, 8, 2),
+        verliezers,
+        derde_plaats_wr: fd.get("derde_plaats_wr") === "on",
+        derde_plaats_vr: fd.get("derde_plaats_vr") === "on" && verliezers !== 0,
+      },
+      status: (Object.keys(STATUS_LABEL) as ToernooiStatus[]).includes(status) ? status : "concept",
+    },
+  };
+}
