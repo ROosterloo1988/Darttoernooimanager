@@ -61,7 +61,9 @@ ok(r.data.length === 0, 'kan toernooi niet verwijderen');
 r = await mw.from('toernooi_medewerkers').delete().eq('toernooi_id', T.club).select();
 ok(r.data.length === 0, 'kan medewerkers niet verwijderen');
 r = await mw.from('toernooi_stand').insert({ toernooi_id: T.club, stand: { v: 1 } });
-ok(!r.error, 'mag de toernooistand bijwerken (bedienen)');
+ok(r.error, 'kan de toernooistand niet rechtstreeks schrijven (alleen via versiebeheer)');
+r = await mw.rpc('stand_opslaan', { p_toernooi: T.club, p_versie: 0, p_stand: {}, p_label: 'test' });
+ok(!r.error && r.data.ok, 'mag de toernooistand bijwerken via versiebeheer (bedienen)');
 r = await mw.from('toernooi_stand').delete().eq('toernooi_id', T.club).select();
 ok(r.data.length === 0, 'kan de toernooistand niet verwijderen');
 

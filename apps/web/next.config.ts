@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  transpilePackages: ["@dart/logica"],
   turbopack: {
     rules: {
       "*.css": {

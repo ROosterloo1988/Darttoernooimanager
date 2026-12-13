@@ -1,0 +1,11 @@
+{
+  "name": "@dart/logica",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Toernooilogica (poules, knock-out, tellers), gedeeld door de offline app en het online platform",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./afdrukken": "./src/afdrukken.ts"
+  }
+}

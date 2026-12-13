@@ -5,6 +5,8 @@ import { maakServerClient } from "@/lib/supabase/server";
 import { datumLang } from "@/lib/tijd";
 import { RONDE_NAAM, type Resultaat } from "@/lib/historie";
 import type { Toernooi } from "@/lib/toernooi";
+import { isGeldigeStand, normaliseer } from "@dart/logica";
+import { HistorieSchema } from "@/components/wedstrijdtafel/historie-schema";
 
 export const metadata = { title: "Toernooiresultaten" };
 
@@ -18,6 +20,8 @@ export default async function HistorieToernooi({ params }: PageProps<"/historie/
   if (!t) notFound();
   const { data } = await supabase.from("toernooi_resultaten").select("*, personen(id, naam)").eq("toernooi_id", id);
   const rijen = (data ?? []) as unknown as Rij[];
+  const { data: standRij } = await supabase.from("toernooi_stand").select("stand").eq("toernooi_id", id).maybeSingle();
+  const stand = standRij && isGeldigeStand(standRij.stand) ? normaliseer(standRij.stand) : null;
 
   const poules = new Map<string, Rij[]>();
   for (const r of rijen) if (r.poule) poules.set(r.poule, [...(poules.get(r.poule) ?? []), r]);
@@ -54,6 +58,13 @@ export default async function HistorieToernooi({ params }: PageProps<"/historie/
           </section>
         );
       })}
+
+      {stand?.ko && (
+        <details className="mb-5" open>
+          <summary className="mb-3 min-h-12 cursor-pointer py-2 text-xl font-bold">Knock-outschema</summary>
+          <HistorieSchema stand={stand} />
+        </details>
+      )}
 
       {pouleLijst.length > 0 && (
         <section>

@@ -6,6 +6,7 @@ Next.js + Supabase (login, Postgres met Row Level Security, realtime, opslag).
 | Map | Inhoud |
 |---|---|
 | `apps/web` | Next.js-webapp (beheer, wedstrijdtafel, inschrijfpagina, publieksscherm) |
+| `packages/dartlogica` | Toernooilogica (poules, knock-out, tellers, afdrukken), gelijk aan die van de offline app |
 | `supabase/` | Databasemigraties, demo-gegevens (`seed.sql`) en lokale configuratie |
 | `tests/` | Rechtentest (RLS) en end-to-endtests in de browser |
 | `offline/` | De bestaande offline app (één HTML-bestand) met eigen tests |
@@ -22,7 +23,12 @@ Next.js + Supabase (login, Postgres met Row Level Security, realtime, opslag).
   lijst met filters, zoeken, tellingen en CSV-export, inchecken op de tablet (live bijgewerkt tussen apparaten),
   ter plekke toevoegen, handmatige betalingen (contant, Tikkie, pin; voorbereid op Mollie), AVG: contactgegevens
   wissen na afloop. Zie `docs/fase2/`.
-- [ ] Fase 3 – toernooiverloop (poules, knock-out, tellers, briefjes)
+- [x] **Fase 3** – wedstrijdtafel met hetzelfde verloop als de offline app: inschrijving sluiten (alleen
+  aanwezige spelers), poulevoorstellen, loten, spelers verplaatsen (tikken of slepen), speelvolgorde met tellers,
+  eindstanden aantikken, knock-out (winnaars- en verliezersronde) met bordtoewijzing en teller-regel, briefjes,
+  alle A4-afdrukken en lege formulieren, ongedaan maken/opnieuw, back-up in het JSON-formaat van de offline app.
+  Meerdere tablets tegelijk (live, met versiecontrole). Afronden zet de eindstanden in de historie, inclusief
+  het knock-outschema. Zie `docs/fase3/`.
 - [ ] Fase 4 – publieksscherm
 - [ ] Fase 5 – sponsoren en logo's
 - [ ] Fase 6 – offline-modus met synchronisatie, JSON-uitwisseling met de offline app
@@ -67,7 +73,7 @@ Rechten worden in de database afgedwongen (RLS), niet alleen in de interface:
 ## Tests
 
 ```bash
-npx supabase db reset && node tests/rls.test.mjs          # rechten per rol (35 controles)
+npx supabase db reset && node tests/rls.test.mjs          # rechten per rol (36 controles)
 ```
 
 ```bash
@@ -80,6 +86,18 @@ npx supabase db reset && node tests/inschrijvingen.test.mjs  # inschrijven, wach
 
 ```bash
 npx supabase db reset && node tests/e2e/fase2.e2e.mjs     # klikt fase 2 door in Chromium (app moet draaien)
+```
+
+```bash
+node tests/dartlogica.test.mjs                             # gedeelde logica stap voor stap gelijk aan de offline app
+```
+
+```bash
+npx supabase db reset && node tests/stand.test.mjs         # stand: starten, versiebeheer, ongedaan, afronden, rechten
+```
+
+```bash
+npx supabase db reset && node tests/e2e/fase3.e2e.mjs     # twee tablets spelen een heel toernooi (app moet draaien)
 ```
 
 ```bash
