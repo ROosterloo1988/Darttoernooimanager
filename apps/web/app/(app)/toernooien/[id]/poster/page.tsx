@@ -6,16 +6,20 @@ import { siteUrl } from "@/lib/veilig";
 import { datumLang, tijdstipKort } from "@/lib/tijd";
 import { euro } from "@/lib/toernooi";
 import { PrintKnop } from "@/components/print-knop";
+import { logoUrl } from "@/lib/logo";
+import { haalInschrijfInfo } from "@/lib/inschrijfpagina";
 
 export const metadata = { title: "Poster" };
 
 export default async function Poster({ params }: PageProps<"/toernooien/[id]/poster">) {
-  const p = await vereisProfiel();
+  await vereisProfiel();
   const { id } = await params;
   const t = await haalToernooi(id);
   if (!t) notFound();
   const url = `${siteUrl()}/inschrijven/${t.publieke_slug}`;
-  const qr = await qrSvg(url);
+  const [qr, info] = await Promise.all([qrSvg(url), haalInschrijfInfo(t.publieke_slug)]);
+  // organisatie en logo van de eigenaar (ook als een medewerker de poster opent)
+  const org = info?.organisatie ?? "", logo = info?.logo_pad ?? null;
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
@@ -24,7 +28,11 @@ export default async function Poster({ params }: PageProps<"/toernooien/[id]/pos
       </div>
       <article className="mx-auto flex aspect-[210/297] max-w-[640px] flex-col items-center justify-between bg-white p-10 text-center text-black print:max-w-none print:p-0 print:aspect-auto print:min-h-[260mm]">
         <div>
-          {(p.organisatie_naam || p.naam) && <p className="text-xl font-semibold text-neutral-600">{p.organisatie_naam || p.naam}</p>}
+          {logo && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logoUrl(logo)!} alt="" className="mx-auto mb-3 max-h-28 max-w-[50%] object-contain" />
+          )}
+          {org && <p className="text-xl font-semibold text-neutral-600">{org}</p>}
           <h1 className="mt-2 text-5xl font-black leading-tight">{t.naam}</h1>
           <p className="mt-4 text-2xl first-letter:uppercase">{datumLang(t.datum)}{t.starttijd ? `, ${t.starttijd.slice(0, 5)} uur` : ""}</p>
           {t.locatie && <p className="text-2xl">{t.locatie}</p>}

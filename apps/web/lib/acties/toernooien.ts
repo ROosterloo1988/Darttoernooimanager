@@ -24,6 +24,19 @@ export async function toernooiAanmaken(fd: FormData) {
     .select("id")
     .single();
   if (error || !data) redirect(metMelding(terug, "fout", "Opslaan mislukt: " + (error?.message ?? "onbekende fout")));
+  if (kopie && UUID.test(kopie)) {
+    // schermindeling en sponsorkeuze gaan mee met de kopie
+    const [{ data: bron }, { data: sp }] = await Promise.all([
+      supabase.from("toernooien").select("scherm").eq("id", kopie).maybeSingle(),
+      supabase.from("toernooi_sponsoren").select("sponsor_id, hoofdsponsor").eq("toernooi_id", kopie).order("volgorde"),
+    ]);
+    if (bron?.scherm) await supabase.from("toernooien").update({ scherm: bron.scherm }).eq("id", data.id);
+    if (sp?.length) {
+      await supabase.rpc("toernooi_sponsoren_zetten", {
+        p_toernooi: data.id, p_sponsoren: sp.map((x) => x.sponsor_id), p_hoofdsponsor: sp.find((x) => x.hoofdsponsor)?.sponsor_id ?? null,
+      });
+    }
+  }
   revalidatePath("/dashboard");
   redirect(metMelding(`/toernooien/${data.id}`, "ok", "Toernooi aangemaakt."));
 }

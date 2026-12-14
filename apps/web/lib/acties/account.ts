@@ -5,6 +5,7 @@ import { maakServerClient } from "@/lib/supabase/server";
 import { maakAdminClient } from "@/lib/supabase/admin";
 import { vereisBeheerder, vereisProfiel } from "@/lib/auth";
 import { metMelding } from "@/lib/veilig";
+import { controleerLogo, uploadLogo, verwijderLogo } from "@/lib/upload";
 
 export async function profielOpslaan(fd: FormData) {
   const p = await vereisProfiel();
@@ -18,6 +19,33 @@ export async function profielOpslaan(fd: FormData) {
   redirect(metMelding("/account", "ok", "Gegevens opgeslagen."));
 }
 
+/** Organisatielogo (inschrijfpagina, poster en publieksscherm). */
+export async function organisatieLogoOpslaan(fd: FormData) {
+  const p = await vereisProfiel();
+  const logo = await controleerLogo(fd.get("logo"));
+  if ("fout" in logo) redirect(metMelding("/account", "fout", logo.fout));
+  const supabase = await maakServerClient();
+  const up = await uploadLogo(supabase, p.id, "organisatie", logo);
+  if ("fout" in up) redirect(metMelding("/account", "fout", up.fout));
+  const { error } = await supabase.from("profielen").update({ logo_pad: up.pad }).eq("id", p.id);
+  if (error) {
+    await verwijderLogo(supabase, up.pad);
+    redirect(metMelding("/account", "fout", "Opslaan mislukt."));
+  }
+  await verwijderLogo(supabase, p.logo_pad);
+  revalidatePath("/", "layout");
+  redirect(metMelding("/account", "ok", "Organisatielogo opgeslagen."));
+}
+
+export async function organisatieLogoVerwijderen() {
+  const p = await vereisProfiel();
+  const supabase = await maakServerClient();
+  await supabase.from("profielen").update({ logo_pad: null }).eq("id", p.id);
+  await verwijderLogo(supabase, p.logo_pad);
+  revalidatePath("/", "layout");
+  redirect(metMelding("/account", "ok", "Organisatielogo verwijderd."));
+}
+
 export async function accountVerwijderen(fd: FormData) {
   const p = await vereisProfiel();
   if (String(fd.get("bevestiging") ?? "").trim().toUpperCase() !== "VERWIJDER") {
@@ -27,6 +55,9 @@ export async function accountVerwijderen(fd: FormData) {
   const admin = maakAdminClient();
   if (!admin) redirect(metMelding("/account", "fout", "Verwijderen is op deze server niet ingesteld. Neem contact op met de beheerder."));
   const supabase = await maakServerClient();
+  // logo's in de opslag opruimen (AVG)
+  const { data: bestanden } = await admin.storage.from("logos").list(p.id, { limit: 1000 });
+  if (bestanden?.length) await admin.storage.from("logos").remove(bestanden.map((b) => `${p.id}/${b.name}`));
   await supabase.auth.signOut();
   // verwijdert het account; via 'on delete cascade' ook profiel, toernooien, spelers en resultaten
   await admin.auth.admin.deleteUser(p.id);

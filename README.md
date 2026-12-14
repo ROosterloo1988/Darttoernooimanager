@@ -36,7 +36,11 @@ Next.js + Supabase (login, Postgres met Row Level Security, realtime, opslag).
   pagina "Nu en straks" per bord, grote schema's automatisch per helft of kwart, winnaars groot in beeld aan het eind.
   Realtime bijgewerkt, met peilen als terugval. In de admin: link, QR-code, instellingen, voorbeeldweergave,
   vaste pagina voor een tweede scherm en een nieuwe link maken. Zie `docs/fase4/`.
-- [ ] Fase 5 – sponsoren en logo's
+- [x] **Fase 5** – sponsoren en logo's: organisatielogo (menu, inschrijfpagina, poster, publieksscherm),
+  sponsorbibliotheek per organisator (PNG, JPG, SVG of WebP, naam, website), per toernooi sponsoren kiezen met
+  hoofdsponsor (altijd naast de toernooinaam), sponsorbalk onderin (wisselen of schuiven), sponsorscherm
+  tussendoor (elke zoveelste wissel, duur instelbaar), thema's en kleur van de toernooinaam. Schermindeling met
+  voorbeeld in de admin; kopiëren neemt schermindeling en sponsoren mee. Zie `docs/fase5/`.
 - [ ] Fase 6 – offline-modus met synchronisatie, JSON-uitwisseling met de offline app
 
 ## Lokaal starten
@@ -82,6 +86,11 @@ Elk toernooi heeft een eigen schermlink (`/scherm/<code>`, tab *Publieksscherm*)
 inloggen is niet nodig. Met `?pagina=wr`, `?pagina=vr` of `?pagina=nu` blijft een tweede scherm op één pagina staan.
 Werkt de link niet meer (bijvoorbeeld omdat hij gedeeld is), maak dan een nieuwe link: het oude scherm stopt direct.
 
+Logo's staan in de openbare opslagbucket `logos`, in een map per organisator; alleen de organisator zelf kan daar
+uploaden en verwijderen. Bestanden worden op inhoud gecontroleerd (max. 2 MB); SVG's met scripts of externe
+verwijzingen worden geweigerd. Een logo met transparante achtergrond staat het mooist (het scherm toont logo's op
+witte tegels).
+
 ## Tests
 
 ```bash
@@ -118,6 +127,14 @@ npx supabase db reset && node tests/scherm.test.mjs        # publieksscherm: cod
 
 ```bash
 npx supabase db reset && node tests/e2e/fase4.e2e.mjs     # tv volgt een heel toernooi live (app moet draaien)
+```
+
+```bash
+npx supabase db reset && node tests/sponsoren.test.mjs     # logo-opslag, sponsorbibliotheek, keuze per toernooi, rechten (50 controles)
+```
+
+```bash
+npx supabase db reset && node tests/e2e/fase5.e2e.mjs     # logo's en sponsoren van upload tot tv (app moet draaien)
 ```
 
 ```bash

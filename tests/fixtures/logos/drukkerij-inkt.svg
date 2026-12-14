@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 150" width="400" height="150">
+  <rect x="10" y="25" width="100" height="100" rx="18" fill="#6d28d9"/>
+  <path d="M60 45 C40 75 40 95 60 105 C80 95 80 75 60 45 Z" fill="#fff"/>
+  <text x="130" y="72" font-family="Arial, sans-serif" font-size="32" font-weight="700" fill="#334155">Drukkerij</text>
+  <text x="130" y="118" font-family="Arial, sans-serif" font-size="48" font-weight="900" fill="#6d28d9">Inkt</text>
+</svg>

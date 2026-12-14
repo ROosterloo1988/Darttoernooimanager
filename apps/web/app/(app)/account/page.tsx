@@ -1,5 +1,6 @@
 import { vereisProfiel } from "@/lib/auth";
-import { accountVerwijderen, profielOpslaan } from "@/lib/acties/account";
+import { accountVerwijderen, organisatieLogoOpslaan, organisatieLogoVerwijderen, profielOpslaan } from "@/lib/acties/account";
+import { logoUrl } from "@/lib/logo";
 import { wachtwoordInstellen } from "@/lib/acties/auth";
 import { Meldingen } from "@/components/meldingen";
 
@@ -26,10 +27,34 @@ export default async function Account({ searchParams }: PageProps<"/account">) {
           <div>
             <label className="label" htmlFor="organisatie_naam">Naam vereniging of organisatie</label>
             <input className="invoer" id="organisatie_naam" name="organisatie_naam" defaultValue={p.organisatie_naam} maxLength={120} />
-            <p className="mt-1 text-sm text-gedempt">Getoond op inschrijfpagina&apos;s en het publieksscherm. Het organisatielogo stel je in fase 5 in (sponsoren en logo&apos;s).</p>
+            <p className="mt-1 text-sm text-gedempt">Getoond op inschrijfpagina&apos;s en het publieksscherm.</p>
           </div>
           <button className="knop-primair">Opslaan</button>
         </form>
+      </section>
+      <section className="kaart" data-organisatielogo>
+        <h2 className="mb-1 text-lg font-bold">Organisatielogo</h2>
+        <p className="mb-3 text-gedempt">Staat op je inschrijfpagina&apos;s, de poster en het publieksscherm (naast de toernooinaam).</p>
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex h-24 w-40 shrink-0 items-center justify-center rounded-xl bg-[#0b1117] p-2">
+            {p.logo_pad ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={logoUrl(p.logo_pad)!} alt="Organisatielogo" className="max-h-full max-w-full object-contain" />
+            ) : <span className="text-sm text-gedempt">Geen logo</span>}
+          </div>
+          <form action={organisatieLogoOpslaan} className="flex flex-1 flex-wrap items-end gap-2">
+            <div className="min-w-56 flex-1">
+              <label className="label" htmlFor="org-logo">{p.logo_pad ? "Ander logo kiezen" : "Logo kiezen"} (PNG, JPG, SVG of WebP, max. 2 MB)</label>
+              <input className="invoer py-2" id="org-logo" name="logo" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" required />
+            </div>
+            <button className="knop-primair">Logo opslaan</button>
+          </form>
+          {p.logo_pad && (
+            <form action={organisatieLogoVerwijderen}>
+              <button className="knop-klein">Logo verwijderen</button>
+            </form>
+          )}
+        </div>
       </section>
       <section className="kaart">
         <h2 className="mb-3 text-lg font-bold">Wachtwoord wijzigen</h2>

@@ -1,9 +1,9 @@
 import { lokaalNaarISO, vandaag } from "@/lib/tijd";
+import type { SchermInstellingen } from "@dart/logica/scherm";
+export type { SchermInstellingen };
 
 export type Speelformat = { startscore: number; poule_best_of: number; ko_best_of: number; finale_best_of: number };
 export type Doorgang = { winnaars: number; verliezers: number; derde_plaats_wr: boolean; derde_plaats_vr: boolean };
-/** Instellingen van het publieksscherm (wisseltijd in seconden, pagina "Nu en straks" aan/uit). */
-export type SchermInstellingen = { wisseltijd: number; nu_en_straks: boolean };
 export type ToernooiStatus = "concept" | "inschrijving" | "bezig" | "afgerond";
 
 export type Toernooi = {

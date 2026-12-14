@@ -149,10 +149,15 @@ for (let g = 0; g < 80; g++) {
   if (await org.page.locator('[data-afronden]').count()) break;
   // medewerker gebruikt de briefjes-lijst, organisator de bordkaarten
   const knop = p === mw.page ? mw.page.locator('[data-briefje] button', { hasText: 'Uitslag' }) : org.page.locator('button.bcard[data-bord]');
-  if (!(await wacht(async () => (await knop.count()) > 0, 4000))) { await tab(org.page, 'Overzicht'); continue; }
-  await knop.first().click();
-  if (!(await zie(p.locator('.tafel .dlg .winbtn'), 3000))) continue;
+  // staat er nog een uitslagvenster open (bijv. later verschenen), gebruik dat dan eerst
+  if (!(await p.locator('.tafel .dlg .winbtn').count())) {
+    if (!(await wacht(async () => (await knop.count()) > 0, 4000))) { await tab(org.page, 'Overzicht'); continue; }
+    // een melding of sluitend venster kan de knop heel even bedekken: dan volgende ronde opnieuw
+    if (await knop.first().click({ timeout: 5000 }).then(() => false, () => true)) continue;
+    if (!(await zie(p.locator('.tafel .dlg .winbtn'), 3000))) continue;
+  }
   await p.locator('.tafel .dlg .winbtn').nth(g % 2).click();
+  await p.locator('.tafel .dlg .winbtn').first().waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
   gespeeld++;
 }
 await tab(org.page, 'Overzicht');

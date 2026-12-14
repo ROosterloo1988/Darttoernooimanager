@@ -72,11 +72,11 @@ ok(await zie(org.page.locator('iframe[data-voorbeeld-scherm]')), 'voorbeeldweerg
 const voorbeeld = org.page.frameLocator('iframe[data-voorbeeld-scherm]');
 ok(await zie(voorbeeld.locator('[data-toernooinaam]', { hasText: 'Clubkampioenschap' })), 'voorbeeld toont het scherm met toernooinaam');
 await org.page.fill('#wisseltijd', '3');
-await org.page.click('button:has-text("Opslaan")');
+await org.page.click('button:has-text("Schermindeling opslaan")');
 ok(await org.page.locator('#wisseltijd').evaluate((e) => !e.checkValidity()), 'wisseltijd onder 5 seconden niet toegestaan');
 await org.page.fill('#wisseltijd', '6');
-await org.page.click('button:has-text("Opslaan")');
-ok(await zie(org.page.locator('.melding-ok', { hasText: 'Scherminstellingen opgeslagen' })), 'wisseltijd 6 seconden opgeslagen');
+await org.page.click('button:has-text("Schermindeling opslaan")');
+ok(await zie(org.page.locator('.melding-ok', { hasText: 'Schermindeling opgeslagen' })), 'wisseltijd 6 seconden opgeslagen');
 await zie(org.page.frameLocator('iframe[data-voorbeeld-scherm]').locator('[data-welkom]'));
 await shot(org.page, '01-beheer');
 

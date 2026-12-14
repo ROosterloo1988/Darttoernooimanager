@@ -5,8 +5,31 @@ import {
   type Afgeleid, type SchemaKey, type Stand, type Wedstrijd,
 } from "./index.ts";
 
-export type SchermInstellingen = { wisseltijd: number; nu_en_straks: boolean };
-export const STANDAARD_SCHERM: SchermInstellingen = { wisseltijd: 20, nu_en_straks: true };
+export type Thema = "donker" | "blauw" | "groen" | "rood";
+export type SchermInstellingen = {
+  wisseltijd: number; nu_en_straks: boolean;
+  sponsorbalk: boolean; sponsorbalk_stijl: "wisselen" | "schuiven";
+  sponsorscherm: boolean; sponsorscherm_elke: number; sponsorscherm_duur: number;
+  thema: Thema; accent: string;
+};
+export const STANDAARD_SCHERM: SchermInstellingen = {
+  wisseltijd: 20, nu_en_straks: true,
+  sponsorbalk: true, sponsorbalk_stijl: "wisselen",
+  sponsorscherm: true, sponsorscherm_elke: 3, sponsorscherm_duur: 10,
+  thema: "donker", accent: "#ffffff",
+};
+export const THEMAS: { id: Thema; naam: string; kleur: string }[] = [
+  { id: "donker", naam: "Donker", kleur: "#070b10" },
+  { id: "blauw", naam: "Nachtblauw", kleur: "#081631" },
+  { id: "groen", naam: "Dartbord-groen", kleur: "#06231a" },
+  { id: "rood", naam: "Bordeaux", kleur: "#2a0710" },
+];
+/** Instellingen uit de database aanvullen met standaardwaarden (oudere toernooien missen nieuwe sleutels). */
+export const schermInstellingen = (s: Partial<SchermInstellingen> | null | undefined): SchermInstellingen => ({ ...STANDAARD_SCHERM, ...(s ?? {}) });
+
+/** Wordt na deze wissel (1, 2, 3, …) het sponsorscherm tussendoor getoond? */
+export const sponsorschermNa = (wissel: number, inst: SchermInstellingen, aantalSponsoren: number): boolean =>
+  inst.sponsorscherm && aantalSponsoren > 0 && wissel > 0 && wissel % Math.max(1, inst.sponsorscherm_elke) === 0;
 
 export type Pagina =
   | { soort: "welkom"; id: string; titel: string }

@@ -7,8 +7,21 @@
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 18px; line-height: 1.25;
 }
 .ps.ps-stil { cursor: none; }
+/* thema's (achtergrond en vlakken); de accentkleur kleurt de toernooinaam */
+.ps[data-thema="blauw"] { --ps-bg: #040b1c; --ps-vlak: #0c1a35; --ps-vlak2: #12254a; --ps-rand: #223a66; background: radial-gradient(ellipse at top, #12306b 0%, var(--ps-bg) 62%); }
+.ps[data-thema="groen"] { --ps-bg: #03140e; --ps-vlak: #0a2419; --ps-vlak2: #103224; --ps-rand: #1d4a36; background: radial-gradient(ellipse at top, #0f4a31 0%, var(--ps-bg) 62%); }
+.ps[data-thema="rood"]  { --ps-bg: #14040a; --ps-vlak: #260b14; --ps-vlak2: #34111d; --ps-rand: #57203a; background: radial-gradient(ellipse at top, #5a1427 0%, var(--ps-bg) 62%); }
 .ps-kop { display: flex; align-items: center; justify-content: space-between; gap: 2vw; padding: 1.6vh 2.5vw 0.8vh; }
-.ps-naam { margin: 0; font-size: clamp(28px, 6vh, 96px); font-weight: 900; letter-spacing: .01em; text-transform: uppercase; line-height: 1.05;
+.ps-kop-links { display: flex; align-items: center; gap: 1.4vw; min-width: 0; }
+.ps-logo-tegel { display: inline-flex; align-items: center; justify-content: center; background: #fff; border-radius: 1vh; padding: .6vh .8vw; flex: none; }
+.ps-logo-tegel img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.ps-orglogo { height: 8vh; max-width: 16vw; }
+.ps-orglogo img { height: 6.8vh; width: auto; }
+.ps-hoofdsponsor { display: flex; flex-direction: column; align-items: center; gap: .3vh; flex: none; margin-left: .6vw; }
+.ps-hoofdsponsor small { font-size: clamp(10px, 1.4vh, 22px); color: var(--ps-gedempt); text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+.ps-hoofdsponsor .ps-logo-tegel { height: 6.4vh; max-width: 16vw; }
+.ps-hoofdsponsor .ps-logo-tegel img { height: 5.2vh; width: auto; }
+.ps-naam { color: var(--ps-accent, #fff); margin: 0; font-size: clamp(28px, 6vh, 96px); font-weight: 900; letter-spacing: .01em; text-transform: uppercase; line-height: 1.05;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .ps-info { display: flex; align-items: center; gap: 1.5vw; flex: none; color: var(--ps-gedempt); font-size: clamp(14px, 2.4vh, 36px); font-weight: 600; }
 .ps-klok { color: var(--ps-tekst); font-variant-numeric: tabular-nums; font-weight: 800; }
@@ -37,6 +50,26 @@
 .ps-volknop { position: absolute; right: 1.5vw; bottom: 2.5vh; z-index: 6; border: 2px solid var(--ps-rand); background: var(--ps-vlak2); color: var(--ps-tekst);
   border-radius: 12px; padding: 10px 16px; font-weight: 700; font-size: 16px; cursor: pointer; transition: opacity .4s; }
 .ps-stil .ps-volknop { opacity: 0; pointer-events: none; }
+
+/* sponsorbalk */
+.ps-balk { height: 11vh; min-height: 56px; background: #ffffff0d; border-top: .3vh solid var(--ps-rand); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.ps-balk .ps-logo-tegel { height: 8vh; min-height: 42px; width: 15vw; padding: 1vh 1.2vw; }
+.ps-balk .ps-logo-tegel img { height: 100%; width: 100%; }
+.ps-balk-groep { display: flex; gap: 2vw; justify-content: center; animation: ps-in .8s ease; }
+@keyframes ps-in { from { opacity: 0; transform: translateY(1vh); } to { opacity: 1; transform: none; } }
+.ps-balk-schuiven { justify-content: flex-start; }
+.ps-band { display: flex; gap: 2vw; width: max-content; padding-left: 2vw; animation-name: ps-schuif; animation-timing-function: linear; animation-iteration-count: infinite; }
+@keyframes ps-schuif { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* sponsorscherm */
+.ps-sponsorscherm { height: 78vh; min-width: 60vw; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; }
+.ps-sp-hoofd { display: flex; flex-direction: column; align-items: center; gap: 1vh; }
+.ps-sp-hoofd .ps-logo-tegel { height: 30vh; width: 50vw; padding: 3vh 3vw; border-radius: 2vh; }
+.ps-sp-hoofd .ps-logo-tegel img { height: 100%; width: 100%; }
+.ps-sp-hoofd p { margin: 0; color: var(--ps-gedempt); font-weight: 800; font-size: clamp(14px, 2.4vh, 36px); text-transform: uppercase; letter-spacing: .1em; }
+.ps-sp-raster { display: grid; grid-template-columns: repeat(var(--kol, 3), 17vw); gap: 2.5vh 2vw; justify-content: center; }
+.ps-sp-raster .ps-logo-tegel { height: 15vh; padding: 2vh 1.5vw; border-radius: 1.6vh; }
+.ps-sp-raster .ps-logo-tegel img { height: 100%; width: 100%; }
 
 /* algemene teksten */
 .ps-midden { height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; }
@@ -136,6 +169,16 @@
 /* staand scherm (telefoon, tablet rechtop) */
 @media (orientation: portrait) {
   .ps-kop { flex-direction: column; align-items: flex-start; gap: .6vh; }
+  .ps-kop-links { flex-wrap: wrap; }
+  .ps-hoofdsponsor small { display: none; }
+  .ps-hoofdsponsor { margin-left: 0; }
+  .ps-hoofdsponsor .ps-logo-tegel { height: 5vh; }
+  .ps-hoofdsponsor .ps-logo-tegel img { height: 4vh; }
+  .ps-orglogo { height: 6vh; }
+  .ps-orglogo img { height: 5vh; }
+  .ps-balk .ps-logo-tegel { width: 28vw; height: 6vh; }
+  .ps-sp-hoofd .ps-logo-tegel { width: 80vw; height: 20vh; }
+  .ps-sp-raster { grid-template-columns: repeat(2, 40vw); }
   .ps-naam { white-space: normal; overflow-wrap: anywhere; font-size: clamp(20px, 6.4vw, 80px); max-width: 100%; }
   .ps-info { font-size: clamp(13px, 3.6vw, 30px); }
   .ps-titel { font-size: clamp(20px, 6.5vw, 60px); }

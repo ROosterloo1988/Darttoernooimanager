@@ -2,16 +2,19 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as D from "@dart/logica";
 import {
-  STANDAARD_SCHERM, bordenNu, isLegeStand, wachtOp, paginaDuur, schemaRondes, schermPaginas, wachtPositie, wachtrij,
+  bordenNu, isLegeStand, schermInstellingen, sponsorschermNa, wachtOp, paginaDuur, schemaRondes, schermPaginas, wachtPositie, wachtrij,
   wedstrijdenInDeel, winnaarsOverzicht, type Pagina, type SchermInstellingen,
 } from "@dart/logica/scherm";
 import { browserClient } from "@/lib/supabase/client";
 import { datumLang } from "@/lib/tijd";
+import { logoUrl } from "@/lib/logo";
 import "./scherm.css";
 
+export type SchermSponsor = { id: string; naam: string; logo: string; hoofdsponsor: boolean };
 export type SchermData = {
-  naam: string; datum: string; locatie: string; status: string; organisatie: string;
-  scherm: SchermInstellingen; aanwezig: number; versie: number; stand: D.Stand | Record<string, never>;
+  naam: string; datum: string; locatie: string; status: string; organisatie: string; logo?: string | null;
+  scherm: Partial<SchermInstellingen>; sponsoren?: SchermSponsor[];
+  aanwezig: number; versie: number; stand: D.Stand | Record<string, never>;
 };
 
 type Props = { code: string; begin: SchermData; vast: string | null; voorbeeld: boolean };
@@ -73,26 +76,38 @@ export function Publieksscherm({ code, begin, vast, voorbeeld }: Props) {
   }, [code, ophalen]);
 
   /* ---------- pagina's en automatisch wisselen ---------- */
-  const inst: SchermInstellingen = { ...STANDAARD_SCHERM, ...(data.scherm ?? {}) };
+  const inst = schermInstellingen(data.scherm);
+  const sponsoren = data.sponsoren ?? [];
+  const hoofdsponsor = sponsoren.find((x) => x.hoofdsponsor) ?? null;
+  const metSponsorscherm = !vast && inst.sponsorscherm && sponsoren.length > 0;
   const st = useMemo(() => (isLegeStand(data.stand) ? null : D.normaliseer(structuredClone(data.stand as D.Stand))), [data.stand]);
   const alle = schermPaginas(data.status, st, inst);
   const gefilterd = vast ? alle.filter((p) => pastBijVast(p, vast)) : alle;
   const paginas = gefilterd.length ? gefilterd : alle;
   const ids = paginas.map((p) => p.id).join(",");
 
-  const [keuze, setKeuze] = useState<{ id: string; ronde: number }>({ id: paginas[0].id, ronde: 0 });
+  // ronde: elke wissel (voor de voortgangsbalk); wissel: alleen wissels tussen gewone pagina's (voor het sponsorscherm)
+  const [keuze, setKeuze] = useState<{ id: string; ronde: number; wissel: number; sponsor: boolean }>({ id: paginas[0].id, ronde: 0, wissel: 0, sponsor: false });
   const huidig = paginas.find((p) => p.id === keuze.id) ?? paginas[0];
-  const duur = paginaDuur(huidig, inst);
+  const opSponsorscherm = keuze.sponsor && metSponsorscherm;
+  const duur = opSponsorscherm ? inst.sponsorscherm_duur : paginaDuur(huidig, inst);
+  const roteert = paginas.length > 1 || metSponsorscherm;
+  const aantalSponsoren = sponsoren.length;
   useEffect(() => {
-    if (paginas.length < 2) return;
+    if (!roteert) return;
     const t = setTimeout(() => {
-      const lijst = ids.split(",");
-      const k = lijst.indexOf(huidig.id);
-      setKeuze((v) => ({ id: lijst[(k + 1) % lijst.length], ronde: v.ronde + 1 }));
+      setKeuze((v) => {
+        // na het sponsorscherm komt de pagina die al klaarstond
+        if (v.sponsor) return { ...v, ronde: v.ronde + 1, sponsor: false };
+        const lijst = ids.split(",");
+        const volgende = lijst[(lijst.indexOf(huidig.id) + 1) % lijst.length];
+        const wissel = v.wissel + 1;
+        return { id: volgende, ronde: v.ronde + 1, wissel, sponsor: !vast && sponsorschermNa(wissel, inst, aantalSponsoren) };
+      });
     }, duur * 1000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [huidig.id, keuze.ronde, ids, duur]);
+  }, [huidig.id, keuze.ronde, ids, duur, roteert]);
 
   /* ---------- klok, scherm aan houden, muis verbergen ---------- */
   const [nu, setNu] = useState<number | null>(null);
@@ -139,9 +154,27 @@ export function Publieksscherm({ code, begin, vast, voorbeeld }: Props) {
   }
 
   return (
-    <div className={"ps" + (stil ? " ps-stil" : "")} data-pagina={huidig.id} data-versie={data.versie} data-live={live ? "1" : "0"}>
+    <div className={"ps" + (stil ? " ps-stil" : "")} data-pagina={opSponsorscherm ? "sponsoren" : huidig.id} data-versie={data.versie} data-live={live ? "1" : "0"}
+      data-thema={inst.thema} style={{ "--ps-accent": inst.accent } as React.CSSProperties}>
       <header className="ps-kop">
-        <h1 className="ps-naam" data-toernooinaam>{data.naam}</h1>
+        <div className="ps-kop-links">
+          {data.logo && (
+            <span className="ps-logo-tegel ps-orglogo" data-organisatielogo>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={logoUrl(data.logo)!} alt={data.organisatie} />
+            </span>
+          )}
+          <h1 className="ps-naam" data-toernooinaam>{data.naam}</h1>
+          {hoofdsponsor && (
+            <span className="ps-hoofdsponsor" data-hoofdsponsor={hoofdsponsor.naam}>
+              <small>Hoofdsponsor</small>
+              <span className="ps-logo-tegel">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={logoUrl(hoofdsponsor.logo)!} alt={hoofdsponsor.naam} />
+              </span>
+            </span>
+          )}
+        </div>
         <div className="ps-info">
           {data.organisatie && <span>{data.organisatie}</span>}
           <span className="ps-klok">{klok}</span>
@@ -149,18 +182,21 @@ export function Publieksscherm({ code, begin, vast, voorbeeld }: Props) {
         </div>
       </header>
       <div className="ps-titelbalk">
-        <h2 className={"ps-titel" + (huidig.soort === "schema" ? " ps-titel-" + huidig.key : "")} data-titel>{huidig.titel}</h2>
+        {opSponsorscherm
+          ? <h2 className="ps-titel" data-titel>Met dank aan onze sponsoren</h2>
+          : <h2 className={"ps-titel" + (huidig.soort === "schema" ? " ps-titel-" + huidig.key : "")} data-titel>{huidig.titel}</h2>}
         {paginas.length > 1 && (
           <div className="ps-stippen" aria-hidden>
-            {paginas.map((p) => <i key={p.id} className={p.id === huidig.id ? "aan" : ""} />)}
+            {paginas.map((p) => <i key={p.id} className={p.id === huidig.id && !opSponsorscherm ? "aan" : ""} />)}
           </div>
         )}
       </div>
       <main className="ps-inhoud">
-        <Inhoud pagina={huidig} data={data} st={st} />
+        {opSponsorscherm ? <Passend max={1}><Sponsorscherm sponsoren={sponsoren} /></Passend> : <Inhoud pagina={huidig} data={data} st={st} />}
       </main>
+      {inst.sponsorbalk && sponsoren.length > 0 && <Sponsorbalk sponsoren={sponsoren} stijl={inst.sponsorbalk_stijl} />}
       {!online && <div className="ps-storing">Geen verbinding – laatst bijgewerkt om {laatst}</div>}
-      {paginas.length > 1 && (
+      {roteert && (
         <div className="ps-voortgang" aria-hidden><i key={huidig.id + ":" + keuze.ronde} style={{ animationDuration: duur + "s" }} /></div>
       )}
       {!voorbeeld && <VolledigKnop />}
@@ -434,6 +470,68 @@ function Winnaars({ st }: { st: D.Stand }) {
           ))}
         </section>
       ))}
+    </div>
+  );
+}
+
+/* ---------- sponsoren ---------- */
+function Logo({ s }: { s: SchermSponsor }) {
+  return (
+    <span className="ps-logo-tegel">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={logoUrl(s.logo)!} alt={s.naam} />
+    </span>
+  );
+}
+
+const PER_GROEP = 6;
+
+/** Vaste balk onder in beeld: logo's wisselen per groep, of schuiven als doorlopende band. */
+function Sponsorbalk({ sponsoren, stijl }: { sponsoren: SchermSponsor[]; stijl: "wisselen" | "schuiven" }) {
+  const groepen = Math.ceil(sponsoren.length / PER_GROEP);
+  const [groep, setGroep] = useState(0);
+  useEffect(() => {
+    if (stijl !== "wisselen" || groepen < 2) return;
+    const t = setInterval(() => setGroep((g) => (g + 1) % groepen), 6000);
+    return () => clearInterval(t);
+  }, [stijl, groepen]);
+  if (stijl === "schuiven") {
+    const band = [...sponsoren, ...sponsoren];
+    return (
+      <div className="ps-balk ps-balk-schuiven" data-sponsorbalk="schuiven">
+        <div className="ps-band" style={{ animationDuration: Math.max(12, sponsoren.length * 5) + "s" }}>
+          {band.map((s, i) => <Logo key={s.id + ":" + i} s={s} />)}
+        </div>
+      </div>
+    );
+  }
+  const g = groep % Math.max(1, groepen);
+  const zichtbaar = sponsoren.slice(g * PER_GROEP, (g + 1) * PER_GROEP);
+  return (
+    <div className="ps-balk" data-sponsorbalk="wisselen" data-groep={g}>
+      <div className="ps-balk-groep" key={g}>{zichtbaar.map((s) => <Logo key={s.id} s={s} />)}</div>
+    </div>
+  );
+}
+
+/** Volledig sponsorscherm: hoofdsponsor groot, de rest eronder. */
+function Sponsorscherm({ sponsoren }: { sponsoren: SchermSponsor[] }) {
+  const hoofd = sponsoren.find((s) => s.hoofdsponsor);
+  const rest = sponsoren.filter((s) => s !== hoofd);
+  const kol = Math.min(5, Math.max(2, Math.ceil(Math.sqrt(rest.length * 1.8))));
+  return (
+    <div className="ps-sponsorscherm" data-sponsorscherm>
+      {hoofd && (
+        <div className="ps-sp-hoofd">
+          <Logo s={hoofd} />
+          <p>Hoofdsponsor</p>
+        </div>
+      )}
+      {rest.length > 0 && (
+        <div className="ps-sp-raster" style={{ "--kol": kol } as React.CSSProperties}>
+          {rest.map((s) => <Logo key={s.id} s={s} />)}
+        </div>
+      )}
     </div>
   );
 }
