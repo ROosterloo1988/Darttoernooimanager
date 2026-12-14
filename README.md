@@ -41,7 +41,11 @@ Next.js + Supabase (login, Postgres met Row Level Security, realtime, opslag).
   hoofdsponsor (altijd naast de toernooinaam), sponsorbalk onderin (wisselen of schuiven), sponsorscherm
   tussendoor (elke zoveelste wissel, duur instelbaar), thema's en kleur van de toernooinaam. Schermindeling met
   voorbeeld in de admin; kopiëren neemt schermindeling en sponsoren mee. Zie `docs/fase5/`.
-- [ ] Fase 6 – offline-modus met synchronisatie, JSON-uitwisseling met de offline app
+- [x] **Fase 6** – offline werken en JSON-uitwisseling: installeerbaar als app (PWA), de wedstrijdtafel blijft werken
+  als het internet wegvalt (ook na herladen), wijzigingen wachten op het apparaat en worden opgeslagen zodra er weer
+  verbinding is, samen met wat andere tablets intussen deden; echte botsingen worden gemeld. Back-ups zijn
+  uitwisselbaar met de offline app in beide richtingen (importeren koppelt de spelers aan je spelerslijst).
+  Zie `docs/fase6/`.
 
 ## Lokaal starten
 
@@ -91,6 +95,27 @@ uploaden en verwijderen. Bestanden worden op inhoud gecontroleerd (max. 2 MB); S
 verwijzingen worden geweigerd. Een logo met transparante achtergrond staat het mooist (het scherm toont logo's op
 witte tegels).
 
+## Zonder internet in de zaal
+
+Open de wedstrijdtafel op elke tablet één keer terwijl er internet is (of installeer de site als app via
+*Toevoegen aan beginscherm*). Valt het internet daarna weg:
+
+- de balk bovenin wordt oranje (*Offline · 2 wijzigingen wachten*); je kunt gewoon doorgaan met uitslagen, tellers,
+  borden en poules. Ook ongedaan maken werkt voor stappen die nog niet opgeslagen zijn;
+- de wijzigingen staan op het apparaat en blijven bewaard als de pagina herladen wordt of de tablet herstart;
+- zodra er weer verbinding is worden ze op volgorde opgeslagen, bovenop wat andere tablets intussen deden.
+  Hebben twee tablets hetzelfde gegeven verschillend ingevuld (bijv. een andere winnaar voor dezelfde wedstrijd), dan
+  blijft de eerst opgeslagen uitslag staan en krijg je een melding om het te controleren.
+
+Andere pagina's (inschrijvingen, publieksscherm-instellingen) hebben wel internet nodig. Bij uitloggen worden de
+bewaarde pagina's en standen van het apparaat gewist (behalve wijzigingen die nog niet opgeslagen konden worden).
+
+**Uitwisselen met de offline app:** *Wedstrijdtafel → Beheer → Back-up exporteren* geeft hetzelfde JSON-bestand als
+de offline app; open het daar via *Beheer → Back-up importeren*. Andersom importeer je als organisator een back-up
+van de offline app bij *Beheer → Back-up importeren* (ook voordat de inschrijving gesloten is). De spelers worden op
+naam gekoppeld aan je spelerslijst (nieuwe namen worden toegevoegd), ingeschreven en aanwezig gezet; het toernooi gaat
+verder waar de offline app was. Een import is één stap in de geschiedenis en kan ongedaan gemaakt worden.
+
 ## Tests
 
 ```bash
@@ -135,6 +160,18 @@ npx supabase db reset && node tests/sponsoren.test.mjs     # logo-opslag, sponso
 
 ```bash
 npx supabase db reset && node tests/e2e/fase5.e2e.mjs     # logo's en sponsoren van upload tot tv (app moet draaien)
+```
+
+```bash
+node tests/sync.test.mjs                                   # verschillen en samenvoegen van offline stappen, back-ups, id's
+```
+
+```bash
+npx supabase db reset && node tests/import.test.mjs        # back-up importeren: spelers koppelen, rechten, afronden (23 controles)
+```
+
+```bash
+npx supabase db reset && node tests/e2e/fase6.e2e.mjs     # offline werken, herladen zonder internet, botsing, uitwisselen met de offline app
 ```
 
 ```bash

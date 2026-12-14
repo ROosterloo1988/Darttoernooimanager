@@ -24,6 +24,7 @@
 .tafel .undolbl{font-size:.8rem;color:var(--muted);max-width:30vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tafel .live{font-size:.85rem;font-weight:700}
 .tafel .live.aan{color:var(--okText)}.tafel .live.uit{color:var(--warnText)}
+.tafel .live.offline{color:#1a1000;background:#ffb020;border-radius:999px;padding:.15rem .6rem}
 @media print{.tafel .noprint,.tafel .subnav,.tafel .tafelbalk,.tafel .toast,.tafel button{display:none!important}}
 .tafel h1,.tafel h2,.tafel h3,.tafel h4{margin:.2rem 0 .6rem;line-height:1.2}
 .tafel h2{font-size:1.45rem}

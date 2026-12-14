@@ -17,6 +17,7 @@ import { Overzicht, Deelnemers, Poules, Eindstanden } from "./weergaven";
 import { KnockOut, Briefjes, Modals } from "./knockout";
 import { Afdrukken } from "./afdrukken";
 import { Beheer } from "./beheer";
+import { ImportKnop } from "./importeren";
 
 const TABS: [Weergave, string][] = [["dash", "Overzicht"], ["reg", "Deelnemers"], ["pools", "Poules"], ["rank", "Eindstanden"], ["ko", "Knock-out"], ["slips", "Briefjes"], ["print", "Afdrukken"], ["menu", "Beheer"]];
 
@@ -82,18 +83,21 @@ export function Wedstrijdtafel({ info, begin, beginStappen }: { info: ToernooiIn
     return () => window.removeEventListener("keydown", k);
   });
 
-  const laatste = s.stappen.find((x) => !x.ongedaan);
+  const laatste = s.wachtend.length ? { label: s.wachtend[s.wachtend.length - 1] } : s.stappen.find((x) => !x.ongedaan);
   const kanOpnieuw = s.stappen.some((x) => x.ongedaan);
   const openPoules = st ? st.pools.filter((p) => !D.pouleAf(p)).length : 0;
   const briefjes = st?.ko && st.phase === "knockout" ? st.ko.boards.filter((b) => b.matchId && !(st.ko!.m[b.matchId] || {}).slip).length : 0;
 
-  const tafel: Tafel | null = st ? { st, info, ui: { ...ui, view }, zetUi, ga, doe, melding, vraag, heropenen, stappen, afronden } : null;
+  const importKnop = <ImportKnop info={info} heeftStand={!!st} offline={s.offline} vervangen={s.vervangen} heropenen={heropenen} vraag={vraag} melding={melding} klaar={() => ga("dash")} />;
+  const tafel: Tafel | null = st ? { st, info, ui: { ...ui, view }, zetUi, ga, doe, melding, vraag, heropenen, stappen, afronden, wachtend: s.wachtend, offline: s.offline, importKnop } : null;
 
   return (
     <div className="tafel" data-versie={s.versie}>
       <div className="tafelbalk">
-        <span className={`live ${s.live ? "aan" : "uit"}`} data-live={s.live ? "ja" : "nee"} title={s.live ? "Wijzigingen van andere apparaten komen direct binnen" : "Geen live verbinding; de stand wordt elke 30 seconden bijgewerkt"}>
-          ● {s.live ? "Live" : "Niet live"}{s.bezig ? " · opslaan…" : ""}
+        <span className={`live ${s.offline ? "offline" : s.live ? "aan" : "uit"}`} data-live={s.offline ? "offline" : s.live ? "ja" : "nee"} data-wachtend={s.wachtend.length}
+          title={s.offline ? "Geen verbinding: wijzigingen worden op dit apparaat bewaard en opgeslagen zodra er weer verbinding is" : s.live ? "Wijzigingen van andere apparaten komen direct binnen" : "Geen live verbinding; de stand wordt elke 30 seconden bijgewerkt"}>
+          ● {s.offline ? "Offline" : s.live ? "Live" : "Niet live"}
+          {s.wachtend.length > 0 ? (s.offline ? ` · ${s.wachtend.length} ${s.wachtend.length === 1 ? "wijziging wacht" : "wijzigingen wachten"}` : " · synchroniseren…") : s.bezig ? " · opslaan…" : ""}
         </span>
         <div className="spacer" />
         <span className="undolbl">{laatste ? "Laatste: " + laatste.label : ""}</span>
@@ -124,7 +128,7 @@ export function Wedstrijdtafel({ info, begin, beginStappen }: { info: ToernooiIn
           <Modals />
         </TafelContext.Provider>
       ) : (
-        <NogNietGestart info={info} view={view} starten={() => s.starten()} vraag={vraag} />
+        <NogNietGestart info={info} view={view} starten={() => s.starten()} vraag={vraag} importKnop={importKnop} />
       )}
 
       {vraagState && (
@@ -147,7 +151,7 @@ export function Wedstrijdtafel({ info, begin, beginStappen }: { info: ToernooiIn
 }
 
 /* ---------- vóór het sluiten van de inschrijving ---------- */
-function NogNietGestart({ info, view, starten, vraag }: { info: ToernooiInfo; view: Weergave; starten: () => void; vraag: Tafel["vraag"] }) {
+function NogNietGestart({ info, view, starten, vraag, importKnop }: { info: ToernooiInfo; view: Weergave; starten: () => void; vraag: Tafel["vraag"]; importKnop: ReactNode }) {
   const [lijst, setLijst] = useState<Aanwezige[] | null>(null);
   const sb = browserClient();
   const laden = useCallback(async () => {
@@ -188,6 +192,13 @@ function NogNietGestart({ info, view, starten, vraag }: { info: ToernooiInfo; vi
     <div className="card"><h2>Instellingen</h2>
       <p>Aantal borden, doorgang naar winnaars- en verliezersronde en best of staan bij de toernooigegevens. Ze worden overgenomen zodra je de inschrijving sluit; daarna kun je ze hier aanpassen.</p>
       {info.isEigenaar && <Link className="knop" href={`/toernooien/${info.id}/bewerken`}>Toernooigegevens bewerken</Link>}
+      {info.isEigenaar && (
+        <>
+          <h2 style={{ marginTop: "1rem" }}>Back-up importeren</h2>
+          <p>Heb je het toernooi (deels) in de offline app gespeeld? Importeer de back-up (Beheer → Back-up exporteren in de offline app). De spelers worden ingeschreven en aanwezig gezet en de stand gaat verder waar de offline app was.</p>
+          <div className="row">{importKnop}</div>
+        </>
+      )}
     </div>
   );
   return (

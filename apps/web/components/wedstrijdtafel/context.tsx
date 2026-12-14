@@ -24,6 +24,10 @@ export type Tafel = {
   heropenen: () => void;
   stappen: Stap[];
   afronden: () => Promise<void>;
+  /** Labels van stappen die nog opgeslagen moeten worden (bijv. zonder verbinding). */
+  wachtend: string[];
+  offline: boolean;
+  importKnop: ReactNode;
 };
 
 export const TafelContext = createContext<Tafel | null>(null);

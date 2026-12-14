@@ -14,7 +14,7 @@ export function HistorieSchema({ stand }: { stand: Stand }) {
   const tafel: Tafel = {
     st: stand, info: { id: "", naam: stand.name, status: "afgerond", isEigenaar: false, inschrijvingenUrl: "", incheckenUrl: "" },
     ui: { view: "ko", koTab: "B", showAll: false, sel: null, modal: null, preview: null },
-    zetUi: niets, ga: niets, doe: niets, melding: niets, vraag: async () => null, heropenen: niets, stappen: [], afronden: async () => {},
+    zetUi: niets, ga: niets, doe: niets, melding: niets, vraag: async () => null, heropenen: niets, stappen: [], afronden: async () => {}, wachtend: [], offline: false, importKnop: null,
   };
   return (
     <TafelContext.Provider value={tafel}>
