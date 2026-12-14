@@ -25,6 +25,7 @@ export default async function ToernooiLayout({ children, params }: LayoutProps<"
           { pad: "/inschrijvingen", label: "Inschrijvingen" },
           { pad: "/inchecken", label: "Inchecken" },
           { pad: "/wedstrijdtafel", label: "Wedstrijdtafel" },
+          { pad: "/scherm", label: "Publieksscherm" },
         ]}
       />
       {children}

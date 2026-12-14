@@ -29,7 +29,13 @@ Next.js + Supabase (login, Postgres met Row Level Security, realtime, opslag).
   alle A4-afdrukken en lege formulieren, ongedaan maken/opnieuw, back-up in het JSON-formaat van de offline app.
   Meerdere tablets tegelijk (live, met versiecontrole). Afronden zet de eindstanden in de historie, inclusief
   het knock-outschema. Zie `docs/fase3/`.
-- [ ] Fase 4 – publieksscherm
+- [x] **Fase 4** – publieksscherm voor tv of beamer: openbare link met moeilijk te raden code (geen login),
+  schermvullend en donker, toernooinaam altijd groot bovenaan. Welkom met aantal aanwezigen, poule-indeling,
+  poules met bordnummer en welke klaar zijn, knock-out met automatische wissel tussen winnaars- en verliezersronde
+  (wisseltijd instelbaar), wedstrijden die nu bezig zijn met bord en teller, wie als volgende aan de beurt is,
+  pagina "Nu en straks" per bord, grote schema's automatisch per helft of kwart, winnaars groot in beeld aan het eind.
+  Realtime bijgewerkt, met peilen als terugval. In de admin: link, QR-code, instellingen, voorbeeldweergave,
+  vaste pagina voor een tweede scherm en een nieuwe link maken. Zie `docs/fase4/`.
 - [ ] Fase 5 – sponsoren en logo's
 - [ ] Fase 6 – offline-modus met synchronisatie, JSON-uitwisseling met de offline app
 
@@ -70,6 +76,12 @@ Rechten worden in de database afgedwongen (RLS), niet alleen in de interface:
 - **Beheerder**: ziet alle accounts en kan ze blokkeren. Een account wordt beheerder met:
   `update profielen set rol = 'beheerder' where email = '…';`
 
+## Publieksscherm
+
+Elk toernooi heeft een eigen schermlink (`/scherm/<code>`, tab *Publieksscherm*). Open die op de tv of beamer;
+inloggen is niet nodig. Met `?pagina=wr`, `?pagina=vr` of `?pagina=nu` blijft een tweede scherm op één pagina staan.
+Werkt de link niet meer (bijvoorbeeld omdat hij gedeeld is), maak dan een nieuwe link: het oude scherm stopt direct.
+
 ## Tests
 
 ```bash
@@ -98,6 +110,14 @@ npx supabase db reset && node tests/stand.test.mjs         # stand: starten, ver
 
 ```bash
 npx supabase db reset && node tests/e2e/fase3.e2e.mjs     # twee tablets spelen een heel toernooi (app moet draaien)
+```
+
+```bash
+npx supabase db reset && node tests/scherm.test.mjs        # publieksscherm: code, realtime, instellingen, pagina's (76 controles)
+```
+
+```bash
+npx supabase db reset && node tests/e2e/fase4.e2e.mjs     # tv volgt een heel toernooi live (app moet draaien)
 ```
 
 ```bash

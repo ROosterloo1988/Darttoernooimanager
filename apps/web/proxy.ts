@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Pagina's die zonder login bereikbaar zijn
-const OPENBAAR = ["/inloggen", "/registreren", "/wachtwoord-vergeten", "/auth", "/uitnodiging", "/geblokkeerd", "/inschrijven", "/afmelden"];
+const OPENBAAR = ["/inloggen", "/registreren", "/wachtwoord-vergeten", "/auth", "/uitnodiging", "/geblokkeerd", "/inschrijven", "/afmelden", "/scherm"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

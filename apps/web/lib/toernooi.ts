@@ -2,6 +2,8 @@ import { lokaalNaarISO, vandaag } from "@/lib/tijd";
 
 export type Speelformat = { startscore: number; poule_best_of: number; ko_best_of: number; finale_best_of: number };
 export type Doorgang = { winnaars: number; verliezers: number; derde_plaats_wr: boolean; derde_plaats_vr: boolean };
+/** Instellingen van het publieksscherm (wisseltijd in seconden, pagina "Nu en straks" aan/uit). */
+export type SchermInstellingen = { wisseltijd: number; nu_en_straks: boolean };
 export type ToernooiStatus = "concept" | "inschrijving" | "bezig" | "afgerond";
 
 export type Toernooi = {
@@ -20,6 +22,7 @@ export type Toernooi = {
   status: ToernooiStatus;
   publieke_slug: string;
   schermcode: string;
+  scherm: SchermInstellingen;
   gekopieerd_van: string | null;
   aangemaakt_op: string;
   bijgewerkt_op: string;
@@ -66,7 +69,7 @@ function geheel(v: FormDataEntryValue | null, min: number, max: number, standaar
   return Number.isInteger(n) && n >= min && n <= max ? n : standaard;
 }
 
-export type ToernooiInvoer = Omit<Toernooi, "id" | "eigenaar_id" | "publieke_slug" | "schermcode" | "gekopieerd_van" | "aangemaakt_op" | "bijgewerkt_op">;
+export type ToernooiInvoer = Omit<Toernooi, "id" | "eigenaar_id" | "publieke_slug" | "schermcode" | "scherm" | "gekopieerd_van" | "aangemaakt_op" | "bijgewerkt_op">;
 
 /** Leest en controleert het toernooiformulier. Geeft een foutmelding of de gegevens. */
 export function leesToernooiFormulier(fd: FormData): { fout: string } | { gegevens: ToernooiInvoer } {

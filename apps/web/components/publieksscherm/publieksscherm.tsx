@@ -1,0 +1,439 @@
+"use client";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import * as D from "@dart/logica";
+import {
+  STANDAARD_SCHERM, bordenNu, isLegeStand, wachtOp, paginaDuur, schemaRondes, schermPaginas, wachtPositie, wachtrij,
+  wedstrijdenInDeel, winnaarsOverzicht, type Pagina, type SchermInstellingen,
+} from "@dart/logica/scherm";
+import { browserClient } from "@/lib/supabase/client";
+import { datumLang } from "@/lib/tijd";
+import "./scherm.css";
+
+export type SchermData = {
+  naam: string; datum: string; locatie: string; status: string; organisatie: string;
+  scherm: SchermInstellingen; aanwezig: number; versie: number; stand: D.Stand | Record<string, never>;
+};
+
+type Props = { code: string; begin: SchermData; vast: string | null; voorbeeld: boolean };
+
+/** Vaste pagina via ?pagina=wr|vr|nu|poules|winnaars (bijv. voor een tweede scherm). */
+function pastBijVast(p: Pagina, vast: string): boolean {
+  if (vast === "wr") return p.soort === "schema" && p.key === "W";
+  if (vast === "vr") return p.soort === "schema" && p.key === "L";
+  if (vast === "schema") return p.soort === "schema";
+  return p.soort === vast;
+}
+
+export function Publieksscherm({ code, begin, vast, voorbeeld }: Props) {
+  const [data, setData] = useState<SchermData>(begin);
+  const [verdwenen, setVerdwenen] = useState(false);
+  const [live, setLive] = useState(false);
+  const [bijgewerkt, setBijgewerkt] = useState(() => Date.now());
+  const [online, setOnline] = useState(true);
+
+  /* ---------- gegevens: realtime-seintje + terugval op peilen ---------- */
+  const bezig = useRef<Promise<void> | null>(null);
+  const nogmaals = useRef(false);
+  const ophalen = useCallback(async () => {
+    if (bezig.current) { nogmaals.current = true; return bezig.current; }
+    const run = (async () => {
+      do {
+        nogmaals.current = false;
+        const { data: d, error } = await browserClient().rpc("scherm_ophalen", { p_code: code });
+        if (error) { setOnline(false); break; }
+        setOnline(true);
+        if (!d) { setVerdwenen(true); break; }
+        setData(d as SchermData);
+        setBijgewerkt(Date.now());
+      } while (nogmaals.current);
+    })();
+    bezig.current = run;
+    try { await run; } finally { bezig.current = null; }
+  }, [code]);
+
+  useEffect(() => {
+    const sb = browserClient();
+    const kanaal = sb.channel("scherm:" + code)
+      .on("broadcast", { event: "wijziging" }, () => { void ophalen(); })
+      .subscribe((s) => {
+        setLive(s === "SUBSCRIBED");
+        if (s === "SUBSCRIBED") void ophalen(); // na (her)verbinden niets missen
+      });
+    const peil = setInterval(() => { void ophalen(); }, 30000);
+    const zichtbaar = () => { if (document.visibilityState === "visible") void ophalen(); };
+    const weerOnline = () => { void ophalen(); };
+    document.addEventListener("visibilitychange", zichtbaar);
+    window.addEventListener("online", weerOnline);
+    return () => {
+      clearInterval(peil);
+      document.removeEventListener("visibilitychange", zichtbaar);
+      window.removeEventListener("online", weerOnline);
+      void sb.removeChannel(kanaal);
+    };
+  }, [code, ophalen]);
+
+  /* ---------- pagina's en automatisch wisselen ---------- */
+  const inst: SchermInstellingen = { ...STANDAARD_SCHERM, ...(data.scherm ?? {}) };
+  const st = useMemo(() => (isLegeStand(data.stand) ? null : D.normaliseer(structuredClone(data.stand as D.Stand))), [data.stand]);
+  const alle = schermPaginas(data.status, st, inst);
+  const gefilterd = vast ? alle.filter((p) => pastBijVast(p, vast)) : alle;
+  const paginas = gefilterd.length ? gefilterd : alle;
+  const ids = paginas.map((p) => p.id).join(",");
+
+  const [keuze, setKeuze] = useState<{ id: string; ronde: number }>({ id: paginas[0].id, ronde: 0 });
+  const huidig = paginas.find((p) => p.id === keuze.id) ?? paginas[0];
+  const duur = paginaDuur(huidig, inst);
+  useEffect(() => {
+    if (paginas.length < 2) return;
+    const t = setTimeout(() => {
+      const lijst = ids.split(",");
+      const k = lijst.indexOf(huidig.id);
+      setKeuze((v) => ({ id: lijst[(k + 1) % lijst.length], ronde: v.ronde + 1 }));
+    }, duur * 1000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [huidig.id, keuze.ronde, ids, duur]);
+
+  /* ---------- klok, scherm aan houden, muis verbergen ---------- */
+  const [nu, setNu] = useState<number | null>(null);
+  useEffect(() => {
+    const tik = () => setNu(Date.now());
+    tik();
+    const t = setInterval(tik, 10000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    if (voorbeeld) return;
+    let slot: { release: () => Promise<void> } | null = null;
+    const vraag = async () => {
+      try {
+        const wl = (navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock;
+        if (wl && document.visibilityState === "visible") slot = await wl.request("screen");
+      } catch { /* niet ondersteund of geweigerd */ }
+    };
+    void vraag();
+    document.addEventListener("visibilitychange", vraag);
+    return () => { document.removeEventListener("visibilitychange", vraag); void slot?.release().catch(() => {}); };
+  }, [voorbeeld]);
+  const [stil, setStil] = useState(false);
+  useEffect(() => {
+    if (voorbeeld) return;
+    let t: ReturnType<typeof setTimeout>;
+    const beweeg = () => { setStil(false); clearTimeout(t); t = setTimeout(() => setStil(true), 3000); };
+    beweeg();
+    window.addEventListener("pointermove", beweeg);
+    window.addEventListener("pointerdown", beweeg);
+    return () => { clearTimeout(t); window.removeEventListener("pointermove", beweeg); window.removeEventListener("pointerdown", beweeg); };
+  }, [voorbeeld]);
+
+  const klok = nu == null ? "" : new Intl.DateTimeFormat("nl-NL", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Amsterdam" }).format(nu);
+  const laatst = new Intl.DateTimeFormat("nl-NL", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Amsterdam" }).format(bijgewerkt);
+
+  if (verdwenen) {
+    return (
+      <div className="ps"><div className="ps-midden"><div>
+        <h1 className="ps-groot">Dit publieksscherm is niet meer beschikbaar</h1>
+        <p className="ps-sub">De schermlink is vernieuwd. Open de nieuwe link van de organisator.</p>
+      </div></div></div>
+    );
+  }
+
+  return (
+    <div className={"ps" + (stil ? " ps-stil" : "")} data-pagina={huidig.id} data-versie={data.versie} data-live={live ? "1" : "0"}>
+      <header className="ps-kop">
+        <h1 className="ps-naam" data-toernooinaam>{data.naam}</h1>
+        <div className="ps-info">
+          {data.organisatie && <span>{data.organisatie}</span>}
+          <span className="ps-klok">{klok}</span>
+          <span className={"ps-live" + (live && online ? " aan" : "")} title={live && online ? "Live" : "Geen live verbinding"} />
+        </div>
+      </header>
+      <div className="ps-titelbalk">
+        <h2 className={"ps-titel" + (huidig.soort === "schema" ? " ps-titel-" + huidig.key : "")} data-titel>{huidig.titel}</h2>
+        {paginas.length > 1 && (
+          <div className="ps-stippen" aria-hidden>
+            {paginas.map((p) => <i key={p.id} className={p.id === huidig.id ? "aan" : ""} />)}
+          </div>
+        )}
+      </div>
+      <main className="ps-inhoud">
+        <Inhoud pagina={huidig} data={data} st={st} />
+      </main>
+      {!online && <div className="ps-storing">Geen verbinding – laatst bijgewerkt om {laatst}</div>}
+      {paginas.length > 1 && (
+        <div className="ps-voortgang" aria-hidden><i key={huidig.id + ":" + keuze.ronde} style={{ animationDuration: duur + "s" }} /></div>
+      )}
+      {!voorbeeld && <VolledigKnop />}
+    </div>
+  );
+}
+
+function VolledigKnop() {
+  const [vol, setVol] = useState(true);
+  useEffect(() => {
+    const zet = () => setVol(!!document.fullscreenElement);
+    zet();
+    document.addEventListener("fullscreenchange", zet);
+    return () => document.removeEventListener("fullscreenchange", zet);
+  }, []);
+  if (vol) return null;
+  return (
+    <button type="button" className="ps-volknop" onClick={() => { void document.documentElement.requestFullscreen?.().catch(() => {}); }}>
+      ⛶ Schermvullend
+    </button>
+  );
+}
+
+/* ---------- inhoud per pagina ---------- */
+function Inhoud({ pagina, data, st }: { pagina: Pagina; data: SchermData; st: D.Stand | null }) {
+  switch (pagina.soort) {
+    case "welkom": return <Welkom data={data} />;
+    case "indeling": return <Indeling st={st!} />;
+    case "poules": return <Passend><Poules st={st!} lijst={pagina.poules} /></Passend>;
+    case "schema": return <Passend max={1.8}><SchemaBlad st={st!} k={pagina.key} start={pagina.start} deel={pagina.deel} delen={pagina.delen} /></Passend>;
+    case "nu": return <Passend max={1.6}><NuEnStraks st={st!} /></Passend>;
+    case "winnaars": return <Passend max={2}><Winnaars st={st!} /></Passend>;
+  }
+}
+
+/** Schaalt de inhoud zodat die precies op het scherm past (grote schema's kleiner, kleine groter). */
+function Passend({ children, max = 1.5 }: { children: React.ReactNode; max?: number }) {
+  const buiten = useRef<HTMLDivElement>(null);
+  const binnen = useRef<HTMLDivElement>(null);
+  const [schaal, setSchaal] = useState(1);
+  useLayoutEffect(() => {
+    const b = buiten.current, i = binnen.current;
+    if (!b || !i) return;
+    const meet = () => {
+      const s = Math.min(b.clientWidth / Math.max(1, i.offsetWidth), b.clientHeight / Math.max(1, i.offsetHeight), max);
+      setSchaal((oud) => (Math.abs(oud - s) > 0.005 ? s : oud));
+    };
+    meet();
+    const ro = new ResizeObserver(meet);
+    ro.observe(b); ro.observe(i);
+    return () => ro.disconnect();
+  }, [max]);
+  return (
+    <div ref={buiten} className="ps-passend">
+      <div ref={binnen} className="ps-passend-binnen" style={{ transform: `translate(-50%, -50%) scale(${schaal})` }}>{children}</div>
+    </div>
+  );
+}
+
+function Welkom({ data }: { data: SchermData }) {
+  const afgelopen = data.status === "afgerond";
+  return (
+    <div className="ps-midden" data-welkom>
+      <div>
+        <p className="ps-sub">{afgelopen ? "Dit toernooi is afgelopen" : "Welkom bij"}</p>
+        <p className="ps-groot">{data.naam}</p>
+        <p className="ps-sub" style={{ textTransform: "capitalize" }}>{datumLang(data.datum)}{data.locatie ? " · " + data.locatie : ""}</p>
+        {!afgelopen && (
+          <>
+            <p className="ps-melding">Het toernooi begint binnenkort</p>
+            {data.aanwezig > 0 && <p className="ps-sub" data-aanwezig-teller>{data.aanwezig} {data.aanwezig === 1 ? "speler" : "spelers"} aanwezig</p>}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Indeling({ st }: { st: D.Stand }) {
+  const namen = st.players.map((p) => p.name).sort((a, b) => a.localeCompare(b, "nl"));
+  return (
+    <div className="ps-midden">
+      <div style={{ width: "100%" }}>
+        <p className="ps-melding">De poule-indeling wordt gemaakt…</p>
+        <p className="ps-sub">{namen.length} deelnemers</p>
+        <ul className="ps-namen">{namen.map((n, i) => <li key={i}>{n}</li>)}</ul>
+      </div>
+    </div>
+  );
+}
+
+function Poules({ st, lijst }: { st: D.Stand; lijst: number[] }) {
+  const s = st.settings, naam = (id: string) => D.spelerNaam(st, id);
+  const klaar = st.pools.filter(D.pouleAf).length;
+  const kolommen = Math.min(4, Math.max(1, Math.ceil(Math.sqrt(lijst.length * 1.6))));
+  const doorgang = (plek: number) => (plek <= s.wCount ? "WR" : s.lCount < 0 || plek <= s.wCount + s.lCount ? "VR" : "");
+  return (
+    <div className="ps-poules-wrap">
+      <p className="ps-samenvatting" data-poules-klaar={klaar}>
+        {klaar === st.pools.length ? "Alle poules zijn klaar – het knock-outschema volgt" : `${klaar} van ${st.pools.length} poules klaar`}
+      </p>
+      <div className="ps-poules" style={{ "--kol": kolommen } as React.CSSProperties}>
+        {lijst.map((i) => {
+          const p = st.pools[i], af = D.pouleAf(p);
+          const volgorde = [...p.ranking, ...p.players.filter((x) => !p.ranking.includes(x))];
+          return (
+            <section key={i} className={"ps-poule" + (af ? " klaar" : "")} data-poule={p.name}>
+              <header>
+                <b>Poule {p.name}</b>
+                <span className="ps-bord">Bord {p.board}</span>
+                <span className={"ps-status" + (af ? " klaar" : "")}>{af ? "Klaar ✓" : "Bezig"}</span>
+              </header>
+              <ol>
+                {volgorde.map((pid) => {
+                  const plek = p.ranking.indexOf(pid) + 1;
+                  const dg = af && plek ? doorgang(plek) : "";
+                  return (
+                    <li key={pid} className={plek ? "geplaatst" : ""}>
+                      <span className="plek">{plek || ""}</span>
+                      <span className="nm">{naam(pid)}</span>
+                      {dg && <span className={"dg dg-" + dg}>{dg}</span>}
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function SchemaBlad({ st, k, start, deel, delen }: { st: D.Stand; k: D.SchemaKey; start: number; deel: number; delen: number }) {
+  const res = useMemo(() => D.koResolve(st), [st]);
+  const br = st.ko!.brackets[k]!;
+  if (br.size < 2) {
+    return <div className="ps-midden"><p className="ps-groot">🏆 {D.spelerNaam(st, br.slots[0])}</p></div>;
+  }
+  const bs = D.koBracketState(st, res, k)!;
+  const pos = wachtPositie(res);
+  const R = D.log2(br.size);
+  const derde = res.map[k + ":T"];
+  return (
+    <div className="ps-schema" data-schema={k}>
+      <p className="ps-samenvatting">
+        {bs.champion ? <>🏆 Winnaar: <b>{D.spelerNaam(st, bs.champion)}</b></> : <>Gespeeld {bs.played} van {bs.total}{bs.current ? <> · Nu: <b>{bs.current}</b></> : null}</>}
+        {start > 0 && <> · <span data-vanaf>{D.roundName(br.size, start - 1)} is gespeeld; hier vanaf de {D.roundName(br.size, start).toLowerCase()}</span></>}
+      </p>
+      <div className="ps-bracket">
+        {schemaRondes(br.size, start).map((r) => (
+          <div key={r} className="ps-ronde">
+            <h3>{D.roundName(br.size, r)}</h3>
+            <div className="ps-rcol">
+              {wedstrijdenInDeel(res, k, br.size, r, deel, delen).map((d) => <Vak key={d.id} st={st} d={d} pos={pos[d.id]} />)}
+            </div>
+            {r === R - 1 && derde && (
+              <div className="ps-derde"><h3>3e/4e plaats</h3><Vak st={st} d={derde} pos={pos[derde.id]} /></div>
+            )}
+          </div>
+        ))}
+      </div>
+      <Legenda />
+    </div>
+  );
+}
+
+function Vak({ st, d, pos }: { st: D.Stand; d: D.Wedstrijd; pos?: number }) {
+  const naam = (p: string | null) => D.spelerNaam(st, p);
+  const tag = (p: string | null) => D.herkomst(st, p);
+  if (d.bye) {
+    return (
+      <div className="ps-m st-bye" data-wedstrijd={d.id}>
+        <div className="ps-mk">vrijloting</div>
+        <div className="ps-sp win"><span>{naam(d.winner)}</span><small>{tag(d.winner)}</small></div>
+      </div>
+    );
+  }
+  const m = d.meta || {};
+  let kop: React.ReactNode = null;
+  if (d.status === "bord") kop = <><b className="ps-nu">Bord {m.board} · NU</b><span>Teller: {D.tellerNaam(st, m.teller)}</span></>;
+  else if (d.status === "gereed") kop = <b className="ps-volgende">{pos === 1 ? "Als volgende aan de beurt" : `Volgende #${pos ?? "?"}`}</b>;
+  else if (d.status === "gespeeld") kop = <span>Gespeeld{m.playedOn ? " · bord " + m.playedOn : ""}</span>;
+  else kop = <span>&nbsp;</span>;
+  const speler = (i: number) => {
+    const p = d.players[i];
+    if (p == null) return <div className="ps-sp leeg"><span>nog onbekend</span></div>;
+    const cls = d.winner ? (d.winner === p ? "win" : "verlies") : "";
+    return <div className={"ps-sp " + cls}><span>{d.winner === p ? "✓ " : ""}{naam(p)}</span><small>{tag(p)}</small></div>;
+  };
+  return (
+    <div className={"ps-m st-" + d.status} data-wedstrijd={d.id} data-status={d.status}>
+      <div className="ps-mk">{kop}</div>
+      {speler(0)}{speler(1)}
+    </div>
+  );
+}
+
+function Legenda() {
+  return (
+    <div className="ps-legenda">
+      <span><i className="l-bord" /> Nu bezig</span>
+      <span><i className="l-gereed" /> Aan de beurt</span>
+      <span><i className="l-gespeeld" /> Gespeeld (✓ = winnaar)</span>
+      <span><i className="l-wacht" /> Wacht op winnaar vorige ronde</span>
+    </div>
+  );
+}
+
+function NuEnStraks({ st }: { st: D.Stand }) {
+  const res = useMemo(() => D.koResolve(st), [st]);
+  const borden = bordenNu(st, res);
+  const rij = wachtrij(res).slice(0, 10);
+  const naam = (p: string | null) => D.spelerNaam(st, p);
+  const kort = (d: D.Wedstrijd) => (d.br === "W" ? "WR" : "VR") + " · " + (d.third ? "3e/4e plaats" : D.roundName(d.size, d.r));
+  return (
+    <div className="ps-nu-wrap" data-nu-en-straks>
+      <section>
+        <h3>Nu op de borden</h3>
+        <div className="ps-borden">
+          {borden.map((b) => (
+            <div key={b.n} className={"ps-bk" + (b.wedstrijd ? " bezet" : "") + (b.uit ? " uit" : "")} data-bord={b.n}>
+              <div className="ps-bk-n">Bord {b.n}</div>
+              {b.uit ? <div className="ps-bk-leeg">Niet in gebruik</div> : b.wedstrijd ? (
+                <>
+                  <div className="ps-bk-r">{kort(b.wedstrijd)}</div>
+                  <div className="ps-bk-sp">{naam(b.wedstrijd.players[0])}</div>
+                  <div className="ps-bk-tegen">tegen</div>
+                  <div className="ps-bk-sp">{naam(b.wedstrijd.players[1])}</div>
+                  <div className="ps-bk-t">Teller: {D.tellerNaam(st, b.wedstrijd.meta?.teller)}</div>
+                </>
+              ) : <div className="ps-bk-leeg">Vrij</div>}
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="ps-straks">
+        <h3>Straks aan de beurt</h3>
+        {rij.length ? (
+          <ol>
+            {rij.map((d, i) => {
+              const w = wachtOp(st, res, d);
+              return (
+                <li key={d.id} data-straks={d.id}>
+                  <span className="nr">{i + 1}</span>
+                  <span className="wie">{naam(d.players[0])} <i>–</i> {naam(d.players[1])}</span>
+                  <span className="wat">{kort(d)}{w && <b className="ps-wacht-op" data-wacht-op> · wacht op {naam(w.pid)} ({w.rol} op bord {w.bord})</b>}</span>
+                </li>
+              );
+            })}
+          </ol>
+        ) : <p className="ps-sub">Geen wedstrijden in de wachtrij. De volgende ronde begint zodra de lopende wedstrijden klaar zijn.</p>}
+        <p className="ps-voetnoot">Wedstrijden gaan naar het eerstvolgende vrije bord.</p>
+      </section>
+    </div>
+  );
+}
+
+function Winnaars({ st }: { st: D.Stand }) {
+  const lijst = winnaarsOverzicht(st);
+  return (
+    <div className="ps-winnaars" data-winnaars>
+      {lijst.map((w) => (
+        <section key={w.key} className={"ps-win ps-win-" + w.key}>
+          <h3>{w.titel}</h3>
+          {w.plekken.map((p) => (
+            <div key={p.plek} className={"ps-plek p" + p.plek}>
+              <span className="pl">{p.plek === 1 ? "🏆" : p.plek + "e"}</span>
+              <span className="nm">{D.spelerNaam(st, p.pid)}</span>
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
+  );
+}
