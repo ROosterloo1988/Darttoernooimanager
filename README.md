@@ -178,7 +178,83 @@ npx supabase db reset && node tests/e2e/fase6.e2e.mjs     # offline werken, herl
 npm run test:offline                                       # logica van de offline app
 ```
 
-## Naar productie
+## Op een eigen server (Docker)
+
+De web-app draait als één container (`apps/web/Dockerfile`, `docker-compose.yml`). Daarnaast is Supabase nodig:
+**Supabase Cloud** (regio EU, minste beheer) of **zelf gehost** op dezelfde Docker-host. HTTPS is verplicht
+(inloggen, app installeren en offline werken werken alleen via https).
+
+**1. Supabase**
+
+- *Cloud:* maak een project aan (regio Frankfurt). URL, `anon`- en `service_role`-sleutel staan bij Project Settings → API.
+- *Zelf gehost:* volg de officiële Docker-handleiding van Supabase (de map `docker` uit de repository `supabase/supabase`).
+  Vul in de `.env` daarvan in elk geval eigen waarden in voor `POSTGRES_PASSWORD`, `JWT_SECRET`, `ANON_KEY`,
+  `SERVICE_ROLE_KEY` en `DASHBOARD_PASSWORD`, en zet `API_EXTERNAL_URL` en `SUPABASE_PUBLIC_URL` op het openbare
+  adres van Supabase (bijv. `https://api.darts.jouwdomein.nl`). Start met `docker compose up -d`; de API luistert op poort 8000.
+
+**2. Database inrichten** (vanaf een checkout van deze repository, met Node 22):
+
+```bash
+npm ci
+```
+
+```bash
+npx supabase db push --db-url "postgresql://GEBRUIKER:WACHTWOORD@HOST:5432/postgres"
+```
+
+Bij Supabase Cloud staat de verbindingsstring bij Project Settings → Database (of gebruik `npx supabase link` en
+`npx supabase db push`). Zelf gehost is de gebruiker `postgres.<POOLER_TENANT_ID>` met `POSTGRES_PASSWORD`, op de host
+van Supabase. Draai `seed.sql` **niet** in productie (dat zijn de demo-accounts). Na een update van de app draai je
+hetzelfde commando opnieuw: alleen nieuwe migraties worden uitgevoerd.
+
+**3. Inloggen en e-mail in Supabase**
+
+- Site URL: `https://darts.jouwdomein.nl`; Redirect URLs: `https://darts.jouwdomein.nl/**`
+  (zelf gehost: `SITE_URL` en `ADDITIONAL_REDIRECT_URLS`).
+- E-mailbevestiging aan (zelf gehost: `ENABLE_EMAIL_AUTOCONFIRM=false`) en een SMTP-server voor de mails van Supabase
+  zelf (bevestigen, wachtwoord vergeten). Resend kan dat ook: host `smtp.resend.com`, poort 465, gebruiker `resend`,
+  wachtwoord = API-sleutel.
+
+**4. De web-app**
+
+```bash
+cp .env.docker.example .env
+```
+
+Vul `.env` in (adressen en sleutels uit stap 1, Resend-sleutel) en start:
+
+```bash
+docker compose up -d --build
+```
+
+De app luistert op `127.0.0.1:3000`. De `NEXT_PUBLIC_`-waarden worden bij het bouwen in de app gezet: na een
+wijziging daarvan opnieuw `docker compose up -d --build`.
+
+**5. Reverse proxy met HTTPS.** Gebruik je bestaande proxy (Traefik, Nginx Proxy Manager, Caddy): de site naar poort 3000,
+en bij zelf gehoste Supabase het API-adres naar poort 8000 (met websockets, voor de live-updates). Met Caddy:
+
+```
+darts.jouwdomein.nl {
+  reverse_proxy 127.0.0.1:3000
+}
+api.darts.jouwdomein.nl {
+  reverse_proxy 127.0.0.1:8000
+}
+```
+
+Draait de proxy zelf in Docker, verwijs dan naar de containernaam in een gedeeld netwerk in plaats van 127.0.0.1.
+
+**6. Eerste beheerder.** Maak via de site een account aan en maak het beheerder (SQL-editor van Supabase Studio):
+
+```sql
+update public.profielen set rol = 'beheerder' where email = 'jij@jouwdomein.nl';
+```
+
+**Bijwerken:** `git pull`, stap 2 (migraties) en `docker compose up -d --build`.
+**Back-up:** maak dagelijks een `pg_dump` van de database (Supabase Cloud doet dat zelf) en bewaar de opslag
+(`logos`-bucket) mee bij zelf hosten.
+
+## Naar productie via Vercel (zonder eigen server)
 
 1. Maak een Supabase-project aan (regio EU/Frankfurt) en koppel het: `npx supabase link`, dan `npx supabase db push`.
 2. Zet in Supabase bij Authentication de *Site URL* en *Redirect URLs* op het adres van de site, en zet

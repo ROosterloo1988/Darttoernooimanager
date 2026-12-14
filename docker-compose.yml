@@ -1,0 +1,20 @@
+# Darttoernooi web-app op een eigen Docker-host. Waarden komen uit .env (kopie van .env.docker.example).
+#   docker compose up -d --build
+# Zet er een reverse proxy met HTTPS voor (nodig voor inloggen, de app-installatie en offline werken).
+services:
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+    image: darttoernooi-web
+    restart: unless-stopped
+    environment:
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_AFZENDER: ${MAIL_AFZENDER:-}
+    ports:
+      - "127.0.0.1:${WEB_POORT:-3000}:3000"

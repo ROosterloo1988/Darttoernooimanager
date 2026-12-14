@@ -1,6 +1,10 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Docker: zelfstandige server (alleen de benodigde bestanden), vanaf de root van de monorepo
+  output: "standalone",
+  outputFileTracingRoot: path.join(import.meta.dirname, "../.."),
   transpilePackages: ["@dart/logica"],
   // logo's uploaden (max 2 MB per bestand)
   experimental: { serverActions: { bodySizeLimit: "3mb" } },
