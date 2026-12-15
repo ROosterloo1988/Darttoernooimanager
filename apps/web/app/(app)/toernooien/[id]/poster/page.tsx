@@ -1,50 +1,131 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { vereisProfiel } from "@/lib/auth";
 import { haalToernooi } from "@/lib/toernooi-data";
+import { maakServerClient } from "@/lib/supabase/server";
 import { qrSvg } from "@/lib/qr";
 import { siteUrl } from "@/lib/veilig";
 import { datumLang, tijdstipKort } from "@/lib/tijd";
 import { euro } from "@/lib/toernooi";
 import { PrintKnop } from "@/components/print-knop";
+import { Dartbord } from "@/components/dartbord";
 import { logoUrl } from "@/lib/logo";
 import { haalInschrijfInfo } from "@/lib/inschrijfpagina";
 
 export const metadata = { title: "Poster" };
 
-export default async function Poster({ params }: PageProps<"/toernooien/[id]/poster">) {
+type Sponsor = { naam: string; logo_pad: string };
+
+// Alle maten in cqw (procent van de posterbreedte): scherm en A4-afdruk zien er hetzelfde uit.
+const AFDRUK = `@media print {
+  @page { size: A4 portrait; margin: 0; }
+  main { padding: 0 !important; max-width: none !important; }
+}`;
+
+export default async function Poster({ params, searchParams }: PageProps<"/toernooien/[id]/poster">) {
   await vereisProfiel();
   const { id } = await params;
+  const licht = (await searchParams).stijl === "licht";
   const t = await haalToernooi(id);
   if (!t) notFound();
   const url = `${siteUrl()}/inschrijven/${t.publieke_slug}`;
-  const [qr, info] = await Promise.all([qrSvg(url), haalInschrijfInfo(t.publieke_slug)]);
+  const supabase = await maakServerClient();
+  const [qr, info, { data: sp }] = await Promise.all([
+    qrSvg(url),
+    haalInschrijfInfo(t.publieke_slug),
+    supabase.from("toernooi_sponsoren").select("hoofdsponsor, sponsoren(naam, logo_pad)").eq("toernooi_id", id).order("volgorde"),
+  ]);
   // organisatie en logo van de eigenaar (ook als een medewerker de poster opent)
   const org = info?.organisatie ?? "", logo = info?.logo_pad ?? null;
+  const keuze = (sp ?? []) as unknown as { hoofdsponsor: boolean; sponsoren: Sponsor | null }[];
+  const hoofd = keuze.find((k) => k.hoofdsponsor)?.sponsoren ?? null;
+  const overige = keuze.filter((k) => !k.hoofdsponsor && k.sponsoren).map((k) => k.sponsoren!);
+  // titel zo groot mogelijk, maar het langste woord moet op één regel passen (88cqw breed)
+  const langste = Math.max(...t.naam.split(/\s+/).map((w) => w.length), 1);
+  const titelMaat = Math.min(t.naam.length > 30 ? 7.5 : 10.5, 88 / (langste * 0.68));
+  const metSponsoren = keuze.some((k) => k.sponsoren);
+  const veelSponsoren = keuze.filter((k) => k.sponsoren).length > 3;
+  const pil = licht ? "bg-neutral-100 ring-1 ring-neutral-200" : "bg-white/12 ring-1 ring-white/20";
+  const tijd = t.starttijd ? `${t.starttijd.slice(0, 5)} uur` : null;
+
   return (
     <>
+      <style>{AFDRUK}</style>
       <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
         <PrintKnop label="Poster afdrukken" />
-        <span className="text-gedempt">A4, staand. Hang hem op in de zaal of deel hem als foto.</span>
+        <Link className="knop" href={licht ? `/toernooien/${id}/poster` : `/toernooien/${id}/poster?stijl=licht`}>
+          {licht ? "Donkere poster" : "Lichte poster (minder inkt)"}
+        </Link>
+        <span className="text-gedempt">A4, staand. Zet bij afdrukken &quot;Achtergrondafbeeldingen&quot; aan en de marges op geen.</span>
       </div>
-      <article className="mx-auto flex aspect-[210/297] max-w-[640px] flex-col items-center justify-between bg-white p-10 text-center text-black print:max-w-none print:p-0 print:aspect-auto print:min-h-[260mm]">
-        <div>
-          {logo && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoUrl(logo)!} alt="" className="mx-auto mb-3 max-h-28 max-w-[50%] object-contain" />
+
+      <div className="mx-auto max-w-[640px] [container-type:inline-size] print:max-w-none">
+        <article
+          data-poster
+          className={`relative flex aspect-[210/297] flex-col overflow-hidden text-center [-webkit-print-color-adjust:exact] [print-color-adjust:exact] print:h-[297mm] print:w-[210mm] print:aspect-auto ${
+            licht ? "bg-white text-neutral-900" : "bg-[radial-gradient(ellipse_at_80%_0%,#1f4d36_0%,#0f2219_45%,#07100c_100%)] text-white"
+          }`}
+        >
+          {/* dartbord rechtsboven, loopt van de poster af */}
+          <Dartbord pijl className={`pointer-events-none absolute drop-shadow-[0_2cqw_4cqw_rgba(0,0,0,0.55)] ${veelSponsoren ? "-right-[10cqw] -top-[12cqw] w-[52cqw]" : "-right-[12cqw] -top-[11cqw] w-[58cqw]"}`} />
+
+          {/* kop: organisatie */}
+          <header className={`relative flex w-[54cqw] ${veelSponsoren ? "min-h-[37cqw]" : "min-h-[42cqw]"} flex-col items-start gap-[1.8cqw] px-[6cqw] pt-[6cqw] text-left`}>
+            {logo && (
+              <span className="rounded-[2cqw] bg-white p-[1.6cqw] shadow-[0_1cqw_3cqw_rgba(0,0,0,0.3)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={logoUrl(logo)!} alt="" className="max-h-[14cqw] max-w-[36cqw] object-contain" />
+              </span>
+            )}
+            {org && <p className={`text-[3.6cqw] font-semibold leading-tight ${licht ? "text-neutral-600" : "text-white/80"}`}>{org}</p>}
+            <p className="rounded-full bg-[#d12a2f] px-[2.6cqw] py-[0.8cqw] text-[2.8cqw] font-bold uppercase tracking-[0.3cqw] text-white">Darttoernooi</p>
+          </header>
+
+          {/* titel en gegevens */}
+          <section className="relative px-[6cqw] pt-[3cqw]">
+            <h1 style={{ fontSize: `${titelMaat.toFixed(2)}cqw` }} className={`font-black uppercase leading-[1.02] tracking-tight break-words ${licht ? "" : "drop-shadow-[0_0.6cqw_1.2cqw_rgba(0,0,0,0.6)]"}`}>
+              {t.naam}
+            </h1>
+            <div className="mt-[2.6cqw] flex flex-wrap justify-center gap-[1.4cqw] text-[3.1cqw] font-semibold">
+              <span className={`rounded-full px-[3cqw] py-[0.9cqw] first-letter:uppercase ${pil}`}>{datumLang(t.datum)}{tijd ? ` · ${tijd}` : ""}</span>
+              {t.locatie && <span className={`rounded-full px-[3cqw] py-[0.9cqw] ${pil}`}>{t.locatie}</span>}
+            </div>
+          </section>
+
+          {/* inschrijven met QR-code */}
+          <section className={`relative mx-[6cqw] mt-auto flex items-center gap-[4cqw] rounded-[4cqw] bg-white p-[3.2cqw] ${metSponsoren ? "mb-[4cqw]" : "mb-[6cqw]"} text-left text-neutral-900 shadow-[0_2cqw_6cqw_rgba(0,0,0,0.35)] ring-1 ring-black/10`}>
+            <div className={`shrink-0 ${veelSponsoren ? "w-[23cqw]" : metSponsoren ? "w-[26cqw]" : "w-[32cqw]"}`} dangerouslySetInnerHTML={{ __html: qr }} />
+            <div className="min-w-0">
+              <p className="text-[2.6cqw] font-bold uppercase tracking-[0.25cqw] text-[#d12a2f]">Doe mee</p>
+              <p className={`font-black leading-tight ${metSponsoren ? "text-[4.8cqw]" : "text-[5.6cqw]"}`}>Scan en schrijf je in!</p>
+              {t.inschrijving_sluit_op && <p className="mt-[1cqw] text-[2.7cqw]">Voorinschrijving tot {tijdstipKort(t.inschrijving_sluit_op)}</p>}
+              {t.inschrijfgeld_centen > 0 && <p className="text-[2.7cqw]">Inschrijfgeld {euro(t.inschrijfgeld_centen)}</p>}
+              <p className="mt-[1.2cqw] break-all text-[1.9cqw] text-neutral-500">{url}</p>
+            </div>
+          </section>
+
+          {/* sponsoren */}
+          {metSponsoren && (
+            <footer className="relative bg-white px-[5cqw] pb-[3.5cqw] pt-[2.6cqw] text-neutral-900" data-poster-sponsoren>
+              <div className="absolute inset-x-0 top-0 h-[1cqw] bg-[repeating-linear-gradient(90deg,#d12a2f_0_5cqw,#138a4b_5cqw_10cqw)]" />
+              <p className="mt-[0.6cqw] text-[2.2cqw] font-bold uppercase tracking-[0.3cqw] text-neutral-500">Met dank aan onze sponsoren</p>
+              {hoofd && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logoUrl(hoofd.logo_pad)!} alt={hoofd.naam} className={`mx-auto mt-[1.6cqw] ${veelSponsoren ? "max-h-[9cqw]" : "max-h-[11cqw]"} max-w-[40cqw] object-contain`} />
+              )}
+              {overige.length > 0 && (
+                <div className="mt-[2cqw] grid items-center gap-x-[3cqw] gap-y-[1.6cqw]" style={{ gridTemplateColumns: `repeat(${Math.min(overige.length, 6)}, minmax(0, 1fr))` }}>
+                  {overige.map((s) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={s.logo_pad} src={logoUrl(s.logo_pad)!} alt={s.naam}
+                      className={`mx-auto max-w-full object-contain ${overige.length > 6 ? "max-h-[5cqw]" : "max-h-[7cqw]"}`} />
+                  ))}
+                </div>
+              )}
+            </footer>
           )}
-          {org && <p className="text-xl font-semibold text-neutral-600">{org}</p>}
-          <h1 className="mt-2 text-5xl font-black leading-tight">{t.naam}</h1>
-          <p className="mt-4 text-2xl first-letter:uppercase">{datumLang(t.datum)}{t.starttijd ? `, ${t.starttijd.slice(0, 5)} uur` : ""}</p>
-          {t.locatie && <p className="text-2xl">{t.locatie}</p>}
-          {t.inschrijfgeld_centen > 0 && <p className="mt-2 text-xl">Inschrijfgeld {euro(t.inschrijfgeld_centen)}</p>}
-        </div>
-        <div className="w-3/5" dangerouslySetInnerHTML={{ __html: qr }} />
-        <div>
-          <p className="text-3xl font-bold">Scan en schrijf je in!</p>
-          {t.inschrijving_sluit_op && <p className="mt-1 text-lg">Voorinschrijving tot {tijdstipKort(t.inschrijving_sluit_op)}</p>}
-          <p className="mt-3 break-all text-sm text-neutral-600">{url}</p>
-        </div>
-      </article>
+        </article>
+      </div>
     </>
   );
 }

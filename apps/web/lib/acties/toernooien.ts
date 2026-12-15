@@ -8,6 +8,7 @@ import { metMelding, siteUrl } from "@/lib/veilig";
 import { mailDoorgeschoven } from "@/lib/mail-versturen";
 import { verstuurMail } from "@/lib/mail";
 import { uitnodigingMail } from "@/lib/mail-sjablonen";
+import { eindresultaten, isGeldigeStand, normaliseer } from "@dart/logica";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -60,6 +61,18 @@ export async function toernooiBijwerken(id: string, fd: FormData) {
 export async function toernooiStatusZetten(id: string, status: ToernooiStatus) {
   await vereisProfiel();
   const supabase = await maakServerClient();
+  if (status === "afgerond") {
+    // afronden met de knop: eindresultaten uit de wedstrijdtafel vastleggen (zoals afronden in de wedstrijdtafel)
+    const { data: rij } = await supabase.from("toernooi_stand").select("stand").eq("toernooi_id", id).maybeSingle();
+    if (rij && isGeldigeStand(rij.stand)) {
+      const st = normaliseer(rij.stand);
+      if (st.players.length) {
+        const { error } = await supabase.rpc("toernooi_afronden", { p_toernooi: id, p_resultaten: eindresultaten(st) });
+        if (error) redirect(metMelding(`/toernooien/${id}`, "fout", "Afronden mislukt: " + error.message));
+      }
+    }
+  }
+  // afronden ongedaan maken wist de resultaten in de database (ze tellen dan niet meer mee bij de spelers)
   const { data } = await supabase.from("toernooien").update({ status }).eq("id", id).select("id");
   revalidatePath("/dashboard");
   redirect(metMelding(`/toernooien/${id}`, data?.length ? "ok" : "fout", data?.length ? "Status bijgewerkt." : "Alleen de organisator kan de status wijzigen."));
@@ -71,7 +84,9 @@ export async function toernooiVerwijderen(id: string) {
   const { data } = await supabase.from("toernooien").delete().eq("id", id).select("id");
   if (!data?.length) redirect(metMelding(`/toernooien/${id}`, "fout", "Verwijderen mislukt: alleen de organisator kan een toernooi verwijderen."));
   revalidatePath("/dashboard");
-  redirect(metMelding("/dashboard", "ok", "Toernooi verwijderd."));
+  revalidatePath("/spelers");
+  revalidatePath("/historie");
+  redirect(metMelding("/dashboard", "ok", "Toernooi verwijderd, met alle inschrijvingen, uitslagen en statistieken."));
 }
 
 export async function medewerkerUitnodigen(id: string, fd: FormData) {

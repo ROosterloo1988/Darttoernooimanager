@@ -85,7 +85,9 @@ export default async function ToernooiPagina({ params, searchParams }: PageProps
           {t.status === "afgerond" && <Link className="knop" href={`/historie/${id}`}>Resultaten bekijken</Link>}
           {vorige && (
             <form action={toernooiStatusZetten.bind(null, id, vorige.naar)}>
-              <button className="knop">{vorige.label}</button>
+              {t.status === "afgerond" ? (
+                <BevestigKnop className="knop" vraag="Afronden ongedaan maken? De resultaten tellen dan niet meer mee in de historie en bij de spelers, tot je het toernooi opnieuw afrondt.">{vorige.label}</BevestigKnop>
+              ) : <button className="knop">{vorige.label}</button>}
             </form>
           )}
         </div>
@@ -215,7 +217,7 @@ export default async function ToernooiPagina({ params, searchParams }: PageProps
       {eigenaar && (
         <section className="kaart mt-8 border-[#5a2326]">
           <h2 className="mb-1 text-lg font-bold">Toernooi verwijderen</h2>
-          <p className="mb-3 text-gedempt">Verwijdert het toernooi met alle inschrijvingen, uitslagen en resultaten. Dit kan niet ongedaan gemaakt worden.</p>
+          <p className="mb-3 text-gedempt">Verwijdert het toernooi met alle inschrijvingen, uitslagen en resultaten. Het telt daarna ook niet meer mee in de statistieken bij Spelers; spelers die alleen aan dit toernooi meededen verdwijnen helemaal. Dit kan niet ongedaan gemaakt worden.</p>
           <form action={toernooiVerwijderen.bind(null, id)}>
             <BevestigKnop vraag={`Weet je zeker dat je "${t.naam}" definitief wilt verwijderen? Dit kan niet ongedaan gemaakt worden.`}>Definitief verwijderen</BevestigKnop>
           </form>
