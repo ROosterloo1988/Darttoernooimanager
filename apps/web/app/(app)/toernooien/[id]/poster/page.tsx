@@ -7,7 +7,7 @@ import { qrSvg } from "@/lib/qr";
 import { QrMetLogo } from "@/components/qr-met-logo";
 import { inschrijfLink, zonderProtocol } from "@/lib/links";
 import { datumLang, tijdstipKort } from "@/lib/tijd";
-import { euro } from "@/lib/toernooi";
+import { euro, mobielTekst } from "@/lib/toernooi";
 import { PrintKnop } from "@/components/print-knop";
 import { Dartbord } from "@/components/dartbord";
 import { logoUrl } from "@/lib/logo";
@@ -99,9 +99,24 @@ export default async function Poster({ params, searchParams }: PageProps<"/toern
             <div className="min-w-0">
               <p className="text-[2.6cqw] font-bold uppercase tracking-[0.25cqw] text-[#d12a2f]">Doe mee</p>
               <p className={`font-black leading-tight ${metSponsoren ? "text-[4.8cqw]" : "text-[5.6cqw]"}`}>Scan en schrijf je in!</p>
-              {t.inschrijving_sluit_op && <p className="mt-[1cqw] text-[2.7cqw]">Voorinschrijving tot {tijdstipKort(t.inschrijving_sluit_op)}</p>}
-              {t.inschrijfgeld_centen > 0 && <p className="text-[2.7cqw]">Inschrijfgeld {euro(t.inschrijfgeld_centen)}</p>}
+              {(t.inschrijving_sluit_op || t.inschrijfgeld_centen > 0) && (
+                <p className="mt-[1cqw] whitespace-pre-line text-[2.7cqw]">
+                  {[t.inschrijving_sluit_op && `Voorinschrijving tot ${tijdstipKort(t.inschrijving_sluit_op)}`, t.inschrijfgeld_centen > 0 && `Inschrijfgeld ${euro(t.inschrijfgeld_centen)}`]
+                    .filter(Boolean).join("\n")}
+                </p>
+              )}
               <p className="mt-[1.2cqw] break-all text-[2.6cqw] font-semibold text-neutral-700">{zonderProtocol(url)}</p>
+              {t.opgeven_telefoon && (
+                <div className="mt-[1.4cqw] flex items-center gap-[1.4cqw] border-t border-neutral-200 pt-[1.2cqw]" data-poster-telefoon>
+                  <svg viewBox="0 0 24 24" className="w-[3.6cqw] shrink-0 text-[#138a4b]" aria-hidden>
+                    <path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.6a1 1 0 0 1-.25 1z" />
+                  </svg>
+                  <p className="text-[2.6cqw] leading-snug">
+                    Of geef je op bij {t.opgeven_naam}: <b className="whitespace-nowrap text-[3.1cqw]">{mobielTekst(t.opgeven_telefoon)}</b>
+                    <span className="whitespace-nowrap text-neutral-500"> (app of bel)</span>
+                  </p>
+                </div>
+              )}
             </div>
           </section>
 

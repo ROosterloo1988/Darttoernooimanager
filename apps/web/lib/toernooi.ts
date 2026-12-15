@@ -17,6 +17,8 @@ export type Toernooi = {
   max_deelnemers: number | null;
   inschrijfgeld_centen: number;
   inschrijving_sluit_op: string | null;
+  opgeven_naam: string | null;       // opgeven via de telefoon (op de poster), optioneel
+  opgeven_telefoon: string | null;   // 06 + 8 cijfers
   speelformat: Speelformat;
   doorgang: Doorgang;
   status: ToernooiStatus;
@@ -48,6 +50,16 @@ export function categorie(t: Pick<Toernooi, "status" | "datum">, nu = vandaag())
   if (t.status === "afgerond" || t.datum < nu) return "afgelopen";
   return "komend";
 }
+
+/** 06-nummer uit vrije invoer (spaties, streepjes, +31 of 0031 mogen): "0612345678", of null als het geen 06-nummer is. */
+export function mobielNummer(ruw: string): string | null {
+  let n = ruw.replace(/[\s\-().]/g, "");
+  if (n.startsWith("+316")) n = "0" + n.slice(3);
+  else if (n.startsWith("00316")) n = "0" + n.slice(4);
+  return /^06\d{8}$/.test(n) ? n : null;
+}
+/** 0612345678 → "06-12345678". */
+export const mobielTekst = (n: string) => `${n.slice(0, 2)}-${n.slice(2)}`;
 
 export function euro(centen: number): string {
   return new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(centen / 100);
@@ -108,6 +120,11 @@ export function leesToernooiFormulier(fd: FormData): { fout: string } | { gegeve
   const sluit = sluitRuw ? lokaalNaarISO(sluitRuw) : null;
   if (sluitRuw && !sluit) return { fout: "Ongeldige sluitingsdatum voor de voorinschrijving." };
   const status = String(fd.get("status") ?? "concept") as ToernooiStatus;
+  const opgevenNaam = String(fd.get("opgeven_naam") ?? "").trim().slice(0, 60);
+  const telRuw = String(fd.get("opgeven_telefoon") ?? "").trim();
+  const opgevenTel = telRuw ? mobielNummer(telRuw) : null;
+  if (telRuw && !opgevenTel) return { fout: "Vul bij opgeven via de telefoon een geldig 06-nummer in (bijv. 06-12345678)." };
+  if (opgevenTel && !opgevenNaam) return { fout: "Vul bij opgeven via de telefoon ook een naam in." };
   const korteRuw = String(fd.get("korte_naam") ?? "").trim();
   const korte = korteRuw ? controleerKorteNaam(korteRuw) : null;
   if (korte && "fout" in korte) return { fout: korte.fout };
@@ -122,6 +139,8 @@ export function leesToernooiFormulier(fd: FormData): { fout: string } | { gegeve
       max_deelnemers: max,
       inschrijfgeld_centen: Math.round(geld * 100),
       inschrijving_sluit_op: sluit,
+      opgeven_naam: opgevenTel ? opgevenNaam : null,
+      opgeven_telefoon: opgevenTel,
       speelformat: {
         startscore: geheel(fd.get("startscore"), 101, 1001, 501),
         poule_best_of: geheel(fd.get("poule_best_of"), 1, 21, 3),

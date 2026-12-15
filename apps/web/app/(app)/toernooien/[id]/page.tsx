@@ -10,7 +10,7 @@ import { haalToernooi } from "@/lib/toernooi-data";
 import { BevestigKnop } from "@/components/bevestig-knop";
 import { KopieerKnop } from "@/components/kopieer-knop";
 import { datumLang, tijdstipKort } from "@/lib/tijd";
-import { doorgangTekst, euro, formatTekst, STANDAARD_DOORGANG, STANDAARD_FORMAT, type ToernooiStatus } from "@/lib/toernooi";
+import { doorgangTekst, euro, formatTekst, mobielTekst, STANDAARD_DOORGANG, STANDAARD_FORMAT, type ToernooiStatus } from "@/lib/toernooi";
 import { inschrijfLink, schermLink, zonderProtocol } from "@/lib/links";
 import { siteUrl } from "@/lib/veilig";
 import { qrSponsorLogo, qrSvg } from "@/lib/qr";
@@ -131,6 +131,7 @@ export default async function ToernooiPagina({ params, searchParams }: PageProps
             <Regel k="Maximaal deelnemers">{t.max_deelnemers ?? "Geen maximum"}</Regel>
             <Regel k="Inschrijfgeld">{t.inschrijfgeld_centen ? euro(t.inschrijfgeld_centen) : "Gratis"}</Regel>
             <Regel k="Voorinschrijving sluit">{t.inschrijving_sluit_op ? tijdstipKort(t.inschrijving_sluit_op) : "—"}</Regel>
+            <Regel k="Opgeven via telefoon">{t.opgeven_telefoon ? `${t.opgeven_naam}, ${mobielTekst(t.opgeven_telefoon)}` : "—"}</Regel>
             <Regel k="Speelformat">{formatTekst(f)}</Regel>
             <Regel k="Doorgang">
               {doorgangTekst(d)}

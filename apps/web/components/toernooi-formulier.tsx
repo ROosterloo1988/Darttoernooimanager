@@ -1,5 +1,5 @@
 import { isoNaarLokaal } from "@/lib/tijd";
-import { STATUS_LABEL, type ToernooiInvoer, type ToernooiStatus } from "@/lib/toernooi";
+import { mobielTekst, STATUS_LABEL, type ToernooiInvoer, type ToernooiStatus } from "@/lib/toernooi";
 
 function Getal({ naam, label, waarde, min, max, hint }: { naam: string; label: string; waarde: number | string; min: number; max: number; hint?: string }) {
   return (
@@ -101,6 +101,15 @@ export function ToernooiFormulier({
         <div>
           <label className="label" htmlFor="inschrijving_sluit_op">Voorinschrijving sluit op (optioneel)</label>
           <input className="invoer sm:max-w-xs" id="inschrijving_sluit_op" name="inschrijving_sluit_op" type="datetime-local" defaultValue={isoNaarLokaal(waarden.inschrijving_sluit_op)} />
+        </div>
+        <div>
+          <p className="label">Ook opgeven via de telefoon (optioneel)</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input className="invoer" id="opgeven_naam" name="opgeven_naam" maxLength={60} aria-label="Naam" placeholder="Naam, bijv. Jan" defaultValue={waarden.opgeven_naam ?? ""} />
+            <input className="invoer" id="opgeven_telefoon" name="opgeven_telefoon" type="tel" inputMode="tel" aria-label="06-nummer" placeholder="06-12345678"
+              defaultValue={waarden.opgeven_telefoon ? mobielTekst(waarden.opgeven_telefoon) : ""} />
+          </div>
+          <p className="mt-1 text-sm text-gedempt">Staat op de poster: wie geen QR-code wil scannen, kan zich via WhatsApp of bellen opgeven. Het nummer is dan voor iedereen zichtbaar.</p>
         </div>
       </section>
 
