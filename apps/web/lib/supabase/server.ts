@@ -1,13 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cookieNaam, serverUrl } from "./url";
 
 /** Supabase-client voor servercomponenten en server actions (sessie uit cookies). */
 export async function maakServerClient() {
   const cookieStore = await cookies();
   return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    serverUrl(),
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      cookieOptions: { name: cookieNaam },
       cookies: {
         getAll() {
           return cookieStore.getAll();

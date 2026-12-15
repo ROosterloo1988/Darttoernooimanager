@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { cookieNaam, serverUrl } from "@/lib/supabase/url";
 
 // Pagina's die zonder login bereikbaar zijn
 const OPENBAAR = ["/inloggen", "/registreren", "/wachtwoord-vergeten", "/auth", "/uitnodiging", "/geblokkeerd", "/inschrijven", "/afmelden", "/scherm", "/offline.html"];
@@ -7,9 +8,10 @@ const OPENBAAR = ["/inloggen", "/registreren", "/wachtwoord-vergeten", "/auth", 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    serverUrl(),
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      cookieOptions: { name: cookieNaam },
       cookies: {
         getAll() {
           return request.cookies.getAll();

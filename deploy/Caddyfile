@@ -1,0 +1,24 @@
+# Interne router van Darttoernooi (gebruikt door deploy/docker-compose.server.yml).
+# HTTPS doet de reverse proxy ervoor (bijv. nginx op een andere server); hier alleen HTTP op één poort:
+# /auth/v1, /rest/v1, /realtime/v1, /storage/v1 naar Supabase, de rest naar de web-app.
+{
+	auto_https off
+	admin off
+	servers {
+		# X-Forwarded-* van de reverse proxy doorgeven (alleen vanaf privé-adressen)
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	@supabase path /auth/v1/* /rest/v1/* /realtime/v1/* /storage/v1/* /graphql/v1 /graphql/v1/*
+	handle @supabase {
+		reverse_proxy api-gw:8000
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header -Server
+}

@@ -178,81 +178,61 @@ npx supabase db reset && node tests/e2e/fase6.e2e.mjs     # offline werken, herl
 npm run test:offline                                       # logica van de offline app
 ```
 
-## Op een eigen server (Docker)
+## Op een eigen server (één commando)
 
-De web-app draait als één container (`apps/web/Dockerfile`, `docker-compose.yml`). Daarnaast is Supabase nodig:
-**Supabase Cloud** (regio EU, minste beheer) of **zelf gehost** op dezelfde Docker-host. HTTPS is verplicht
-(inloggen, app installeren en offline werken werken alleen via https).
-
-**1. Supabase**
-
-- *Cloud:* maak een project aan (regio Frankfurt). URL, `anon`- en `service_role`-sleutel staan bij Project Settings → API.
-- *Zelf gehost:* volg de officiële Docker-handleiding van Supabase (de map `docker` uit de repository `supabase/supabase`).
-  Vul in de `.env` daarvan in elk geval eigen waarden in voor `POSTGRES_PASSWORD`, `JWT_SECRET`, `ANON_KEY`,
-  `SERVICE_ROLE_KEY` en `DASHBOARD_PASSWORD`, en zet `API_EXTERNAL_URL` en `SUPABASE_PUBLIC_URL` op het openbare
-  adres van Supabase (bijv. `https://api.darts.jouwdomein.nl`). Start met `docker compose up -d`; de API luistert op poort 8000.
-
-**2. Database inrichten** (vanaf een checkout van deze repository, met Node 22):
+Op een Ubuntu-server (24.04 of 26.04, ook de minimale versie) installeer én update je alles met:
 
 ```bash
-npm ci
+curl -fsSL https://raw.githubusercontent.com/ROosterloo1988/Darttoernooimanager/HEAD/install.sh | sudo bash
+```
+
+De eerste keer vraagt het script het openbare adres (bijv. `https://darts.jouwclub.nl`) en optioneel een
+Resend-sleutel voor e-mail. Zonder vragen kan ook:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ROosterloo1988/Darttoernooimanager/HEAD/install.sh | sudo bash -s -- --adres https://darts.jouwclub.nl --resend-key re_xxx --afzender "Darttoernooi <noreply@jouwclub.nl>" -y
+```
+
+Het script (`install.sh`):
+
+1. installeert Docker als dat er nog niet is (en maakt wisselgeheugen aan bij minder dan ±3,5 GB geheugen, nodig om te bouwen);
+2. haalt deze repository op naar `/opt/darttoernooi/app`;
+3. zet Supabase zelf gehost neer (vaste, geteste versie) in `/opt/darttoernooi/supabase`, met eigen geheime sleutels;
+4. voert alleen de nieuwe database-migraties uit, bouwt de web-app en start alles;
+5. opent één HTTP-poort (standaard **8080**) voor de reverse proxy, en zet elke nacht om 03:30 een back-up klaar in
+   `/opt/darttoernooi/backups` (database en logo's, 14 dagen bewaard).
+
+**Reverse proxy (nginx op een andere server).** HTTPS doet nginx; stuur alles voor het domein door naar
+`http://<ip-van-deze-server>:8080`, met websockets (voor live bijwerken) en `proxy_set_header Host $http_host`.
+Het script schrijft een ingevulde configuratie naar `/opt/darttoernooi/nginx-darttoernooi.conf`
+(sjabloon: `deploy/nginx-voorbeeld.conf`); een certificaat maak je op de nginx-server met
+`certbot --nginx -d darts.jouwclub.nl`. Zet bij voorkeur een firewall op de Darttoernooi-server zodat poort 8080
+alleen vanaf de nginx-server bereikbaar is (`ufw allow from <ip-nginx> to any port 8080`).
+
+**Na de installatie**
+
+```bash
+sudo darttoernooi beheerder jij@jouwclub.nl   # account (eerst aanmaken via de site) beheerder maken
 ```
 
 ```bash
-npx supabase db push --db-url "postgresql://GEBRUIKER:WACHTWOORD@HOST:5432/postgres"
+sudo darttoernooi                             # bijwerken (zelfde als het installatiecommando)
 ```
-
-Bij Supabase Cloud staat de verbindingsstring bij Project Settings → Database (of gebruik `npx supabase link` en
-`npx supabase db push`). Zelf gehost is de gebruiker `postgres.<POOLER_TENANT_ID>` met `POSTGRES_PASSWORD`, op de host
-van Supabase. Draai `seed.sql` **niet** in productie (dat zijn de demo-accounts). Na een update van de app draai je
-hetzelfde commando opnieuw: alleen nieuwe migraties worden uitgevoerd.
-
-**3. Inloggen en e-mail in Supabase**
-
-- Site URL: `https://darts.jouwdomein.nl`; Redirect URLs: `https://darts.jouwdomein.nl/**`
-  (zelf gehost: `SITE_URL` en `ADDITIONAL_REDIRECT_URLS`).
-- E-mailbevestiging aan (zelf gehost: `ENABLE_EMAIL_AUTOCONFIRM=false`) en een SMTP-server voor de mails van Supabase
-  zelf (bevestigen, wachtwoord vergeten). Resend kan dat ook: host `smtp.resend.com`, poort 465, gebruiker `resend`,
-  wachtwoord = API-sleutel.
-
-**4. De web-app**
 
 ```bash
-cp .env.docker.example .env
+sudo darttoernooi status                      # draaiende onderdelen; ook: logs [web], backup, herstart, stop
 ```
 
-Vul `.env` in (adressen en sleutels uit stap 1, Resend-sleutel) en start:
+- Instellingen staan in `/opt/darttoernooi/darttoernooi.conf`; wijzigen kan ook met dezelfde opties, bijv.
+  `sudo darttoernooi --resend-key re_xxx --afzender "Darttoernooi <noreply@jouwclub.nl>"`.
+- Supabase Studio (database bekijken) is niet openbaar: `ssh -L 8000:localhost:8000 <server>` en dan
+  `http://localhost:8000` (gebruiker en wachtwoord: `DASHBOARD_USERNAME`/`DASHBOARD_PASSWORD` in `/opt/darttoernooi/supabase/.env`).
+- Back-up terugzetten: `docker exec -i -e PGPASSWORD=<POSTGRES_PASSWORD> supabase-db pg_restore -h 127.0.0.1 -U supabase_admin -d postgres --clean --if-exists < database-….dump`
+  (meldingen over `realtime.messages_…` kun je negeren) en de logo's uitpakken in `/opt/darttoernooi/supabase/volumes`.
+- Zonder Resend-sleutel worden er geen e-mails verstuurd en zijn nieuwe accounts direct actief.
 
-```bash
-docker compose up -d --build
-```
-
-De app luistert op `127.0.0.1:3000`. De `NEXT_PUBLIC_`-waarden worden bij het bouwen in de app gezet: na een
-wijziging daarvan opnieuw `docker compose up -d --build`.
-
-**5. Reverse proxy met HTTPS.** Gebruik je bestaande proxy (Traefik, Nginx Proxy Manager, Caddy): de site naar poort 3000,
-en bij zelf gehoste Supabase het API-adres naar poort 8000 (met websockets, voor de live-updates). Met Caddy:
-
-```
-darts.jouwdomein.nl {
-  reverse_proxy 127.0.0.1:3000
-}
-api.darts.jouwdomein.nl {
-  reverse_proxy 127.0.0.1:8000
-}
-```
-
-Draait de proxy zelf in Docker, verwijs dan naar de containernaam in een gedeeld netwerk in plaats van 127.0.0.1.
-
-**6. Eerste beheerder.** Maak via de site een account aan en maak het beheerder (SQL-editor van Supabase Studio):
-
-```sql
-update public.profielen set rol = 'beheerder' where email = 'jij@jouwdomein.nl';
-```
-
-**Bijwerken:** `git pull`, stap 2 (migraties) en `docker compose up -d --build`.
-**Back-up:** maak dagelijks een `pg_dump` van de database (Supabase Cloud doet dat zelf) en bewaar de opslag
-(`logos`-bucket) mee bij zelf hosten.
+De losse `docker-compose.yml` in de root is alleen de web-app, voor wie Supabase Cloud gebruikt
+(`cp .env.docker.example .env`, invullen, `docker compose up -d --build`).
 
 ## Naar productie via Vercel (zonder eigen server)
 

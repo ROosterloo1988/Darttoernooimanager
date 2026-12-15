@@ -1,0 +1,54 @@
+# Darttoernooi op een eigen server: aanvulling op de docker-compose.yml van zelf gehoste Supabase.
+# Wordt gebruikt door install.sh (niet los starten). Alles draait als één Compose-project "darttoernooi":
+# Supabase (database, inloggen, realtime, opslag), de web-app en een interne router.
+#
+# De router luistert op één HTTP-poort (DT_POORT, standaard 8080). Zet daar je reverse proxy met HTTPS voor
+# (nginx op een andere server): alles voor het domein naar http://<deze-server>:8080, inclusief websockets.
+# Supabase Studio is niet openbaar (alleen via een SSH-tunnel naar poort 8000 op deze server).
+services:
+  # API-gateway van Supabase alleen lokaal (Studio via SSH-tunnel); de router praat er intern mee
+  api-gw:
+    ports: !override
+      - "127.0.0.1:8000:8000/tcp"
+
+  # niet nodig voor Darttoernooi (scheelt geheugen); aanzetten met COMPOSE_PROFILES=extra
+  functions:
+    profiles: ["extra"]
+  supavisor:
+    profiles: ["extra"]
+    ports: !override
+      - "127.0.0.1:${POSTGRES_PORT}:5432"
+      - "127.0.0.1:${POOLER_PROXY_PORT_TRANSACTION}:6543"
+
+  web:
+    container_name: darttoernooi-web
+    image: darttoernooi-web:latest
+    build:
+      context: ${DT_APP_MAP}
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${DT_URL}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY}
+        NEXT_PUBLIC_SITE_URL: ${DT_URL}
+    restart: unless-stopped
+    environment:
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+      # server-side rechtstreeks naar Supabase, niet via de reverse proxy
+      SUPABASE_INTERNE_URL: http://api-gw:8000
+      RESEND_API_KEY: ${DT_RESEND_API_KEY:-}
+      MAIL_AFZENDER: ${DT_MAIL_AFZENDER:-}
+    depends_on:
+      api-gw:
+        condition: service_healthy
+
+  router:
+    container_name: darttoernooi-router
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "${DT_LUISTER:-0.0.0.0}:${DT_POORT:-8080}:80"
+    volumes:
+      - ${DT_APP_MAP}/deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - web
+      - api-gw
