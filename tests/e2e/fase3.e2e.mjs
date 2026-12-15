@@ -146,6 +146,8 @@ for (let g = 0; g < 80; g++) {
   const p = (g % 3 === 2 ? mw : org).page;
   if (p === org.page) await tab(org.page, 'Overzicht');
   await rustig(org.page); await rustig(mw.page);
+  // de andere tablet was net eerder met dezelfde uitslag: venster "Winnaar wijzigen?" sluiten
+  for (const q of [org.page, mw.page]) if (await q.locator('.tafel .dlg[aria-label="Winnaar wijzigen?"]').count()) await q.keyboard.press('Escape');
   if (await org.page.locator('[data-afronden]').count()) break;
   // medewerker gebruikt de briefjes-lijst, organisator de bordkaarten
   const knop = p === mw.page ? mw.page.locator('[data-briefje] button', { hasText: 'Uitslag' }) : org.page.locator('button.bcard[data-bord]');
@@ -156,7 +158,7 @@ for (let g = 0; g < 80; g++) {
     if (await knop.first().click({ timeout: 5000 }).then(() => false, () => true)) continue;
     if (!(await zie(p.locator('.tafel .dlg .winbtn'), 3000))) continue;
   }
-  await p.locator('.tafel .dlg .winbtn').nth(g % 2).click();
+  if (await p.locator('.tafel .dlg .winbtn').nth(g % 2).click({ timeout: 5000 }).then(() => false, () => true)) continue;
   await p.locator('.tafel .dlg .winbtn').first().waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
   gespeeld++;
 }
