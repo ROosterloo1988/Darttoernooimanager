@@ -2,8 +2,9 @@
 #
 # Darttoernooi installeren of bijwerken op een eigen Ubuntu-server (getest met 24.04; bedoeld voor 26.04).
 #
-#   curl -fsSL https://raw.githubusercontent.com/ROosterloo1988/Darttoernooimanager/HEAD/install.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/ROosterloo1988/Darttoernooimanager/HEAD/install.sh -o install.sh && sudo bash install.sh
 #
+# of zonder vragen:  curl -fsSL <zelfde adres> | sudo bash -s -- --adres https://darts.jouwclub.nl
 # Hetzelfde commando werkt voor de eerste installatie én voor elke update. Na de installatie kan ook:
 #   sudo darttoernooi                 bijwerken (zelfde als het commando hierboven)
 #   sudo darttoernooi status          draaiende onderdelen
@@ -37,6 +38,7 @@ umask 022
 
 DT_MAP="${DT_MAP:-/opt/darttoernooi}"
 DT_REPO_STANDAARD="https://github.com/ROosterloo1988/Darttoernooimanager.git"
+RAW_URL="https://raw.githubusercontent.com/ROosterloo1988/Darttoernooimanager/HEAD/install.sh"
 SUPABASE_REF="self-hosted/v0.8.6"        # geteste versie van zelf gehoste Supabase
 PROJECT="darttoernooi"
 
@@ -117,11 +119,23 @@ esac
 
 # ---------- vragen (alleen de eerste keer) ----------
 local tty=""
-if [ "$ja" = 0 ] && ( : < /dev/tty ) 2>/dev/null; then tty=/dev/tty; fi
+# Vragen alleen als het script niet via een pipe binnenkomt: met "curl | sudo bash" kan sudo-rs
+# (standaard sinds Ubuntu 25.10) het toetsenbord niet doorgeven en blijft het script hangen.
+if [ "$ja" = 0 ] && [ -t 0 ] && ( : < /dev/tty ) 2>/dev/null; then tty=/dev/tty; fi
+if [ -z "$DT_URL" ] && [ -z "$tty" ]; then
+  fout "geef het adres van de site mee, bijv.:
+    curl -fsSL $RAW_URL | sudo bash -s -- --adres https://darts.jouwclub.nl
+  of download het script eerst, dan stelt het zelf de vragen:
+    curl -fsSL $RAW_URL -o install.sh && sudo bash install.sh"
+fi
 vraag() { local v; [ -n "$tty" ] || { echo ""; return; }; printf '%s' "$1" > /dev/tty; IFS= read -r v < /dev/tty; echo "$v"; }
 if [ -z "$DT_URL" ]; then
-  DT_URL=$(vraag "Openbaar adres van de site (bijv. https://darts.jouwclub.nl): ")
-  [ -n "$DT_URL" ] || fout "geef het adres op met --adres https://darts.jouwclub.nl"
+  while :; do
+    DT_URL=$(vraag "Openbaar adres van de site (bijv. https://darts.jouwclub.nl): ")
+    DT_URL="${DT_URL// /}"; [ -z "$DT_URL" ] || [[ "$DT_URL" == http*://* ]] || DT_URL="https://$DT_URL"; DT_URL="${DT_URL%/}"
+    [[ "$DT_URL" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] && break
+    rood "Dat is geen geldig adres; vul de domeinnaam in waarmee de site straks bereikbaar is (zonder pad)."
+  done
   if [ -z "$DT_RESEND_API_KEY" ]; then
     DT_RESEND_API_KEY=$(vraag "Resend API-sleutel voor e-mail (leeg = zonder e-mail): ")
     if [ -n "$DT_RESEND_API_KEY" ] && [ -z "$DT_MAIL_AFZENDER" ]; then
@@ -129,6 +143,7 @@ if [ -z "$DT_URL" ]; then
     fi
   fi
 fi
+[ -z "$DT_URL" ] || [[ "$DT_URL" == http*://* ]] || DT_URL="https://$DT_URL"
 DT_URL="${DT_URL%/}"
 [[ "$DT_URL" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || fout "ongeldig adres '$DT_URL' (verwacht bijv. https://darts.jouwclub.nl, zonder pad)"
 [[ "$DT_URL" == https://* ]] || rood "Let op: zonder https werken inloggen in de app, installeren als app en offline werken niet (behalve op localhost)."

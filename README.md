@@ -183,11 +183,12 @@ npm run test:offline                                       # logica van de offli
 Op een Ubuntu-server (24.04 of 26.04, ook de minimale versie) installeer én update je alles met:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ROosterloo1988/Darttoernooimanager/HEAD/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/ROosterloo1988/Darttoernooimanager/HEAD/install.sh -o install.sh && sudo bash install.sh
 ```
 
 De eerste keer vraagt het script het openbare adres (bijv. `https://darts.jouwclub.nl`) en optioneel een
-Resend-sleutel voor e-mail. Zonder vragen kan ook:
+Resend-sleutel voor e-mail. Zonder vragen kan ook (met een pijp naar `sudo bash` kan het script niets vragen,
+want de sudo van Ubuntu 26.04 geeft het toetsenbord dan niet door):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ROosterloo1988/Darttoernooimanager/HEAD/install.sh | sudo bash -s -- --adres https://darts.jouwclub.nl --resend-key re_xxx --afzender "Darttoernooi <noreply@jouwclub.nl>" -y
