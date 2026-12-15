@@ -85,6 +85,7 @@ DT_URL="${o_adres:-$DT_URL}"; DT_POORT="${o_poort:-${DT_POORT:-8080}}"
 DT_RESEND_API_KEY="${o_key:-$DT_RESEND_API_KEY}"; DT_MAIL_AFZENDER="${o_afzender:-$DT_MAIL_AFZENDER}"
 DT_REPO="${o_repo:-${DT_REPO:-$DT_REPO_STANDAARD}}"; DT_BRANCH="${o_branch:-$DT_BRANCH}"
 
+apt_get() { apt-get -o DPkg::Lock::Timeout=600 "$@"; }
 dc() { docker compose -p "$PROJECT" --project-directory "$SB" -f "$SB/docker-compose.yml" -f "$APP/deploy/docker-compose.server.yml" --env-file "$SB/.env" "$@"; }
 envwaarde() { grep -E "^$1=" "$SB/.env" | tail -1 | cut -d= -f2- | sed -e "s/^'//" -e "s/'$//" -e 's/^"//' -e 's/"$//'; }
 psql_db() { docker exec -i -e PGPASSWORD="$(envwaarde POSTGRES_PASSWORD)" supabase-db psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "${PSQL_USER:-postgres}" -d postgres "$@"; }
@@ -149,24 +150,24 @@ stap "Systeem voorbereiden"
 export DEBIAN_FRONTEND=noninteractive
 local nodig=()
 for p in git curl ca-certificates openssl cron tar gzip; do dpkg -s "$p" >/dev/null 2>&1 || nodig+=("$p"); done
-if [ ${#nodig[@]} -gt 0 ]; then apt-get update -qq; apt-get install -y -qq "${nodig[@]}" >/dev/null; fi
+if [ ${#nodig[@]} -gt 0 ]; then echo "Pakketten installeren: ${nodig[*]}"; apt_get update -qq; apt_get install -y -qq "${nodig[@]}" >/dev/null; fi
 systemctl enable --now cron >/dev/null 2>&1 || true
 
 if ! docker compose version >/dev/null 2>&1; then
-  stap "Docker installeren"
+  stap "Docker installeren (een paar minuten)"
   local codenaam; codenaam=$(. /etc/os-release; echo "${UBUNTU_CODENAME:-${VERSION_CODENAME:-}}")
   install -m 0755 -d /etc/apt/keyrings
-  if curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc 2>/dev/null \
-     && curl -fsI "https://download.docker.com/linux/ubuntu/dists/$codenaam/Release" >/dev/null 2>&1; then
+  if curl -fsSL --connect-timeout 15 --max-time 60 https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc 2>/dev/null \
+     && curl -fsI --connect-timeout 15 --max-time 30 "https://download.docker.com/linux/ubuntu/dists/$codenaam/Release" >/dev/null 2>&1; then
     chmod a+r /etc/apt/keyrings/docker.asc
     echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $codenaam stable" > /etc/apt/sources.list.d/docker.list
-    apt-get update -qq
-    apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin >/dev/null
+    apt_get update -qq
+    apt_get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin >/dev/null
   else
     # nog geen pakketten van Docker voor deze Ubuntu-versie: die van Ubuntu zelf
-    apt-get update -qq
-    apt-get install -y -qq docker.io docker-compose-v2 >/dev/null
-    apt-get install -y -qq docker-buildx >/dev/null 2>&1 || true
+    apt_get update -qq
+    apt_get install -y -qq docker.io docker-compose-v2 >/dev/null
+    apt_get install -y -qq docker-buildx >/dev/null 2>&1 || true
   fi
   systemctl enable --now docker >/dev/null 2>&1 || true
 fi
@@ -260,17 +261,18 @@ zet DT_MAIL_AFZENDER "'$DT_MAIL_AFZENDER'"
 chmod 600 "$SB/.env"
 
 # ---------- 4. starten ----------
-stap "Supabase starten (de eerste keer duurt het downloaden even)"
+stap "Supabase downloaden en starten (de eerste keer enkele GB; dat kan even duren)"
 if [ "${DT_PULL:-1}" = 1 ]; then
   local poging
   for poging in 1 2 3 4 5; do
-    dc pull -q --ignore-buildable && break
+    dc pull --ignore-buildable && break
     [ "$poging" = 5 ] && fout "downloaden van de images lukt niet; probeer het later opnieuw."
     rood "Downloaden mislukt (poging $poging van 5), over 60 seconden opnieuw..."; sleep 60
   done
 fi
 local diensten; diensten=$(dc config --services | grep -vxE 'web|router' | tr '\n' ' ')
 # shellcheck disable=SC2086
+echo "Wachten tot alle onderdelen gezond zijn (een paar minuten)..."
 dc up -d --wait --wait-timeout 900 $diensten
 
 stap "Database bijwerken"
@@ -291,8 +293,8 @@ fi
 # PostgREST het nieuwe schema laten inlezen
 psql_db -c "notify pgrst, 'reload schema';"
 
-stap "Web-app bouwen en starten"
-if [ "${DT_BOUW:-1}" = 1 ]; then dc build -q web; fi
+stap "Web-app bouwen en starten (5 tot 20 minuten, afhankelijk van de server)"
+if [ "${DT_BOUW:-1}" = 1 ]; then dc build web; fi
 dc up -d --wait --wait-timeout 300 web router
 dc up -d --wait --wait-timeout 300 >/dev/null 2>&1 || true
 docker image prune -f >/dev/null 2>&1 || true
