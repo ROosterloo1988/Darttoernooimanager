@@ -67,7 +67,7 @@ await org.page.locator('a', { hasText: 'Publieksscherm' }).first().click();
 await org.page.waitForURL('**/scherm');
 ok(await zie(org.page.locator('a[aria-current="page"]', { hasText: 'Publieksscherm' })), 'tab Publieksscherm in het toernooimenu');
 const link = (await org.page.locator('[data-schermlink]').innerText()).trim();
-ok(/\/scherm\/[0-9a-f]{64}$/.test(link), 'schermlink met code van 64 tekens');
+ok(/\/s\/[A-HJKMNP-Z2-9]{6}$/.test(link), 'korte schermlink met code van 6 tekens');
 ok(await zie(org.page.locator('iframe[data-voorbeeld-scherm]')), 'voorbeeldweergave in de admin');
 const voorbeeld = org.page.frameLocator('iframe[data-voorbeeld-scherm]');
 ok(await zie(voorbeeld.locator('[data-toernooinaam]', { hasText: 'Clubkampioenschap' })), 'voorbeeld toont het scherm met toernooinaam');

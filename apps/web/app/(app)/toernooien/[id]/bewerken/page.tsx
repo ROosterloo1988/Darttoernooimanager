@@ -6,6 +6,8 @@ import { toernooiBijwerken } from "@/lib/acties/toernooien";
 import { ToernooiFormulier } from "@/components/toernooi-formulier";
 import { Meldingen } from "@/components/meldingen";
 import { STANDAARD_DOORGANG, STANDAARD_FORMAT } from "@/lib/toernooi";
+import { siteUrl } from "@/lib/veilig";
+import { zonderProtocol } from "@/lib/links";
 
 export const metadata = { title: "Toernooi bewerken" };
 
@@ -25,6 +27,7 @@ export default async function Bewerken({ params, searchParams }: PageProps<"/toe
         actie={toernooiBijwerken.bind(null, id)}
         knop="Wijzigingen opslaan"
         metStatus
+        korteLink={{ site: zonderProtocol(siteUrl()), naam: t.korte_naam }}
       />
     </div>
   );

@@ -11,8 +11,10 @@ import { BevestigKnop } from "@/components/bevestig-knop";
 import { KopieerKnop } from "@/components/kopieer-knop";
 import { datumLang, tijdstipKort } from "@/lib/tijd";
 import { doorgangTekst, euro, formatTekst, STANDAARD_DOORGANG, STANDAARD_FORMAT, type ToernooiStatus } from "@/lib/toernooi";
+import { inschrijfLink, schermLink, zonderProtocol } from "@/lib/links";
 import { siteUrl } from "@/lib/veilig";
-import { qrSvg } from "@/lib/qr";
+import { qrSponsorLogo, qrSvg } from "@/lib/qr";
+import { QrMetLogo } from "@/components/qr-met-logo";
 import { tellingen } from "@/lib/inschrijving";
 import { contactgegevensWissen } from "@/lib/acties/inschrijvingen";
 
@@ -61,9 +63,10 @@ export default async function ToernooiPagina({ params, searchParams }: PageProps
     uitnodigingen = u.data ?? [];
   }
   const volgende = VOLGENDE[t.status], vorige = VORIGE[t.status];
-  const inschrijfUrl = `${siteUrl()}/inschrijven/${t.publieke_slug}`;
-  const [qr, { data: ins }] = await Promise.all([
-    qrSvg(inschrijfUrl),
+  const inschrijfUrl = inschrijfLink(t), schermUrl = schermLink(t);
+  const [qr, qrLogo, { data: ins }] = await Promise.all([
+    qrSvg(inschrijfUrl, true),
+    qrSponsorLogo(supabase, id),
     supabase.from("inschrijvingen").select("status, betaald_op, aanwezig_op, email, telefoon").eq("toernooi_id", id),
   ]);
   const tel = tellingen(ins ?? []);
@@ -92,6 +95,31 @@ export default async function ToernooiPagina({ params, searchParams }: PageProps
           )}
         </div>
       )}
+
+      <section className="kaart mb-5" data-links>
+        <h2 className="mb-3 text-lg font-bold">Links</h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="min-w-0">
+            <p className="text-sm text-gedempt">Inschrijven (voor spelers)</p>
+            <p className="mb-2 truncate font-mono text-lg font-semibold" data-korte-inschrijflink>{zonderProtocol(inschrijfUrl)}</p>
+            <div className="flex flex-wrap gap-2">
+              <KopieerKnop tekst={inschrijfUrl} label="Kopiëren" />
+              <a className="knop-klein" href={inschrijfUrl} target="_blank" rel="noopener">Openen</a>
+              <Link className="knop-klein" href={`/toernooien/${id}/poster`}>Poster</Link>
+              {eigenaar && <Link className="knop-klein" href={`/toernooien/${id}/bewerken#korte_naam`}>Aanpassen</Link>}
+            </div>
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm text-gedempt">Publieksscherm (tv of beamer, geen login)</p>
+            <p className="mb-2 truncate font-mono text-lg font-semibold" data-korte-schermlink>{zonderProtocol(schermUrl)}</p>
+            <div className="flex flex-wrap gap-2">
+              <KopieerKnop tekst={schermUrl} label="Kopiëren" />
+              <a className="knop-klein" href={schermUrl} target="_blank" rel="noopener">Openen</a>
+              <Link className="knop-klein" href={`/toernooien/${id}/scherm`}>Schermindeling</Link>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="kaart min-w-0">
@@ -195,11 +223,11 @@ export default async function ToernooiPagina({ params, searchParams }: PageProps
           <code className="block truncate rounded bg-[#0b1117] px-2 py-1 text-sm text-gedempt" data-inschrijflink>{inschrijfUrl}</code>
           <div className="flex flex-wrap gap-2">
             <KopieerKnop tekst={inschrijfUrl} label="Link kopiëren" />
-            <a className="knop-klein" href={`/inschrijven/${t.publieke_slug}`} target="_blank" rel="noopener">Pagina openen</a>
+            <a className="knop-klein" href={inschrijfUrl} target="_blank" rel="noopener">Pagina openen</a>
             <Link className="knop-klein" href={`/toernooien/${id}/poster`}>Poster met QR-code afdrukken</Link>
           </div>
         </div>
-        <div className="w-40 justify-self-start rounded-xl bg-white p-2 md:w-48" aria-label="QR-code naar de inschrijfpagina" dangerouslySetInnerHTML={{ __html: qr }} />
+        <QrMetLogo svg={qr} logo={qrLogo} label="QR-code naar de inschrijfpagina" className="w-40 justify-self-start rounded-xl bg-white p-2 md:w-48" />
       </section>
 
       {eigenaar && metContact > 0 && (t.status === "afgerond" || t.status === "bezig") && (

@@ -12,6 +12,13 @@ import { eindresultaten, isGeldigeStand, normaliseer } from "@dart/logica";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
+/** Leesbare melding bij een mislukte opslag (o.a. een korte link die al bezet is). */
+function opslagFout(error: { code?: string; message: string } | null): string {
+  if (error?.code === "23505" && error.message.includes("korte_naam")) return "Deze korte link is al in gebruik; kies een andere.";
+  if (error?.code === "23514" && error.message.includes("korte_naam")) return "Deze korte link kan niet; kies een andere.";
+  return error?.message ?? "onbekende fout";
+}
+
 export async function toernooiAanmaken(fd: FormData) {
   const p = await vereisProfiel();
   const kopie = String(fd.get("gekopieerd_van") ?? "");
@@ -24,7 +31,7 @@ export async function toernooiAanmaken(fd: FormData) {
     .insert({ ...r.gegevens, eigenaar_id: p.id, gekopieerd_van: kopie && UUID.test(kopie) ? kopie : null })
     .select("id")
     .single();
-  if (error || !data) redirect(metMelding(terug, "fout", "Opslaan mislukt: " + (error?.message ?? "onbekende fout")));
+  if (error || !data) redirect(metMelding(terug, "fout", "Opslaan mislukt: " + opslagFout(error)));
   if (kopie && UUID.test(kopie)) {
     // schermindeling en sponsorkeuze gaan mee met de kopie
     const [{ data: bron }, { data: sp }] = await Promise.all([
@@ -48,7 +55,7 @@ export async function toernooiBijwerken(id: string, fd: FormData) {
   if ("fout" in r) redirect(metMelding(`/toernooien/${id}/bewerken`, "fout", r.fout));
   const supabase = await maakServerClient();
   const { data, error } = await supabase.from("toernooien").update(r.gegevens).eq("id", id).select("id");
-  if (error || !data?.length) redirect(metMelding(`/toernooien/${id}/bewerken`, "fout", "Opslaan mislukt" + (error ? ": " + error.message : ": geen rechten om dit toernooi te wijzigen.")));
+  if (error || !data?.length) redirect(metMelding(`/toernooien/${id}/bewerken`, "fout", "Opslaan mislukt" + (error ? ": " + opslagFout(error) : ": geen rechten om dit toernooi te wijzigen.")));
   // meer plekken? dan schuift de wachtlijst door (met mail)
   const { data: door } = await supabase.rpc("wachtlijst_bijwerken", { p_toernooi: id });
   const n = (door as string[] | null)?.length ?? 0;

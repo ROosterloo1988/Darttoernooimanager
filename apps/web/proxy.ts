@@ -3,7 +3,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { cookieNaam, serverUrl } from "@/lib/supabase/url";
 
 // Pagina's die zonder login bereikbaar zijn
-const OPENBAAR = ["/inloggen", "/registreren", "/wachtwoord-vergeten", "/auth", "/uitnodiging", "/geblokkeerd", "/inschrijven", "/afmelden", "/scherm", "/offline.html"];
+const OPENBAAR = ["/inloggen", "/registreren", "/wachtwoord-vergeten", "/auth", "/uitnodiging", "/geblokkeerd", "/inschrijven", "/afmelden", "/scherm", "/s", "/offline.html"];
+// Pagina's met login; elk ander adres van één deel (bijv. /kersttoernooi-2026) is een korte inschrijflink
+const BESCHERMD = ["/wachtwoord-herstellen", "/dashboard", "/historie", "/spelers", "/sponsoren", "/account", "/beheer", "/toernooien"];
+const korteLink = (pad: string) => /^\/[a-z0-9-]{1,40}$/i.test(pad) && !BESCHERMD.includes(pad.toLowerCase());
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -30,7 +33,7 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const ingelogd = !!data?.claims;
   const pad = request.nextUrl.pathname;
-  const openbaar = pad === "/" || OPENBAAR.some((p) => pad === p || pad.startsWith(p + "/"));
+  const openbaar = pad === "/" || OPENBAAR.some((p) => pad === p || pad.startsWith(p + "/")) || korteLink(pad);
 
   if (!ingelogd && !openbaar) {
     const url = request.nextUrl.clone();

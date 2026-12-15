@@ -31,12 +31,15 @@ export function ToernooiFormulier({
   knop,
   metStatus,
   gekopieerdVan,
+  korteLink,
 }: {
   waarden: ToernooiInvoer;
   actie: (fd: FormData) => Promise<void>;
   knop: string;
   metStatus?: boolean;
   gekopieerdVan?: string;
+  /** bij bewerken: de site (zonder https://) en de huidige korte naam */
+  korteLink?: { site: string; naam: string };
 }) {
   const f = waarden.speelformat, d = waarden.doorgang;
   return (
@@ -58,6 +61,17 @@ export function ToernooiFormulier({
             <input className="invoer" id="starttijd" name="starttijd" type="time" defaultValue={waarden.starttijd?.slice(0, 5) ?? ""} />
           </div>
         </div>
+        {korteLink && (
+          <div>
+            <label className="label" htmlFor="korte_naam">Korte link voor inschrijven</label>
+            <div className="flex items-center overflow-hidden rounded-lg border border-rand focus-within:border-accent">
+              <span className="shrink-0 bg-vlak2 px-3 py-2 text-gedempt">{korteLink.site}/</span>
+              <input className="min-w-0 flex-1 bg-transparent px-2 py-2 outline-none" id="korte_naam" name="korte_naam" required maxLength={40}
+                defaultValue={korteLink.naam} autoCapitalize="none" spellCheck={false} />
+            </div>
+            <p className="mt-1 text-sm text-gedempt">Kleine letters, cijfers en streepjes. Let op: wijzig je hem, dan werkt de oude link (en een al gedrukte poster) niet meer.</p>
+          </div>
+        )}
         <div>
           <label className="label" htmlFor="locatie">Locatie</label>
           <input className="invoer" id="locatie" name="locatie" maxLength={200} defaultValue={waarden.locatie} placeholder="Bijv. Clubhuis De Pijl, Dorpsstraat 1, Ergenshuizen" />

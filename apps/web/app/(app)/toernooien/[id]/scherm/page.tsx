@@ -4,8 +4,9 @@ import { haalToernooi } from "@/lib/toernooi-data";
 import { Meldingen } from "@/components/meldingen";
 import { KopieerKnop } from "@/components/kopieer-knop";
 import { BevestigKnop } from "@/components/bevestig-knop";
-import { siteUrl } from "@/lib/veilig";
-import { qrSvg } from "@/lib/qr";
+import { schermLink } from "@/lib/links";
+import { qrSponsorLogo, qrSvg } from "@/lib/qr";
+import { QrMetLogo } from "@/components/qr-met-logo";
 import { schermInstellingenOpslaan, schermlinkVernieuwen } from "@/lib/acties/scherm";
 import { maakServerClient } from "@/lib/supabase/server";
 import { logoUrl } from "@/lib/logo";
@@ -38,8 +39,10 @@ export default async function SchermBeheer({ params, searchParams }: PageProps<"
   const bibliotheek = eigenaar ? (bib ?? []) : gekozenLijst.flatMap((k) => (k.sponsoren ? [k.sponsoren] : []));
   const gekozen = new Set(gekozenLijst.map((k) => k.sponsor_id));
   const hoofd = gekozenLijst.find((k) => k.hoofdsponsor)?.sponsor_id ?? null;
-  const url = `${siteUrl()}/scherm/${t.schermcode}`;
-  const qr = await qrSvg(url);
+  // korte link (/s/<code>) om te delen of op de tv te typen; die stuurt door naar het scherm
+  const url = schermLink(t);
+  const qr = await qrSvg(url, true);
+  const qrLogo = await qrSponsorLogo(supabase, id);
 
   return (
     <>
@@ -168,7 +171,7 @@ export default async function SchermBeheer({ params, searchParams }: PageProps<"
               <KopieerKnop tekst={url} label="Link kopiëren" />
             </div>
             <div className="mt-4 flex items-center gap-3">
-              <div className="w-28 shrink-0 rounded bg-white p-1" dangerouslySetInnerHTML={{ __html: qr }} />
+              <QrMetLogo svg={qr} logo={qrLogo} className="w-28 shrink-0 rounded bg-white p-1" />
               <p className="text-sm text-gedempt">Scan met de tablet of telefoon die aan de tv hangt.</p>
             </div>
             <details className="mt-4">

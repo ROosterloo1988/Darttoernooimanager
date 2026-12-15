@@ -22,6 +22,8 @@ export type Toernooi = {
   status: ToernooiStatus;
   publieke_slug: string;
   schermcode: string;
+  korte_naam: string;   // inschrijflink: <site>/<korte_naam>
+  schermkort: string;   // schermlink: <site>/s/<schermkort>
   scherm: SchermInstellingen;
   gekopieerd_van: string | null;
   aangemaakt_op: string;
@@ -69,7 +71,24 @@ function geheel(v: FormDataEntryValue | null, min: number, max: number, standaar
   return Number.isInteger(n) && n >= min && n <= max ? n : standaard;
 }
 
-export type ToernooiInvoer = Omit<Toernooi, "id" | "eigenaar_id" | "publieke_slug" | "schermcode" | "scherm" | "gekopieerd_van" | "aangemaakt_op" | "bijgewerkt_op">;
+export type ToernooiInvoer = Omit<Toernooi, "id" | "eigenaar_id" | "publieke_slug" | "schermcode" | "korte_naam" | "schermkort" | "scherm" | "gekopieerd_van" | "aangemaakt_op" | "bijgewerkt_op">
+  & { korte_naam?: string };
+
+// zelfde lijst als public._gereserveerde_naam in de database: deze namen zijn al een pagina van de site
+const GERESERVEERD = new Set(["dashboard", "historie", "spelers", "sponsoren", "account", "beheer", "toernooien", "inloggen", "registreren",
+  "wachtwoord-vergeten", "wachtwoord-herstellen", "inschrijven", "afmelden", "scherm", "s", "uitnodiging", "auth", "geblokkeerd", "offline",
+  "api", "rest", "realtime", "storage", "graphql", "functions", "admin", "beheerder", "studio", "manifest", "sw", "favicon", "robots",
+  "sitemap", "nieuw", "toernooi"]);
+
+/** Controleert een korte naam voor de inschrijflink. Geeft een foutmelding of de (opgeschoonde) naam. */
+export function controleerKorteNaam(ruw: string): { fout: string } | { naam: string } {
+  const naam = ruw.trim().toLowerCase().replace(/\s+/g, "-");
+  if (!/^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$/.test(naam)) {
+    return { fout: "De korte link mag alleen kleine letters, cijfers en streepjes bevatten (maximaal 40 tekens, niet beginnen of eindigen met een streepje)." };
+  }
+  if (GERESERVEERD.has(naam)) return { fout: `"${naam}" is al een pagina van de site; kies een andere korte link.` };
+  return { naam };
+}
 
 /** Leest en controleert het toernooiformulier. Geeft een foutmelding of de gegevens. */
 export function leesToernooiFormulier(fd: FormData): { fout: string } | { gegevens: ToernooiInvoer } {
@@ -89,6 +108,9 @@ export function leesToernooiFormulier(fd: FormData): { fout: string } | { gegeve
   const sluit = sluitRuw ? lokaalNaarISO(sluitRuw) : null;
   if (sluitRuw && !sluit) return { fout: "Ongeldige sluitingsdatum voor de voorinschrijving." };
   const status = String(fd.get("status") ?? "concept") as ToernooiStatus;
+  const korteRuw = String(fd.get("korte_naam") ?? "").trim();
+  const korte = korteRuw ? controleerKorteNaam(korteRuw) : null;
+  if (korte && "fout" in korte) return { fout: korte.fout };
   const verliezers = geheel(fd.get("verliezers"), -1, 8, 2);
   return {
     gegevens: {
@@ -113,6 +135,7 @@ export function leesToernooiFormulier(fd: FormData): { fout: string } | { gegeve
         derde_plaats_vr: fd.get("derde_plaats_vr") === "on" && verliezers !== 0,
       },
       status: (Object.keys(STATUS_LABEL) as ToernooiStatus[]).includes(status) ? status : "concept",
+      ...(korte ? { korte_naam: korte.naam } : {}),
     },
   };
 }

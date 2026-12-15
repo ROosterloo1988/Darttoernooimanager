@@ -4,7 +4,8 @@ import { vereisProfiel } from "@/lib/auth";
 import { haalToernooi } from "@/lib/toernooi-data";
 import { maakServerClient } from "@/lib/supabase/server";
 import { qrSvg } from "@/lib/qr";
-import { siteUrl } from "@/lib/veilig";
+import { QrMetLogo } from "@/components/qr-met-logo";
+import { inschrijfLink, zonderProtocol } from "@/lib/links";
 import { datumLang, tijdstipKort } from "@/lib/tijd";
 import { euro } from "@/lib/toernooi";
 import { PrintKnop } from "@/components/print-knop";
@@ -28,10 +29,10 @@ export default async function Poster({ params, searchParams }: PageProps<"/toern
   const licht = (await searchParams).stijl === "licht";
   const t = await haalToernooi(id);
   if (!t) notFound();
-  const url = `${siteUrl()}/inschrijven/${t.publieke_slug}`;
+  const url = inschrijfLink(t);
   const supabase = await maakServerClient();
   const [qr, info, { data: sp }] = await Promise.all([
-    qrSvg(url),
+    qrSvg(url, true),
     haalInschrijfInfo(t.publieke_slug),
     supabase.from("toernooi_sponsoren").select("hoofdsponsor, sponsoren(naam, logo_pad)").eq("toernooi_id", id).order("volgorde"),
   ]);
@@ -94,13 +95,13 @@ export default async function Poster({ params, searchParams }: PageProps<"/toern
 
           {/* inschrijven met QR-code */}
           <section className={`relative mx-[6cqw] mt-auto flex items-center gap-[4cqw] rounded-[4cqw] bg-white p-[3.2cqw] ${metSponsoren ? "mb-[4cqw]" : "mb-[6cqw]"} text-left text-neutral-900 shadow-[0_2cqw_6cqw_rgba(0,0,0,0.35)] ring-1 ring-black/10`}>
-            <div className={`shrink-0 ${veelSponsoren ? "w-[23cqw]" : metSponsoren ? "w-[26cqw]" : "w-[32cqw]"}`} dangerouslySetInnerHTML={{ __html: qr }} />
+            <QrMetLogo svg={qr} logo={hoofd ?? overige[0] ?? null} className={`shrink-0 ${veelSponsoren ? "w-[23cqw]" : metSponsoren ? "w-[26cqw]" : "w-[32cqw]"}`} />
             <div className="min-w-0">
               <p className="text-[2.6cqw] font-bold uppercase tracking-[0.25cqw] text-[#d12a2f]">Doe mee</p>
               <p className={`font-black leading-tight ${metSponsoren ? "text-[4.8cqw]" : "text-[5.6cqw]"}`}>Scan en schrijf je in!</p>
               {t.inschrijving_sluit_op && <p className="mt-[1cqw] text-[2.7cqw]">Voorinschrijving tot {tijdstipKort(t.inschrijving_sluit_op)}</p>}
               {t.inschrijfgeld_centen > 0 && <p className="text-[2.7cqw]">Inschrijfgeld {euro(t.inschrijfgeld_centen)}</p>}
-              <p className="mt-[1.2cqw] break-all text-[1.9cqw] text-neutral-500">{url}</p>
+              <p className="mt-[1.2cqw] break-all text-[2.6cqw] font-semibold text-neutral-700">{zonderProtocol(url)}</p>
             </div>
           </section>
 

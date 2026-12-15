@@ -121,7 +121,7 @@ await shot(org.page, '02-sponsoren', true);
 console.log('Inschrijfpagina en poster');
 const kerstSlug = await org.page.evaluate(async () => '');
 await org.page.goto(`${BASIS}/toernooien/${KERST}`);
-const inschrijfLink = await org.page.locator('a[href*="/inschrijven/"]').first().getAttribute('href');
+const inschrijfLink = await org.page.locator('a', { hasText: 'Pagina openen' }).first().getAttribute('href');
 const anon = await sessie(430, 900);
 await anon.page.goto(inschrijfLink.startsWith('http') ? inschrijfLink : BASIS + inschrijfLink);
 ok(await geladen(anon.page.locator('img[data-organisatielogo]')), 'organisatielogo op de openbare inschrijfpagina');

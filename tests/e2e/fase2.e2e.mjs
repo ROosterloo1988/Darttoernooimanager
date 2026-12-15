@@ -46,7 +46,7 @@ await org.page.goto(`${BASIS}/toernooien/${KERST}`);
 ok(await zie(org.page.locator('text=16 aangemeld (van 16)')), 'aantallen op het overzicht');
 ok(await org.page.locator('svg').count() > 0 && await zie(org.page.locator('[aria-label="QR-code naar de inschrijfpagina"] svg')), 'QR-code getoond');
 const link = (await org.page.locator('[data-inschrijflink]').innerText()).trim();
-ok(link.startsWith(BASIS + '/inschrijven/'), 'openbare inschrijflink');
+ok(new RegExp('^' + BASIS + '/[a-z0-9-]+$').test(link), 'openbare (korte) inschrijflink');
 await shot(org.page, '01-overzicht');
 await org.page.click('text=Poster met QR-code afdrukken');
 ok(await zie(org.page.locator('text=Scan en schrijf je in!')), 'poster met QR-code');
