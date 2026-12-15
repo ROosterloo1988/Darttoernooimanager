@@ -90,6 +90,26 @@ DT_REPO="${o_repo:-${DT_REPO:-$DT_REPO_STANDAARD}}"; DT_BRANCH="${o_branch:-$DT_
 apt_get() { apt-get -o DPkg::Lock::Timeout=600 "$@"; }
 dc() { docker compose -p "$PROJECT" --project-directory "$SB" -f "$SB/docker-compose.yml" -f "$APP/deploy/docker-compose.server.yml" --env-file "$SB/.env" "$@"; }
 envwaarde() { grep -E "^$1=" "$SB/.env" | tail -1 | cut -d= -f2- | sed -e "s/^'//" -e "s/'$//" -e 's/^"//' -e 's/"$//'; }
+# Starten en geduldig wachten tot de diensten gezond zijn. Een dienst mag onderweg tijdelijk
+# "unhealthy" zijn (op een tragere server gebeurt dat bij het opstarten); pas na 15 minuten
+# geldt het als mislukt. Supabase Studio (alleen voor beheer) telt niet mee.
+starten() {
+  local poging
+  for poging in 1 2 3; do dc up -d "$@" && break; [ "$poging" = 3 ] && fout "starten mislukt. Bekijk: sudo darttoernooi logs"; sleep 20; done
+  local eind=$((SECONDS + 900)) niet_klaar c
+  while :; do
+    # shellcheck disable=SC2046
+    niet_klaar=$(docker inspect -f '{{.Name}} {{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' $(dc ps -aq "$@") \
+      | sed 's#^/##' | grep -v -e ' healthy$' -e ' running$' -e '^supabase-studio ' || true)
+    [ -z "$niet_klaar" ] && return 0
+    if [ "$SECONDS" -ge "$eind" ]; then
+      rood "Na 15 minuten nog niet gezond:"; echo "$niet_klaar"
+      for c in $(awk '{print $1}' <<< "$niet_klaar"); do echo "----- laatste meldingen van $c:"; docker logs --tail 25 "$c" 2>&1; done
+      fout "zie de meldingen hierboven."
+    fi
+    sleep 5
+  done
+}
 psql_db() { docker exec -i -e PGPASSWORD="$(envwaarde POSTGRES_PASSWORD)" supabase-db psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "${PSQL_USER:-postgres}" -d postgres "$@"; }
 
 maak_beheerder() {
@@ -161,6 +181,7 @@ EOF
 )
 
 # ---------- 1. systeem ----------
+if [ "${DT_HERSTART:-}" != 1 ]; then
 stap "Systeem voorbereiden"
 export DEBIAN_FRONTEND=noninteractive
 local nodig=()
@@ -214,10 +235,11 @@ fi
 echo "Versie: $(git -C "$APP" log -1 --format='%h %s (%cd)' --date=short)"
 ln -sf "$APP/install.sh" /usr/local/bin/darttoernooi; chmod 755 "$APP/install.sh"
 # draai verder met de zojuist opgehaalde versie van dit script
-if [ "${DT_HERSTART:-}" != 1 ]; then
+{
   local args=(--map "$DT_MAP"); [ "$ja" = 1 ] && args+=(-y); [ "$demo" = 1 ] && args+=(--demo); [ -n "$beheerder" ] && args+=(--beheerder "$beheerder")
   trap - ERR
   DT_HERSTART=1 exec bash "$APP/install.sh" "${args[@]}"
+}
 fi
 
 # ---------- 3. Supabase ----------
@@ -287,8 +309,8 @@ if [ "${DT_PULL:-1}" = 1 ]; then
 fi
 local diensten; diensten=$(dc config --services | grep -vxE 'web|router' | tr '\n' ' ')
 # shellcheck disable=SC2086
-echo "Wachten tot alle onderdelen gezond zijn (een paar minuten)..."
-dc up -d --wait --wait-timeout 900 $diensten
+echo "Starten en wachten tot alle onderdelen gezond zijn (een paar minuten)..."
+starten $diensten
 
 stap "Database bijwerken"
 psql_db -c "create schema if not exists supabase_migrations; create table if not exists supabase_migrations.schema_migrations (version text primary key, statements text[], name text);"
@@ -310,8 +332,8 @@ psql_db -c "notify pgrst, 'reload schema';"
 
 stap "Web-app bouwen en starten (5 tot 20 minuten, afhankelijk van de server)"
 if [ "${DT_BOUW:-1}" = 1 ]; then dc build web; fi
-dc up -d --wait --wait-timeout 300 web router
-dc up -d --wait --wait-timeout 300 >/dev/null 2>&1 || true
+starten web router
+dc up -d >/dev/null 2>&1 || true
 docker image prune -f >/dev/null 2>&1 || true
 
 # ---------- 5. afronden ----------
