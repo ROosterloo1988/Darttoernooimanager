@@ -495,21 +495,48 @@ function Sponsorbalk({ sponsoren, stijl }: { sponsoren: SchermSponsor[]; stijl: 
     const t = setInterval(() => setGroep((g) => (g + 1) % groepen), 6000);
     return () => clearInterval(t);
   }, [stijl, groepen]);
-  if (stijl === "schuiven") {
-    const band = [...sponsoren, ...sponsoren];
-    return (
-      <div className="ps-balk ps-balk-schuiven" data-sponsorbalk="schuiven">
-        <div className="ps-band" style={{ animationDuration: Math.max(12, sponsoren.length * 5) + "s" }}>
-          {band.map((s, i) => <Logo key={s.id + ":" + i} s={s} />)}
-        </div>
-      </div>
-    );
-  }
+  if (stijl === "schuiven") return <SchuivendeBalk sponsoren={sponsoren} />;
   const g = groep % Math.max(1, groepen);
   const zichtbaar = sponsoren.slice(g * PER_GROEP, (g + 1) * PER_GROEP);
   return (
     <div className="ps-balk" data-sponsorbalk="wisselen" data-groep={g}>
       <div className="ps-balk-groep" key={g}>{zichtbaar.map((s) => <Logo key={s.id} s={s} />)}</div>
+    </div>
+  );
+}
+
+/** Doorlopende band. Passen alle logo's naast elkaar, dan staat hij stil (gecentreerd); anders schuift hij met
+ *  vaste snelheid naar links en vullen de logo's hem naadloos aan vanaf de rechterkant (twee kopieën achter
+ *  elkaar, één kopie is breder dan de balk). */
+function SchuivendeBalk({ sponsoren }: { sponsoren: SchermSponsor[] }) {
+  const balk = useRef<HTMLDivElement>(null), kopie = useRef<HTMLDivElement>(null);
+  // kopie = breedte van één kopie (periode van de beweging); inhoud = zonder de tussenruimte na het laatste logo
+  const [maat, setMaat] = useState<{ balk: number; kopie: number; inhoud: number } | null>(null);
+  useLayoutEffect(() => {
+    const meet = () => {
+      if (!balk.current || !kopie.current) return;
+      const laatste = kopie.current.lastElementChild;
+      const marge = laatste ? parseFloat(getComputedStyle(laatste).marginRight) || 0 : 0;
+      const m = { balk: balk.current.clientWidth, kopie: kopie.current.offsetWidth, inhoud: kopie.current.offsetWidth - marge };
+      setMaat((o) => (o && o.balk === m.balk && o.kopie === m.kopie && o.inhoud === m.inhoud ? o : m));
+    };
+    meet();
+    const ro = new ResizeObserver(meet);
+    if (balk.current) ro.observe(balk.current);
+    if (kopie.current) ro.observe(kopie.current);
+    // logo's die later laden veranderen de breedte niet (vaste tegels), maar meet voor de zekerheid nog eens
+    const t = setTimeout(meet, 1500);
+    return () => { ro.disconnect(); clearTimeout(t); };
+  }, [sponsoren]);
+  const schuift = !!maat && maat.inhoud > maat.balk;
+  const duur = maat ? Math.max(8, maat.kopie / (maat.balk * 0.07)) : 0; // ±7% van de balkbreedte per seconde
+  return (
+    <div ref={balk} className={`ps-balk ${schuift ? "ps-balk-schuiven" : ""}`} data-sponsorbalk="schuiven" data-beweegt={schuift ? "ja" : "nee"}>
+      <div className={schuift ? "ps-band" : "ps-band-stil"}
+        style={schuift ? ({ animationDuration: duur.toFixed(1) + "s", "--ps-schuif": -maat!.kopie + "px" } as React.CSSProperties) : undefined}>
+        <div ref={kopie} className="ps-band-kopie">{sponsoren.map((s) => <Logo key={s.id} s={s} />)}</div>
+        {schuift && <div className="ps-band-kopie" aria-hidden>{sponsoren.map((s) => <Logo key={s.id} s={s} />)}</div>}
+      </div>
     </div>
   );
 }

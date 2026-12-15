@@ -188,10 +188,9 @@ await org.page.fill('#sponsorscherm_elke', '2');
 await org.page.click('button:has-text("Schermindeling opslaan")');
 await melding(org.page, 'Schermindeling opgeslagen');
 ok(await wacht(async () => (await tv.page.locator('[data-sponsorbalk]').getAttribute('data-sponsorbalk')) === 'schuiven', 5000) > 0, 'balk schakelt live over op schuiven');
-const x1 = await tv.page.locator('.ps-band').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).m41);
-await new Promise((r) => setTimeout(r, 1000));
-const x2 = await tv.page.locator('.ps-band').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).m41);
-ok(x2 < x1, 'logo\'s schuiven door de balk');
+// 5 logo's passen naast elkaar in de balk: dan staat hij stil (bewegen met meer sponsoren: sponsorbalk.e2e.mjs)
+ok(await wacht(async () => (await tv.page.locator('[data-sponsorbalk]').getAttribute('data-beweegt')) === 'nee', 3000) > 0
+  && await tv.page.locator('.ps-band').count() === 0, '5 logo\'s passen: de doorlopende balk staat stil');
 
 console.log('Knock-out: WR/VR met sponsorscherm elke 2e wissel');
 await mwSb.rpc('toernooi_starten', { p_toernooi: CLUB, p_versie: 0 });
@@ -246,7 +245,7 @@ await org.page.goto(BASIS + '/sponsoren');
 org.page.once('dialog', (d) => d.accept());
 await org.page.locator('[data-sponsor="Autobedrijf Snelweg"] button:has-text("Verwijderen")').click();
 ok(await melding(org.page, 'Autobedrijf Snelweg verwijderd'), 'sponsor verwijderd');
-ok(await wacht(async () => (await tv.page.locator('[data-sponsorbalk] .ps-logo-tegel').count()) === 8, 6000) > 0, 'verdwijnt live uit de sponsorbalk (4 logo\'s, dubbel in de schuivende band)');
+ok(await wacht(async () => (await tv.page.locator('[data-sponsorbalk] .ps-logo-tegel').count()) === 4, 6000) > 0, 'verdwijnt live uit de sponsorbalk (4 logo\'s; die passen, dus de balk staat stil)');
 await org.page.goto(BASIS + '/account');
 await org.page.click('button:has-text("Logo verwijderen")');
 ok(await melding(org.page, 'Organisatielogo verwijderd'), 'organisatielogo verwijderd');

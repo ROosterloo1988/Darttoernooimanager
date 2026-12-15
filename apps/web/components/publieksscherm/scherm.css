@@ -58,8 +58,13 @@
 .ps-balk-groep { display: flex; gap: 2vw; justify-content: center; animation: ps-in .8s ease; }
 @keyframes ps-in { from { opacity: 0; transform: translateY(1vh); } to { opacity: 1; transform: none; } }
 .ps-balk-schuiven { justify-content: flex-start; }
-.ps-band { display: flex; gap: 2vw; width: max-content; padding-left: 2vw; animation-name: ps-schuif; animation-timing-function: linear; animation-iteration-count: infinite; }
-@keyframes ps-schuif { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+/* een kopie = alle logo's met na elk logo dezelfde tussenruimte, zodat twee kopieën naadloos aansluiten */
+.ps-band-kopie { display: flex; flex-shrink: 0; }
+.ps-band-kopie .ps-logo-tegel { margin-right: 2vw; flex-shrink: 0; }
+.ps-band-stil { display: flex; justify-content: center; }
+.ps-band-stil .ps-band-kopie .ps-logo-tegel:last-child { margin-right: 0; }
+.ps-band { display: flex; width: max-content; animation-name: ps-schuif; animation-timing-function: linear; animation-iteration-count: infinite; will-change: transform; }
+@keyframes ps-schuif { from { transform: translateX(0); } to { transform: translateX(var(--ps-schuif, -50%)); } }
 
 /* sponsorscherm */
 .ps-sponsorscherm { height: 78vh; min-width: 60vw; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; }

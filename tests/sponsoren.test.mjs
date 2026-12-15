@@ -102,6 +102,8 @@ r = await org.rpc('toernooi_sponsoren_zetten', { p_toernooi: CLUB, p_sponsoren: 
 ok(r.error && r.error.message.includes('hoofdsponsor'), 'hoofdsponsor moet ook gekozen zijn');
 r = await bulls.rpc('toernooi_sponsoren_zetten', { p_toernooi: CLUB, p_sponsoren: [], p_hoofdsponsor: null });
 ok(r.error, 'andere organisator kan niets aan dit toernooi doen');
+r = await org.rpc('toernooi_sponsoren_zetten', { p_toernooi: CLUB, p_sponsoren: [sp['Café De Roos'], sp['Fietsenmaker Trap']], p_hoofdsponsor: null });
+ok(!r.error && ((await org.from('toernooi_sponsoren').select('hoofdsponsor').eq('toernooi_id', CLUB)).data || []).filter((x) => x.hoofdsponsor === false).length === 2, 'sponsoren kiezen zonder hoofdsponsor kan ook');
 ontvangen.length = 0;
 r = await org.rpc('toernooi_sponsoren_zetten', { p_toernooi: CLUB, p_sponsoren: [sp['Café De Roos'], sp['Bakkerij De Korrel'], sp['Fietsenmaker Trap']], p_hoofdsponsor: sp['Bakkerij De Korrel'] });
 let ms = await seintje('sponsoren');
