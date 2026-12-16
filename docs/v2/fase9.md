@@ -92,11 +92,11 @@ De volledige regressieronde staat hieronder in de samenvatting van de fase.
 
 ## Volledige regressieronde
 
-Na `db reset` per test, met de app op :3000: **alles groen**, ook de sponsorbalktest (twee keer gedraaid).
+Na `db reset` per test, met de app op :3000: **alles groen** (na de oplossing van bevinding 1). De sponsorbalktest faalde één keer en slaagde bij de herhaling, zoals eerder.
 
 | Deel | Uitkomst |
 |---|---|
-| Logica (`dartlogica`, `x01`, `poulestand`, `wedstrijdstatistieken`, `live`, `sync`) | 5.387 controles, 0 fouten |
-| Database en API (`rls` … `live-api`, 14 sets) | 497 controles, 0 fouten |
-| Simulator (beide scenario's) | 30/30 |
+| Logica (`dartlogica`, `x01`, `poulestand`, `wedstrijdstatistieken`, `live`, `sync`) | 5.391 controles, 0 fouten |
+| Database en API (`rls` … `live-api`, 14 sets) | 505 controles, 0 fouten |
+| Simulator (beide scenario's) | 32/32 |
 | Browser (`fase1..6`, `afronden-knop` en 10 andere sets) | 583 controles, 0 fouten |
