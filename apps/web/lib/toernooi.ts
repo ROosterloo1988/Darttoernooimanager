@@ -113,7 +113,7 @@ export type ToernooiInvoer = Omit<Toernooi, "id" | "eigenaar_id" | "publieke_slu
 const GERESERVEERD = new Set(["dashboard", "historie", "spelers", "sponsoren", "account", "beheer", "toernooien", "inloggen", "registreren",
   "wachtwoord-vergeten", "wachtwoord-herstellen", "inschrijven", "afmelden", "scherm", "s", "uitnodiging", "auth", "geblokkeerd", "offline",
   "api", "rest", "realtime", "storage", "graphql", "functions", "admin", "beheerder", "studio", "manifest", "sw", "favicon", "robots",
-  "sitemap", "nieuw", "toernooi"]);
+  "sitemap", "nieuw", "toernooi", "bord", "live"]);
 
 /** Controleert een korte naam voor de inschrijflink. Geeft een foutmelding of de (opgeschoonde) naam. */
 export function controleerKorteNaam(ruw: string): { fout: string } | { naam: string } {
