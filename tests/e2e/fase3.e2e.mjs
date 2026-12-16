@@ -185,6 +185,8 @@ ok(download.suggestedFilename().startsWith('clubkampioenschap-backup-') && backu
   'back-up in het formaat van de offline app (app, v1, 12 spelers)');
 
 console.log('Afronden naar de historie');
+// een tablet kan nog een uitslagvenster open hebben van een wedstrijd die de andere tablet al afhandelde: sluiten
+for (const q of [org.page, mw.page]) for (let k = 0; k < 3 && await q.locator('.tafel .dlg').count(); k++) await q.keyboard.press('Escape');
 await tab(mw.page, 'Overzicht');
 await mw.page.click('[data-afronden]');
 await bevestig(mw.page, 'Afronden');
