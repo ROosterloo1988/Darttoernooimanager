@@ -42,6 +42,21 @@ Die test staat nu in `oefenen.e2e.mjs`.
 
 ![Draaiboek](fase10/03-draaiboek.png)
 
+## Gevonden bij de generale repetitie (simulator)
+
+Bij de volledige regressie draaide de simulator met veel seeds. Dat leverde één echte fout op en twee fouten in de
+simulator zelf:
+
+- **Knock-out: lopende wedstrijd kon toch vervallen (server, sinds fase 9).** Maakt de tafel een uitslag ongedaan
+  terwijl een tablet twee verzoeken tegelijk doet, dan zette het eerste verzoek de lopende wedstrijd terug op het
+  bord. Het tweede werkte verder met de oude stand en annuleerde de wedstrijd alsnog. `koLopendBewaren` geeft nu
+  altijd de verse stand terug.
+- **Simulator: tablet stopte na "toernooi klaar".** Werd daarna de finale ongedaan gemaakt, dan bevestigde niemand
+  hem opnieuw. De virtuele tablet blijft nu ophalen, net als de echte.
+- **Simulator: verkeerd geteld.** Een knock-outwedstrijd die vervalt omdat hij afhing van een ongedane uitslag, telt
+  als terecht vervallen, ook als de uitslag daarna alweer bevestigd is. De simulator legt dat vast op het moment
+  van ongedaan maken.
+
 ## Zo doe je de generale repetitie
 
 1. Update de server (`sudo darttoernooi`) en maak een oefentoernooi met het echte aantal borden.

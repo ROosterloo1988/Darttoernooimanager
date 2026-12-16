@@ -80,11 +80,15 @@ async function scenario({ naam, koppels, aantal, borden, poules, wCount, lCount 
   ok(true, `toernooi gestart, ${poules.length} poules geloot`);
 
   // tablets
+  // knock-outwedstrijden die door een ongedane uitslag (even) geen vaste spelers meer hadden: vervallen is daar terecht,
+  // ook als de tafel of tablet de uitslag daarna opnieuw bevestigt
+  const geraakt = new Set();
   const kans = RUSTIG ? { uitval: 0, verloren: 0, dubbel: 0 } : {};
   const tablets = tokens.map((token, i) => new VirtueleTablet({
     naam: 'Bord ' + (i + 1), token, rnd, niveau: 35 + rnd() * 45, net: new Netwerk(APP, rnd, kans),
     ongedaanKans: RUSTIG ? 0 : 0.02, herstartKans: RUSTIG ? 0 : 0.003,
     nogGeldig: async (sleutel, a, b) => {
+      if (geraakt.has(sleutel)) return false;
       const d = koResolve(normaliseer((await stand(T)).stand)).map[sleutel];
       return !!d && d.ready && !d.winner && d.players.includes(a) && d.players.includes(b);
     },
@@ -104,8 +108,11 @@ async function scenario({ naam, koppels, aantal, borden, poules, wCount, lCount 
       volgendeIngreep = Date.now() + 2500;
       const laatste = (await org.from('toernooi_stappen').select('label').eq('toernooi_id', T).order('id', { ascending: false }).limit(1)).data?.[0];
       if (laatste?.label?.startsWith('Bord ')) {
+        const voor = koResolve(normaliseer((await stand(T)).stand)).map;
         const u = await org.rpc('stand_ongedaan', { p_toernooi: T });
-        if (!u.error) { ongedaan++; ongedaanPer[fase]++; console.log(`  … tafel: "${laatste.label.slice(0, 70)}" ongedaan gemaakt`); }
+        if (!u.error) {
+          const na = koResolve(normaliseer((await stand(T)).stand)).map;
+          for (const [k, d] of Object.entries(voor)) if (d.ready && !d.winner && !(na[k]?.ready && na[k].players.every((x, j) => x === d.players[j]))) geraakt.add(k); ongedaan++; ongedaanPer[fase]++; console.log(`  … tafel: "${laatste.label.slice(0, 70)}" ongedaan gemaakt`); }
       }
     }
     const st = normaliseer((await stand(T)).stand);

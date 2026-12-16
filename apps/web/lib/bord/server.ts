@@ -134,7 +134,9 @@ export async function bordVoorTablet(token: string, status: unknown): Promise<Bo
   };
 }
 
-/** Zie koLopendTerugzetten. Geeft de aangepaste stand terug, of null als er niets veranderd is. */
+/** Zie koLopendTerugzetten. Geeft de verse stand terug (aangepast of niet), of null als er geen lopende wedstrijd is.
+ *  Altijd de verse stand: liep een tweede verzoek van deze tablet tegelijk en zette dat de wedstrijd al terug, dan
+ *  mag dit verzoek niet verder met de oude stand van bord_api_ophalen (dan zou klaarzetten hem alsnog annuleren). */
 async function koLopendBewaren(sb: NonNullable<ReturnType<typeof maakAdminClient>>, hash: string, toernooi: string, bord: number): Promise<Stand | null> {
   const { data: lopend } = await sb.from("wedstrijden").select("id, sleutel, deelnemer_a, deelnemer_b")
     .eq("toernooi_id", toernooi).eq("bord", bord).in("status", ["bezig", "uitgespeeld"]).not("sleutel", "like", "P:%")
@@ -144,12 +146,13 @@ async function koLopendBewaren(sb: NonNullable<ReturnType<typeof maakAdminClient
   for (let poging = 0; poging < 3; poging++) {
     const { data: rij } = await sb.from("toernooi_stand").select("stand, versie").eq("toernooi_id", toernooi).maybeSingle();
     if (!rij?.stand) return null;
-    const st = normaliseer(rij.stand as Stand);
-    if (!koLopendTerugzetten(st, bord, w.sleutel, w.deelnemer_a, w.deelnemer_b)) return null;
+    const vers = rij.stand as Stand;
+    const st = normaliseer(structuredClone(vers));
+    if (!koLopendTerugzetten(st, bord, w.sleutel, w.deelnemer_a, w.deelnemer_b)) return vers;
     const { data, error } = await sb.rpc("bord_api_ko_terugzetten", { p_token_hash: hash, p_wedstrijd: w.id, p_versie: rij.versie, p_stand: st });
-    if (error) { console.error("knock-out terugzetten:", error.message); return null; }
+    if (error) { console.error("knock-out terugzetten:", error.message); return vers; }
     if ((data as { ok: boolean }).ok) return st;
-    if ((data as { reden?: string }).reden !== "versie") return null;
+    if ((data as { reden?: string }).reden !== "versie") return vers;
   }
   return null;
 }

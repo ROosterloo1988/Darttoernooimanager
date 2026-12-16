@@ -181,7 +181,7 @@ export class VirtueleTablet {
     return 'bevestigd';
   }
 
-  /** Hoofdlus: bord ophalen, wedstrijd spelen, tot het toernooi klaar is. */
+  /** Hoofdlus: bord ophalen en wedstrijden spelen, tot de simulator stopt. */
   async draai(stop) {
     let leeg = 0;
     while (!stop.nu) {
@@ -190,7 +190,10 @@ export class VirtueleTablet {
       const d = await this.ophalen();
       if (!d) { await wacht(20); continue; }
       const wg = d.weergave;
-      if (wg.soort === 'klaar') { this.klaar = true; return; }
+      // zoals de echte tablet: bij "klaar" blijven ophalen. Maakt de tafel de laatste uitslag ongedaan, dan komt
+      // de wedstrijd terug en bevestigt de tablet opnieuw. De simulator stopt de tablets zelf (stop.nu).
+      if (wg.soort === 'klaar') { this.klaar = true; await wacht(150); continue; }
+      this.klaar = false;
       const w = wg.soort === 'wedstrijd' ? wg.wedstrijd : wg.soort === 'poules' ? wg.huidig : null;
       const rij = d.wedstrijd;
       if (!w || !rij || rij.sleutel !== w.sleutel) { if (++leeg % 50 === 0) this.log?.(`${this.naam}: wacht (${wg.soort})`); await wacht(60); continue; }
