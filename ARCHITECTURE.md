@@ -176,6 +176,23 @@ Poulewedstrijden hebben geen uitslag, alleen een eindvolgorde.
 - Pagina's: `/toernooien/[id]/statistieken` (alleen met tablets) en een blok in `/spelers/[id]` met het filter
   enkel/koppels. Handmatig gespeeld = "geen statistieken (handmatig gespeeld)", nooit nullen.
 
+## Versie 2: live meekijken (fase 8)
+
+- Openbare pagina `/live/<livecode>` (geen login, `noindex`). De organisator zet het aan op de schermpagina
+  (`live_zetten`); standaard staat het uit. Een nieuwe code maakt de oude link ongeldig.
+- Lezen: één RPC `live_ophalen` (stand, borden met hun beurten, namen van koppelspelers, bevestigde statistieken),
+  plus `live_wedstrijd` voor het detail van één wedstrijd. Geen tokens of id's van apparaten.
+- Bijwerken via broadcast op `live:<livecode>`:
+  - `bord`: de korte stand van één bord (`@dart/logica/live` → `liveBord`, ±0,9 kB). De web-app stuurt die na een
+    opgeslagen beurtenlijst via `live_sturen`, **gebundeld tot ±1 per seconde per wedstrijd** (`bundel`, eerste
+    direct, daarna één nabericht met de laatste stand). Kijkers verwerken het zonder databasevraag (`bordBijwerken`).
+  - `wijziging`: triggers bij een andere stand of wedstrijdstatus; kijkers halen dan opnieuw op, met 0,3–2,5 s
+    willekeurige vertraging. Peilen (60 s) is de terugval.
+- Het publieksscherm krijgt dezelfde berichten op `scherm:<schermcode>` en toont de pagina "Live borden"
+  (instelling `live_borden`) met een QR-code naar de livepagina als live meekijken aan staat.
+- Realtime-limieten: Supabase staat standaard 200 verbindingen toe. `deploy/docker-compose.server.yml` zet
+  `TENANT_MAX_*` hoger (2000 verbindingen, 500 aanmeldingen/s).
+
 ## Hoe opslaan, realtime en offline werken
 
 1. **Opslaan met versiecontrole.**
@@ -211,6 +228,8 @@ Poulewedstrijden hebben geen uitslag, alleen een eindvolgorde.
 | `node tests/poulestand.test.mjs`, `node tests/poules-api.test.mjs`, `node tests/e2e/poules.e2e.mjs` | Poules scoren (v2-fase 5) |
 | `node tests/offline-api.test.mjs`, `node tests/e2e/offline.e2e.mjs` | Tablet zonder verbinding (v2-fase 6): dubbel verzenden, status, conflict met de tafel |
 | `node tests/wedstrijdstatistieken.test.mjs`, `node tests/statistieken-api.test.mjs`, `node tests/e2e/statistieken.e2e.mjs` | Statistieken (v2-fase 7): logica, opslaan + RLS, pagina's |
+| `node tests/live.test.mjs`, `node tests/live-api.test.mjs`, `node tests/e2e/live.e2e.mjs` | Live meekijken (v2-fase 8): logica, DB + realtime, telefoon en publieksscherm |
+| `node tests/live-belasting.mjs` | Belastingtest: 16 borden, 300 kijkers (verhoog eerst de realtime-limieten, zie `docs/v2/fase8.md`) |
 | `npm run test:offline` | Offline app |
 
 De e2e-tests van fase 1–6 vormen samen de regressieset voor 0.99.
