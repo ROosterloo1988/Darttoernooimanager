@@ -125,6 +125,8 @@ const K = () => ({ format: F({ start: 301, legs: 3 }), a: { id: 'KA', leden: ['a
 inv = K();
 t = x01Toestand(inv);
 ok(t.nodig === 'startspelers' && !t.aan, 'eerst kiezen wie er per koppel begint');
+ok(x01Toestand({ ...inv, legStarts: [{ set: 1, leg: 1, startspelers: {} }] }).nodig === 'startspelers', 'lege keuze (zoals de server die bewaart) telt niet');
+ok(x01Toestand({ ...inv, legStarts: [{ set: 1, leg: 1, startspelers: { KA: 'a1', KB: 'x9' } }] }).nodig === 'startspelers', 'keuze met een vreemde speler telt niet');
 inv.legStarts.push({ set: 1, leg: 1, startspelers: { KA: 'a2', KB: 'b1' } });
 t = x01Toestand(inv);
 ok(t.aan.deelnemer === 'KB' && t.aan.persoon === 'b1', 'KB begint met b1');

@@ -145,7 +145,7 @@ function Teller({ w, data, rij, tellerKiezen }: { w: BordWedstrijd; data: BordAn
         {leden.map((id) => (
           <button
             key={id}
-            className={`knop min-w-56 text-2xl ${gekozen === id ? "knop-primair" : ""}`}
+            className={`${gekozen === id ? "knop-primair" : "knop"} min-w-56 text-2xl`}
             aria-pressed={gekozen === id}
             onClick={() => void tellerKiezen(rij.id, id)}
             data-kies-teller={data.personen[id] ?? id}

@@ -109,7 +109,7 @@ function Koppelscherm({ code, melding, klaar }: { code: string | null; melding: 
         <label className="label mt-4 block text-left" htmlFor="bord-naam">Naam van deze tablet (optioneel)</label>
         <input id="bord-naam" className="invoer w-full" maxLength={40} value={naam} onChange={(e) => setNaam(e.target.value)} placeholder="Bijv. Tablet 1" />
         {fout && <p className="mt-4 rounded-lg bg-[#3a1416] p-3 font-semibold text-[#ffb4b6]" role="alert">{fout}</p>}
-        <button className="knop knop-primair mt-5 w-full text-xl" disabled={bezig || cijfers.length !== 6}>{bezig ? "Bezig met koppelen…" : "Koppelen"}</button>
+        <button className="knop-primair mt-5 w-full text-xl" disabled={bezig || cijfers.length !== 6}>{bezig ? "Bezig met koppelen…" : "Koppelen"}</button>
       </form>
     </main>
   );

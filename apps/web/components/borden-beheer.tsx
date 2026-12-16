@@ -211,7 +211,7 @@ function KoppelVenster({ code, sluiten, opnieuw }: { code: Koppelcode & { bord: 
       ) : (
         <div className="mt-4 text-center">
           <p className="text-lg">De code is verlopen.</p>
-          <button className="knop knop-primair mt-3" onClick={opnieuw}>Nieuwe code</button>
+          <button className="knop-primair mt-3" onClick={opnieuw}>Nieuwe code</button>
         </div>
       )}
       <div className="mt-5 flex justify-end"><button className="knop" onClick={() => ref.current?.close()}>Sluiten</button></div>

@@ -21,7 +21,12 @@ export type Post = (pad: string, body: unknown) => Promise<{ status: number; dat
 const SNEL = [0, 26, 41, 45, 60, 81, 85, 100, 140, 180];
 type Lokaal = { id: string; versie: number; begint: string | null; legStarts: LegStart[]; beurten: Beurt[]; vuil: boolean };
 const OPSLAG = "dt-bord-w-";
-const uitServer = (r: BordWedstrijdRij): Lokaal => ({ id: r.id, versie: r.versie, begint: r.begint, legStarts: r.legs ?? [], beurten: r.beurten ?? [], vuil: false });
+// legs zonder keuze (enkel, of nog niet gekozen) komen als {} van de server: die zijn geen keuze
+const uitServer = (r: BordWedstrijdRij): Lokaal => ({
+  id: r.id, versie: r.versie, begint: r.begint,
+  legStarts: (r.legs ?? []).filter((l) => l.startspelers && Object.keys(l.startspelers).length > 0),
+  beurten: r.beurten ?? [], vuil: false,
+});
 
 function uuid(): string {
   // randomUUID bestaat alleen in een beveiligde context (https)
@@ -216,7 +221,7 @@ export function Scoren({ w, rij, data, post, ververs, tellerKeuze }: {
 
   if (t.nodig === "begint") {
     return (
-      <div className="flex h-full flex-col overflow-y-auto p-5" data-scherm="wedstrijd" data-sleutel={w.sleutel} data-stap="begint">
+      <div className="flex h-full flex-col overflow-y-auto p-5" data-stap="begint">
         {balk}
         <p className="text-center text-xl font-bold uppercase tracking-wide text-accent" data-ronde>{w.ronde}</p>
         <div className="my-4 flex flex-1 flex-col items-center justify-center gap-2 text-center">
@@ -229,7 +234,7 @@ export function Scoren({ w, rij, data, post, ververs, tellerKeuze }: {
         <p className="mt-6 text-center text-2xl font-bold">Wie begint? <span className="font-normal text-gedempt">(na bull-up of keuze)</span></p>
         <div className="mt-3 grid grid-cols-2 gap-3">
           {[w.a, w.b].map((p) => (
-            <button key={p.id} className="knop knop-primair min-h-20 text-2xl" data-begint={p.naam}
+            <button key={p.id} className="knop-primair min-h-20 text-2xl" data-begint={p.naam}
               onClick={() => wijzig((l) => ({ ...l, begint: p.id }))}>{p.naam}</button>
           ))}
         </div>
@@ -268,7 +273,7 @@ export function Scoren({ w, rij, data, post, ververs, tellerKeuze }: {
             <Paneel key={p.id} p={p} actief={aan.deelnemer === p.id} rest={aan.rest[p.id]}
               legs={t.legsGewonnen[p.id]} sets={zetten ? t.setsGewonnen[p.id] : null}
               gem={t.stats[p.id]?.gemiddelde ?? 0} darts={huidigeLeg?.darts[p.id] ?? 0}
-              gooier={aan.deelnemer === p.id && p.leden.length === 2 ? persoon(aan.persoon) : null}
+              gooier={p.leden.length === 2 ? (aan.deelnemer === p.id ? persoon(aan.persoon) : null) : undefined}
               advies={aan.deelnemer === p.id ? aan.advies : null} />
           ))}
         </div>
@@ -296,11 +301,11 @@ export function Scoren({ w, rij, data, post, ververs, tellerKeuze }: {
         </div>
         <div className="grid grid-cols-3 gap-2" data-numpad>
           {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((c) => (
-            <button key={c} className="knop min-h-[clamp(3.5rem,8vh,6rem)] text-4xl font-bold" onClick={() => toets(c)} data-toets={c}>{c}</button>
+            <button key={c} className="knop min-h-[clamp(3.25rem,6.5vh,5rem)] text-4xl font-bold" onClick={() => toets(c)} data-toets={c}>{c}</button>
           ))}
-          <button className="knop min-h-[clamp(3.5rem,8vh,6rem)] text-2xl" onClick={wis} aria-label="Wissen" data-toets="wis">⌫</button>
-          <button className="knop min-h-[clamp(3.5rem,8vh,6rem)] text-4xl font-bold" onClick={() => toets("0")} data-toets="0">0</button>
-          <button className="knop knop-primair min-h-[clamp(3.5rem,8vh,6rem)] text-3xl font-black" onClick={ok} disabled={invoer === ""} data-toets="ok">OK</button>
+          <button className="knop min-h-[clamp(3.25rem,6.5vh,5rem)] text-2xl" onClick={wis} aria-label="Wissen" data-toets="wis">⌫</button>
+          <button className="knop min-h-[clamp(3.25rem,6.5vh,5rem)] text-4xl font-bold" onClick={() => toets("0")} data-toets="0">0</button>
+          <button className="knop-primair min-h-[clamp(3.25rem,6.5vh,5rem)] text-3xl font-black" onClick={ok} disabled={invoer === ""} data-toets="ok">OK</button>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <button className="knop min-h-12 text-lg" onClick={ongedaan} data-ongedaan>↶ {corr ? "Stop corrigeren" : invoer ? "Wissen" : "Ongedaan maken"}</button>
@@ -330,13 +335,13 @@ function Naam({ d, personen }: { d: BordDeelnemer; personen: Record<string, stri
 }
 
 function Paneel({ p, actief, rest, legs, sets, gem, darts, gooier, advies }: {
-  p: BordDeelnemer; actief: boolean; rest: number; legs: number; sets: number | null; gem: number; darts: number; gooier: string | null; advies: string | null;
+  p: BordDeelnemer; actief: boolean; rest: number; legs: number; sets: number | null; gem: number; darts: number; gooier?: string | null; advies: string | null;
 }) {
   return (
     <section className={`flex flex-col rounded-2xl border-4 p-3 ${actief ? "border-accent bg-[#0f2a1c]" : "border-transparent bg-vlak"}`} data-paneel={p.naam} data-actief={actief ? "ja" : "nee"}>
       <p className="truncate text-xl font-bold">{p.naam}</p>
-      {gooier && <p className="truncate text-3xl font-black text-accent" data-gooier>{gooier}</p>}
-      <p className="text-center text-[clamp(4rem,14vw,8rem)] font-black leading-none tabular-nums" data-rest>{rest}</p>
+      {gooier !== undefined && <p className="min-h-9 truncate text-3xl font-black text-accent" data-gooier={gooier ? "" : undefined}>{gooier ?? ""}</p>}
+      <p className="text-center text-[clamp(3.5rem,11vw,7rem)] font-black leading-none tabular-nums" data-rest>{rest}</p>
       <p className="mt-1 min-h-7 text-center text-lg font-bold text-let-op" data-advies>{advies ?? ""}</p>
       <div className="mt-1 flex justify-between text-sm text-gedempt">
         <span>{sets != null ? <>Sets <b className="text-tekst">{sets}</b> · </> : null}Legs <b className="text-tekst" data-legs>{legs}</b></span>
@@ -431,7 +436,7 @@ function LegStartKeuze({ t, w, lok, persoon, balk, kies, ongedaan }: {
             <p className="mb-2 text-2xl font-bold">{p.naam}</p>
             <div className="grid grid-cols-2 gap-3">
               {p.leden.map((id) => (
-                <button key={id} className={`knop min-h-20 text-2xl ${keuze[p.id] === id ? "knop-primair" : ""}`} aria-pressed={keuze[p.id] === id}
+                <button key={id} className={`${keuze[p.id] === id ? "knop-primair" : "knop"} min-h-20 text-2xl`} aria-pressed={keuze[p.id] === id}
                   onClick={() => setKeuze((k) => ({ ...k, [p.id]: id }))} data-startspeler={persoon(id)}>{persoon(id)}</button>
               ))}
             </div>
@@ -448,7 +453,7 @@ function LegStartKeuze({ t, w, lok, persoon, balk, kies, ongedaan }: {
       )}
       <div className="mt-4 grid grid-cols-[1fr_2fr] gap-3">
         <button className="knop min-h-16 text-lg" onClick={ongedaan}>↶ Terug</button>
-        <button className="knop knop-primair min-h-16 text-2xl font-black" disabled={!klaar} onClick={() => kies(keuze)} data-start-leg>Start leg</button>
+        <button className="knop-primair min-h-16 text-2xl font-black" disabled={!klaar} onClick={() => kies(keuze)} data-start-leg>Start leg</button>
       </div>
     </div>
   );
@@ -460,6 +465,8 @@ function Samenvatting({ t, w, rij, persoon, balk, ongedaan, verzend, post, verve
 }) {
   const [bezig, setBezig] = useState(false);
   const [klaar, setKlaar] = useState(rij.status === "bevestigd");
+  // draait de wedstrijdtafel de uitslag terug, dan kan hier opnieuw bevestigd worden
+  useEffect(() => { setKlaar(rij.status === "bevestigd"); }, [rij.status]);
   const [fout, setFout] = useState<string | null>(null);
   const winnaar = t.winnaar === w.a.id ? w.a : w.b;
   const verliezer = t.winnaar === w.a.id ? w.b : w.a;
@@ -517,7 +524,7 @@ function Samenvatting({ t, w, rij, persoon, balk, ongedaan, verzend, post, verve
         ) : (
           <div className="grid grid-cols-[1fr_2fr] gap-3">
             <button className="knop min-h-16 text-lg" onClick={ongedaan} disabled={bezig} data-ongedaan>↶ Laatste beurt ongedaan</button>
-            <button className="knop knop-primair min-h-16 text-2xl font-black" onClick={() => void bevestig()} disabled={bezig} data-bevestig>{bezig ? "Bezig…" : "Uitslag bevestigen"}</button>
+            <button className="knop-primair min-h-16 text-2xl font-black" onClick={() => void bevestig()} disabled={bezig} data-bevestig>{bezig ? "Bezig…" : "Uitslag bevestigen"}</button>
           </div>
         )}
       </div>

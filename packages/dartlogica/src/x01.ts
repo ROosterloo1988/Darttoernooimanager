@@ -192,7 +192,11 @@ export function x01Toestand(inv: X01Invoer): X01Toestand {
     perLeg.get(k)!.push(x);
   }
   for (const lijst of perLeg.values()) lijst.sort((x, y) => x.nr - y.nr);
-  const startVan = (s: number, l: number) => inv.legStarts.find((x) => x.set === s && x.leg === l)?.startspelers ?? null;
+  // alleen een geldige keuze telt: bij beide koppels een eigen speler (een lege of half ingevulde keuze = nog kiezen)
+  const startVan = (s: number, l: number) => {
+    const sp = inv.legStarts.find((x) => x.set === s && x.leg === l)?.startspelers;
+    return sp && [a, b].every((p) => p.leden.length !== 2 || p.leden.includes(sp[p.id])) ? sp : null;
+  };
 
   const legs: LegToestand[] = [];
   let set = 1, leg = 1, legIndex = 0, klaar = false, winnaar: string | null = null;
