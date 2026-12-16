@@ -192,3 +192,12 @@
   .ps-borden { grid-template-columns: repeat(2, 15rem); }
   .ps-winnaars { flex-direction: column; gap: 1.5rem; }
 }
+
+/* v2 fase 8: Live borden */
+.ps-live-wrap { display: flex; gap: 1.5em; align-items: center; width: 92vw; max-width: 1700px; }
+.ps-live-raster { flex: 1; display: grid; grid-template-columns: repeat(var(--kol, 2), minmax(0, 1fr)); gap: 0.9em; font-size: 1.15em; }
+.ps-live-qr { width: 13em; flex-shrink: 0; text-align: center; color: var(--ps-gedempt); font-size: 0.95em; }
+.ps-live-qr-code { background: #fff; border-radius: 0.6em; padding: 0.4em; }
+.ps-live-qr-code svg { display: block; width: 100%; height: auto; }
+.ps-live-qr p { margin: 0.5em 0 0.1em; }
+.ps-live-qr b { color: var(--ps-tekst); word-break: break-all; }

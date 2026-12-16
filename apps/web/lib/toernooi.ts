@@ -39,6 +39,8 @@ export type Toernooi = {
   korte_naam: string;   // inschrijflink: <site>/<korte_naam>
   schermkort: string;   // schermlink: <site>/s/<schermkort>
   scherm: SchermInstellingen;
+  live_openbaar?: boolean;   // v2 fase 8: livepagina /live/<livecode> zonder login
+  livecode?: string | null;
   gekopieerd_van: string | null;
   aangemaakt_op: string;
   bijgewerkt_op: string;

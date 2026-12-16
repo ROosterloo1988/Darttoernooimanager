@@ -33,6 +33,7 @@ export async function schermInstellingenOpslaan(id: string, fd: FormData) {
     sponsorscherm_duur: geheel("sponsorscherm_duur", 3, 120, "de duur van het sponsorscherm (seconden)"),
     thema: thema as SchermInstellingen["thema"],
     accent,
+    live_borden: fd.get("live_borden") === "on",
   };
   const sponsoren = fd.getAll("sponsor").map(String).filter((x) => UUID.test(x));
   const hoofd = String(fd.get("hoofdsponsor") ?? "");
@@ -55,4 +56,18 @@ export async function schermlinkVernieuwen(id: string) {
   if (error) redirect(metMelding(terug, "fout", error.message));
   revalidatePath(terug);
   redirect(metMelding(terug, "ok", "Nieuwe schermlink gemaakt. Open de nieuwe link op de tv of beamer."));
+}
+
+/** Live meekijken aan of uit, of een nieuwe livecode (de oude link werkt dan niet meer). Alleen de organisator. */
+export async function liveZetten(id: string, wat: "aan" | "uit" | "nieuw") {
+  await vereisProfiel();
+  const terug = `/toernooien/${id}/scherm`;
+  const supabase = await maakServerClient();
+  const { error } = await supabase.rpc("live_zetten", { p_toernooi: id, p_aan: wat !== "uit", p_nieuw: wat === "nieuw" });
+  if (error) redirect(metMelding(terug, "fout", error.message));
+  revalidatePath(terug);
+  const melding = wat === "aan" ? "Live meekijken staat aan. Deel de link of de QR-code."
+    : wat === "uit" ? "Live meekijken staat uit. Open livepagina's tonen dat meteen."
+    : "Nieuwe livelink gemaakt. De oude link werkt niet meer.";
+  redirect(metMelding(terug, "ok", melding));
 }

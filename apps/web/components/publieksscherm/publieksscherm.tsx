@@ -5,7 +5,9 @@ import {
   bordenNu, isLegeStand, schermInstellingen, sponsorschermNa, wachtOp, paginaDuur, schemaRondes, schermPaginas, wachtPositie, wachtrij,
   wedstrijdenInDeel, winnaarsOverzicht, type Pagina, type SchermInstellingen,
 } from "@dart/logica/scherm";
+import { bordBijwerken, bordenUit, ledenUitStand, rondeLabel, type LiveBord, type LiveWedstrijd } from "@dart/logica/live";
 import { browserClient } from "@/lib/supabase/client";
+import { BordKaart } from "@/components/live/bordkaart";
 import { datumLang } from "@/lib/tijd";
 import { logoUrl } from "@/lib/logo";
 import "./scherm.css";
@@ -15,6 +17,7 @@ export type SchermData = {
   naam: string; datum: string; locatie: string; status: string; organisatie: string; logo?: string | null;
   scherm: Partial<SchermInstellingen>; sponsoren?: SchermSponsor[];
   aanwezig: number; type?: "enkel" | "koppels"; versie: number; stand: D.Stand | Record<string, never>;
+  borden?: LiveWedstrijd[]; personen?: Record<string, string>; livecode?: string | null;   // v2 fase 8
 };
 
 type Props = { code: string; begin: SchermData; vast: string | null; voorbeeld: boolean };
@@ -37,6 +40,7 @@ export function Publieksscherm({ code, begin, vast, voorbeeld }: Props) {
   /* ---------- gegevens: realtime-seintje + terugval op peilen ---------- */
   const bezig = useRef<Promise<void> | null>(null);
   const nogmaals = useRef(false);
+  const [borden, setBorden] = useState<LiveBord[]>(() => bordenUit(begin.borden, ledenUitStand(isLegeStand(begin.stand) ? null : (begin.stand as D.Stand))));
   const ophalen = useCallback(async () => {
     if (bezig.current) { nogmaals.current = true; return bezig.current; }
     const run = (async () => {
@@ -46,7 +50,9 @@ export function Publieksscherm({ code, begin, vast, voorbeeld }: Props) {
         if (error) { setOnline(false); break; }
         setOnline(true);
         if (!d) { setVerdwenen(true); break; }
-        setData(d as SchermData);
+        const nieuw = d as SchermData;
+        setData(nieuw);
+        setBorden(bordenUit(nieuw.borden, ledenUitStand(isLegeStand(nieuw.stand) ? null : (nieuw.stand as D.Stand))));
         setBijgewerkt(Date.now());
       } while (nogmaals.current);
     })();
@@ -58,6 +64,11 @@ export function Publieksscherm({ code, begin, vast, voorbeeld }: Props) {
     const sb = browserClient();
     const kanaal = sb.channel("scherm:" + code)
       .on("broadcast", { event: "wijziging" }, () => { void ophalen(); })
+      // v2 fase 8: stand van één bord (gebundeld, ~1 per seconde per bord): direct verwerken, niet ophalen
+      .on("broadcast", { event: "bord" }, ({ payload }) => {
+        const b = payload as LiveBord;
+        if (b?.id) setBorden((l) => bordBijwerken(l, b));
+      })
       .subscribe((s) => {
         setLive(s === "SUBSCRIBED");
         if (s === "SUBSCRIBED") void ophalen(); // na (her)verbinden niets missen
@@ -81,7 +92,7 @@ export function Publieksscherm({ code, begin, vast, voorbeeld }: Props) {
   const hoofdsponsor = sponsoren.find((x) => x.hoofdsponsor) ?? null;
   const metSponsorscherm = !vast && inst.sponsorscherm && sponsoren.length > 0;
   const st = useMemo(() => (isLegeStand(data.stand) ? null : D.normaliseer(structuredClone(data.stand as D.Stand))), [data.stand]);
-  const alle = schermPaginas(data.status, st, inst);
+  const alle = schermPaginas(data.status, st, inst, borden.length);
   const gefilterd = vast ? alle.filter((p) => pastBijVast(p, vast)) : alle;
   const paginas = gefilterd.length ? gefilterd : alle;
   const ids = paginas.map((p) => p.id).join(",");
@@ -192,7 +203,7 @@ export function Publieksscherm({ code, begin, vast, voorbeeld }: Props) {
         )}
       </div>
       <main className="ps-inhoud">
-        {opSponsorscherm ? <Passend max={1}><Sponsorscherm sponsoren={sponsoren} /></Passend> : <Inhoud pagina={huidig} data={data} st={st} />}
+        {opSponsorscherm ? <Passend max={1}><Sponsorscherm sponsoren={sponsoren} /></Passend> : <Inhoud pagina={huidig} data={data} st={st} borden={borden} />}
       </main>
       {inst.sponsorbalk && sponsoren.length > 0 && <Sponsorbalk sponsoren={sponsoren} stijl={inst.sponsorbalk_stijl} />}
       {!online && <div className="ps-storing">Geen verbinding – laatst bijgewerkt om {laatst}</div>}
@@ -221,7 +232,7 @@ function VolledigKnop() {
 }
 
 /* ---------- inhoud per pagina ---------- */
-function Inhoud({ pagina, data, st }: { pagina: Pagina; data: SchermData; st: D.Stand | null }) {
+function Inhoud({ pagina, data, st, borden }: { pagina: Pagina; data: SchermData; st: D.Stand | null; borden: LiveBord[] }) {
   switch (pagina.soort) {
     case "welkom": return <Welkom data={data} />;
     case "indeling": return <Indeling st={st!} />;
@@ -229,6 +240,7 @@ function Inhoud({ pagina, data, st }: { pagina: Pagina; data: SchermData; st: D.
     case "schema": return <Passend max={1.8}><SchemaBlad st={st!} k={pagina.key} start={pagina.start} deel={pagina.deel} delen={pagina.delen} /></Passend>;
     case "nu": return <Passend max={1.6}><NuEnStraks st={st!} /></Passend>;
     case "winnaars": return <Passend max={2}><Winnaars st={st!} /></Passend>;
+    case "live": return <Passend max={1.8}><LiveBorden st={st} data={data} borden={borden} /></Passend>;
   }
 }
 
@@ -451,6 +463,35 @@ function NuEnStraks({ st }: { st: D.Stand }) {
         ) : <p className="ps-sub">Geen wedstrijden in de wachtrij. De volgende ronde begint zodra de lopende wedstrijden klaar zijn.</p>}
         <p className="ps-voetnoot">Wedstrijden gaan naar het eerstvolgende vrije bord.</p>
       </section>
+    </div>
+  );
+}
+
+/** v2 fase 8: per bord de live stand, en de QR-code naar de livepagina (als live meekijken aan staat). */
+function LiveBorden({ st, data, borden }: { st: D.Stand | null; data: SchermData; borden: LiveBord[] }) {
+  const naam = (id: string) => (st ? D.spelerNaam(st, id) : "?");
+  const persoon = (id: string) => data.personen?.[id] ?? naam(id);
+  const kol = Math.min(4, Math.max(1, Math.ceil(Math.sqrt(borden.length * 1.4))));
+  const [qr, setQr] = useState<string | null>(null);
+  const url = data.livecode && typeof window !== "undefined" ? `${window.location.origin}/live/${data.livecode}` : null;
+  useEffect(() => {
+    if (!url) { setQr(null); return; }
+    let weg = false;
+    void import("qrcode").then((Q) => Q.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" })).then((s) => { if (!weg) setQr(s); }).catch(() => {});
+    return () => { weg = true; };
+  }, [url]);
+  return (
+    <div className="ps-live-wrap" data-live-borden={borden.length}>
+      <div className="ps-live-raster" style={{ "--kol": kol } as React.CSSProperties}>
+        {borden.map((b) => <BordKaart key={b.id} b={b} naam={naam} persoon={persoon} ronde={rondeLabel(st, b.sleutel)} />)}
+      </div>
+      {url && qr && (
+        <aside className="ps-live-qr" data-live-qr>
+          <div className="ps-live-qr-code" dangerouslySetInnerHTML={{ __html: qr }} />
+          <p>Kijk live mee op je telefoon</p>
+          <b>{url.replace(/^https?:\/\//, "")}</b>
+        </aside>
+      )}
     </div>
   );
 }

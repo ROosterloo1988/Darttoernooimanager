@@ -4,10 +4,10 @@ import { haalToernooi } from "@/lib/toernooi-data";
 import { Meldingen } from "@/components/meldingen";
 import { KopieerKnop } from "@/components/kopieer-knop";
 import { BevestigKnop } from "@/components/bevestig-knop";
-import { schermLink } from "@/lib/links";
+import { liveLink, schermLink, zonderProtocol } from "@/lib/links";
 import { qrSponsorLogo, qrSvg } from "@/lib/qr";
 import { QrMetLogo } from "@/components/qr-met-logo";
-import { schermInstellingenOpslaan, schermlinkVernieuwen } from "@/lib/acties/scherm";
+import { liveZetten, schermInstellingenOpslaan, schermlinkVernieuwen } from "@/lib/acties/scherm";
 import { maakServerClient } from "@/lib/supabase/server";
 import { logoUrl } from "@/lib/logo";
 import { THEMAS, schermInstellingen } from "@dart/logica/scherm";
@@ -43,6 +43,8 @@ export default async function SchermBeheer({ params, searchParams }: PageProps<"
   const url = schermLink(t);
   const qr = await qrSvg(url, true);
   const qrLogo = await qrSponsorLogo(supabase, id);
+  const live = t.live_openbaar && t.livecode ? liveLink({ livecode: t.livecode }) : null;
+  const liveQr = live ? await qrSvg(live, true) : null;
 
   return (
     <>
@@ -73,6 +75,10 @@ export default async function SchermBeheer({ params, searchParams }: PageProps<"
                   <label className="flex items-start gap-3 sm:pt-7">
                     <input type="checkbox" name="nu_en_straks" defaultChecked={inst.nu_en_straks} className="mt-1 h-6 w-6 shrink-0" />
                     <span><b>Pagina &quot;Nu en straks&quot;</b><br /><span className="text-sm text-gedempt">Tijdens de knock-out: per bord de wedstrijd die nu bezig is (met teller) en wie straks aan de beurt is.</span></span>
+                  </label>
+                  <label className="flex items-start gap-3 sm:col-start-2">
+                    <input type="checkbox" name="live_borden" defaultChecked={inst.live_borden} className="mt-1 h-6 w-6 shrink-0" />
+                    <span><b>Pagina &quot;Live borden&quot;</b><br /><span className="text-sm text-gedempt">Bij scoren op de tablet: per bord de stand, wie gooit en de laatste beurt. Staat live meekijken aan, dan ook de QR-code naar de livepagina.</span></span>
                   </label>
                 </div>
               </div>
@@ -191,6 +197,39 @@ export default async function SchermBeheer({ params, searchParams }: PageProps<"
                   Nieuwe link maken
                 </BevestigKnop>
               </form>
+            )}
+          </section>
+
+          <section className="kaart" data-live-beheer={live ? "aan" : "uit"}>
+            <h2 className="mb-1 text-xl font-bold">Live meekijken</h2>
+            <p className="mb-3 text-sm text-gedempt">
+              Een openbare pagina voor telefoons (geen login): de stand per bord, de poules, het schema en de statistieken.
+              Het meeste is te zien bij scoren op de tablet.
+            </p>
+            {live ? (
+              <>
+                <p className="mb-3 break-all rounded-lg bg-[#0b1117] p-2 font-mono text-xs" data-livelink>{live}</p>
+                <div className="flex flex-wrap gap-2">
+                  <a className="knop-primair" href={live} target="_blank" rel="noopener">Livepagina openen</a>
+                  <KopieerKnop tekst={live} label="Link kopiëren" />
+                </div>
+                <div className="mt-4 flex items-center gap-3">
+                  <QrMetLogo svg={liveQr!} logo={qrLogo} className="w-28 shrink-0 rounded bg-white p-1" />
+                  <p className="text-sm text-gedempt">Scan om mee te kijken, of typ <b className="text-tekst">{zonderProtocol(live)}</b>. Staat ook op het publieksscherm bij &quot;Live borden&quot;.</p>
+                </div>
+                {eigenaar && (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <form action={liveZetten.bind(null, id, "uit")}><button className="knop-klein">Live meekijken uitzetten</button></form>
+                    <form action={liveZetten.bind(null, id, "nieuw")}>
+                      <BevestigKnop vraag="Nieuwe livelink maken? De huidige link en QR-code werken daarna niet meer." className="knop-klein">Nieuwe link maken</BevestigKnop>
+                    </form>
+                  </div>
+                )}
+              </>
+            ) : eigenaar ? (
+              <form action={liveZetten.bind(null, id, "aan")}><button className="knop-primair">Live meekijken aanzetten</button></form>
+            ) : (
+              <p className="text-let-op">Live meekijken staat uit. Alleen de organisator kan het aanzetten.</p>
             )}
           </section>
 

@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { cookieNaam, serverUrl } from "@/lib/supabase/url";
 
 // Pagina's die zonder login bereikbaar zijn
-const OPENBAAR = ["/inloggen", "/registreren", "/wachtwoord-vergeten", "/auth", "/uitnodiging", "/geblokkeerd", "/inschrijven", "/afmelden", "/scherm", "/s", "/offline.html", "/bord", "/api/bord"];
+const OPENBAAR = ["/inloggen", "/registreren", "/wachtwoord-vergeten", "/auth", "/uitnodiging", "/geblokkeerd", "/inschrijven", "/afmelden", "/scherm", "/s", "/live", "/offline.html", "/bord", "/api/bord"];
 // Pagina's met login; elk ander adres van één deel (bijv. /kersttoernooi-2026) is een korte inschrijflink
 const BESCHERMD = ["/wachtwoord-herstellen", "/dashboard", "/historie", "/spelers", "/sponsoren", "/account", "/beheer", "/toernooien"];
 const korteLink = (pad: string) => /^\/[a-z0-9-]{1,40}$/i.test(pad) && !BESCHERMD.includes(pad.toLowerCase());

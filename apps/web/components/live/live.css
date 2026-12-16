@@ -1,0 +1,41 @@
+/* Bordkaart (livepagina en publieksscherm). Kleuren van het publieksscherm als die er zijn, anders van de app. */
+.lb {
+  --lb-vlak: var(--ps-vlak, var(--color-vlak)); --lb-vlak2: var(--ps-vlak2, var(--color-vlak2));
+  --lb-rand: var(--ps-rand, var(--color-rand)); --lb-gedempt: var(--ps-gedempt, var(--color-gedempt));
+  --lb-nu: var(--ps-nu, var(--color-accent)); --lb-geel: var(--ps-wr, #f5c542);
+  display: block; width: 100%; text-align: left; background: var(--lb-vlak); border: 1px solid var(--lb-rand);
+  border-radius: 0.9em; padding: 0.7em 0.9em; font-variant-numeric: tabular-nums; color: inherit; font: inherit;
+}
+.lb.kiesbaar { cursor: pointer; }
+.lb.kiesbaar:hover { border-color: var(--lb-nu); }
+.lb.klaar { opacity: 0.85; }
+.lb-kop { display: flex; align-items: baseline; gap: 0.6em; margin-bottom: 0.35em; }
+.lb-kop b { font-size: 1.05em; }
+.lb-ronde { color: var(--lb-gedempt); font-size: 0.85em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+.lb-status { margin-left: auto; font-size: 0.75em; padding: 0.1em 0.6em; border-radius: 99em; background: var(--lb-vlak2); color: var(--lb-gedempt); white-space: nowrap; }
+.lb-status.bezig { background: color-mix(in srgb, var(--lb-nu) 22%, transparent); color: var(--lb-nu); }
+.lb-status.klaar { background: color-mix(in srgb, var(--lb-geel) 20%, transparent); color: var(--lb-geel); }
+.lb-kolommen, .lb-sp { display: grid; grid-template-columns: 1.1em 1fr repeat(var(--lb-n, 2), auto); align-items: center; column-gap: 0.7em; }
+.lb-kolommen { font-size: 0.7em; color: var(--lb-gedempt); text-transform: uppercase; letter-spacing: 0.05em; }
+.lb-kolommen > span:first-child { grid-column: 1 / 3; }
+.lb-kolommen > span:not(:first-child), .lb-getal { min-width: 1.6em; text-align: center; }
+.lb-kolommen > span:last-child, .lb-rest { min-width: 2.4em; text-align: right; }
+.lb:has(.lb-sets) .lb-kolommen, .lb:has(.lb-sets) .lb-sp { --lb-n: 3; }
+.lb-sp { padding: 0.25em 0; }
+.lb-sp + .lb-sp { border-top: 1px solid var(--lb-rand); }
+.lb-pijl { color: var(--lb-nu); font-size: 0.8em; }
+.lb-naam { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.lb-gooier { display: block; font-weight: 400; font-size: 0.75em; color: var(--lb-gedempt); }
+.lb-sp.aan .lb-naam { color: var(--lb-nu); }
+.lb-sp.win .lb-naam { color: var(--lb-geel); }
+.lb-sp.verlies .lb-naam { color: var(--lb-gedempt); font-weight: 400; }
+.lb-getal { font-weight: 700; }
+.lb-rest { font-size: 1.6em; font-weight: 800; line-height: 1.1; }
+.lb-sp.aan .lb-rest { color: var(--lb-nu); }
+.lb-voet { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.2em 1em; margin-top: 0.35em; font-size: 0.8em; color: var(--lb-gedempt); }
+.lb-voet b { color: var(--ps-tekst, var(--color-tekst)); }
+.lb-voet b.hoog { color: var(--lb-geel); }
+.lb-voet b.bust { color: var(--color-gevaar, #e5484d); }
+.live-puls { width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--color-gedempt); display: inline-block; }
+.live-puls.aan { background: #e5484d; animation: live-puls 1.6s ease-in-out infinite; }
+@keyframes live-puls { 50% { opacity: 0.35; } }

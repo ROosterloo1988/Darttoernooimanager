@@ -9,6 +9,8 @@
  */
 import { x01Toestand, type Beurt, type LegStart, type X01Toestand } from "./x01.ts";
 import type { X01Format } from "./bord.ts";
+import { koResolve, roundName, schemaTitel, type Stand } from "./index.ts";
+import { leesPouleSleutel } from "./poulestand.ts";
 
 export type LiveBeurt = Omit<Beurt, "id" | "ongedaan">;
 export type LiveWedstrijd = {
@@ -107,4 +109,35 @@ export function beurtTekst(l: LiveBord["laatste"]): string {
   if (l.bust) return "Bust";
   if (l.uit) return "Uit " + l.score;
   return String(l.score);
+}
+
+/** Leden per deelnemer uit de stand (koppels); bij enkel leeg, dan is de deelnemer zelf de gooier. */
+export function ledenUitStand(st: Pick<Stand, "players"> | null | undefined): Record<string, string[]> {
+  const uit: Record<string, string[]> = {};
+  for (const p of st?.players ?? []) if (p.leden?.length) uit[p.id] = p.leden;
+  return uit;
+}
+
+/** De borden zoals live_ophalen/scherm_ophalen ze geeft, als korte standen. t = 0: elk bericht is nieuwer. */
+export function bordenUit(ws: LiveWedstrijd[] | null | undefined, leden?: Record<string, string[]>): LiveBord[] {
+  let lijst: LiveBord[] = [];
+  for (const w of ws ?? []) {
+    try { lijst = bordBijwerken(lijst, liveBord(w, liveToestand(w, leden), 0)); } catch { /* onleesbare wedstrijd overslaan */ }
+  }
+  return lijst;
+}
+
+/** "Poule B" of "Winnaarsronde – Halve finale" voor een wedstrijdsleutel. */
+export function rondeLabel(st: Stand | null | undefined, sleutel: string): string {
+  const p = leesPouleSleutel(sleutel);
+  if (p) return "Poule " + p.poule;
+  if (!st?.ko) return "";
+  const d = koResolve(st).map[sleutel];
+  if (!d) return "";
+  return schemaTitel(d.br) + " – " + (d.third ? "3e/4e plaats" : roundName(d.size, d.r));
+}
+
+/** Kort formaat: "501 · best of 5" of "501 · 3 sets". */
+export function formatKort(f: X01Format): string {
+  return f.start + " · " + (f.sets > 1 ? `best of ${f.sets} sets` : `best of ${f.legs}`);
 }
