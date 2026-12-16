@@ -15,22 +15,32 @@ const PEIL_MS = 20_000;
 
 type Verbinding = "verbonden" | "bezig" | "geen";
 
-export function Bordtablet({ code }: { code: string | null }) {
+export function Bordtablet({ code: qrCode }: { code: string | null }) {
   const [token, setToken] = useState<string | null | undefined>(undefined); // undefined = nog niet gelezen
+  // de code uit de QR-link wordt één keer gebruikt (niet opnieuw na ontkoppelen)
+  const [code, setCode] = useState(qrCode);
   const [melding, setMelding] = useState<string | null>(null);
   useEffect(() => {
-    setToken(localStorage.getItem(TOKEN));
-  }, []);
+    const oud = localStorage.getItem(TOKEN);
+    if (oud && qrCode) {
+      // nieuwe QR-code gescand op een gekoppelde tablet: eerst de oude koppeling opheffen
+      localStorage.removeItem(TOKEN);
+      void fetch("/api/bord/ontkoppelen", { method: "POST", headers: { Authorization: "Bearer " + oud } }).catch(() => null);
+      setToken(null);
+    } else setToken(oud);
+  }, [qrCode]);
 
   const gekoppeld = (t: string) => {
     localStorage.setItem(TOKEN, t);
     setMelding(null);
+    setCode(null);
     setToken(t);
     if (location.search) history.replaceState(null, "", "/bord");
   };
   const ontkoppeld = (tekst: string | null) => {
     localStorage.removeItem(TOKEN);
     setMelding(tekst);
+    setCode(null);
     setToken(null);
   };
 

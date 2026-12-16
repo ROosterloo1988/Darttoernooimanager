@@ -35,13 +35,22 @@ export function BordenBeheer({ toernooi, modus, regels, zonderBord, aantal }: {
       wacht = setTimeout(() => { wacht = null; laatst = Date.now(); router.refresh(); }, nog);
     };
     const filter = `toernooi_id=eq.${toernooi}`;
-    const ch = sb.channel("borden:" + toernooi)
-      .on("postgres_changes", { event: "*", schema: "public", table: "bord_apparaten", filter }, ververs)
-      .on("postgres_changes", { event: "*", schema: "public", table: "toernooi_borden", filter }, ververs)
-      .on("postgres_changes", { event: "*", schema: "public", table: "toernooi_stand", filter }, ververs)
-      .subscribe();
+    let ch: ReturnType<typeof sb.channel> | null = null, gestopt = false;
+    (async () => {
+      // eerst het inlogtoken aan realtime geven, anders filtert de beveiliging (RLS) alle wijzigingen weg
+      const { data } = await sb.auth.getSession();
+      if (gestopt) return;
+      if (data.session) await sb.realtime.setAuth(data.session.access_token);
+      ch = sb.channel("borden-" + toernooi)
+        .on("postgres_changes", { event: "*", schema: "public", table: "bord_apparaten", filter }, ververs)
+        .on("postgres_changes", { event: "*", schema: "public", table: "toernooi_borden", filter }, ververs)
+        .on("postgres_changes", { event: "*", schema: "public", table: "toernooi_stand", filter }, ververs)
+        .subscribe();
+    })();
+    // elke 5 s de online-status bijwerken, elke 30 s (terugval) verversen
     const t = setInterval(() => setTik((x) => x + 1), 5000);
-    return () => { if (wacht) clearTimeout(wacht); clearInterval(t); void sb.removeChannel(ch); };
+    const iv = setInterval(ververs, 30000);
+    return () => { gestopt = true; if (wacht) clearTimeout(wacht); clearInterval(t); clearInterval(iv); if (ch) void sb.removeChannel(ch); };
   }, [toernooi, router]);
 
   // koppelvenster sluiten zodra er een (andere) tablet aan dat bord hangt
