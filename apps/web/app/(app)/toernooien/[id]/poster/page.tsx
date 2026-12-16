@@ -92,9 +92,9 @@ export default async function Poster({ params, searchParams }: PageProps<"/toern
             <h1 style={{ fontSize: `${titelMaat.toFixed(2)}cqw` }} className={`font-black uppercase leading-[1.02] tracking-tight break-words ${licht ? "" : "drop-shadow-[0_0.6cqw_1.2cqw_rgba(0,0,0,0.6)]"}`}>
               {t.naam}
             </h1>
-            <div className={`flex flex-wrap justify-center gap-[1.4cqw] font-semibold ${heelKrap ? "mt-[1.8cqw] text-[2.8cqw]" : "mt-[2.6cqw] text-[3.1cqw]"}`}>
-              <span className={`rounded-full px-[3cqw] py-[0.9cqw] first-letter:uppercase ${pil}`}>{datumLang(t.datum)}{tijd ? ` · ${tijd}` : ""}</span>
-              {t.locatie && <span className={`rounded-full px-[3cqw] py-[0.9cqw] ${pil}`}>{t.locatie}</span>}
+            <div className={`flex flex-wrap justify-center font-semibold ${heelKrap ? "mt-[1.8cqw] gap-[1cqw] text-[2.5cqw]" : "mt-[2.6cqw] gap-[1.4cqw] text-[3.1cqw]"}`}>
+              <span className={`rounded-full py-[0.9cqw] first-letter:uppercase ${heelKrap ? "px-[2.2cqw]" : "px-[3cqw]"} ${pil}`}>{datumLang(t.datum)}{tijd ? ` · ${tijd}` : ""}</span>
+              {t.locatie && <span className={`rounded-full py-[0.9cqw] ${heelKrap ? "px-[2.2cqw]" : "px-[3cqw]"} ${pil}`}>{t.locatie}</span>}
             </div>
             {opmerking && (
               <p data-poster-opmerking className={`mx-auto max-w-[80cqw] whitespace-pre-line ${heelKrap ? "mt-[1.6cqw] text-[2.6cqw]" : "mt-[2.2cqw] text-[2.9cqw]"} font-medium leading-snug ${licht ? "text-neutral-700" : "text-white/85"}`}>
