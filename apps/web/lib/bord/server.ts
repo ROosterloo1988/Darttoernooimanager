@@ -1,10 +1,12 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
-import { bordWeergave, type X01Format } from "@dart/logica/bord";
-import type { Stand } from "@dart/logica";
+import { bordWeergave, type Formats, type X01Format } from "@dart/logica/bord";
+import { koResolve, koSetWinner, normaliseer, spelerNaam, type Stand } from "@dart/logica";
+import { ledenVan } from "@dart/logica/deelnemers";
+import { x01Toestand, type X01Invoer } from "@dart/logica/x01";
 import { maakAdminClient } from "@/lib/supabase/admin";
-import type { BordAntwoord, BordFout, BordWedstrijdRij } from "./types";
+import type { BeurtenAntwoord, BeurtenVerzoek, BordAntwoord, BordFout, BordWedstrijdRij } from "./types";
 
 /*
  * Server van de bordtablet. Een tablet heeft geen account maar een apparaattoken (Authorization: Bearer).
@@ -45,11 +47,10 @@ export function teVaak(sleutel: string, max = 20, ms = 10 * 60_000): boolean {
 
 type Ruw = {
   apparaat: { id: string; naam: string; bord: number | null; kanaal: string };
-  toernooi: { id: string; naam: string; status: string; type: "enkel" | "koppels"; modus: string; speelformat: { startscore?: number } | null };
+  toernooi: { id: string; naam: string; status: string; type: "enkel" | "koppels"; modus: string; speelformat: { startscore?: number } | null; formats: Formats | null };
   bord_modus: "tablet" | "handmatig" | null;
   stand: Stand | null;
   personen: Record<string, string> | null;
-  wedstrijd: BordWedstrijdRij | null;
 };
 
 /**
@@ -68,7 +69,7 @@ export async function bordVoorTablet(token: string, status: unknown): Promise<Bo
   const startscore = Number(r.toernooi.speelformat?.startscore) || 501;
   const afgerond = r.toernooi.status === "afgerond";
   const stand = r.toernooi.status === "bezig" || afgerond ? r.stand : null;
-  const weergave = afgerond ? ({ soort: "klaar" } as const) : bordWeergave(stand, r.apparaat.bord, startscore);
+  const weergave = afgerond ? ({ soort: "klaar" } as const) : bordWeergave(stand, r.apparaat.bord, startscore, r.toernooi.formats);
 
   let wedstrijd: BordWedstrijdRij | null = null;
   if (r.apparaat.bord != null && r.bord_modus === "tablet" && !afgerond) {
@@ -94,4 +95,93 @@ export async function bordVoorTablet(token: string, status: unknown): Promise<Bo
     personen: r.personen ?? {},
     serverTijd: new Date().toISOString(),
   };
+}
+
+/* ---------------- fase 4: beurten en bevestigen ---------------- */
+
+type Info = { wedstrijd: BordWedstrijdRij; stand: Stand | null; versie: number; bord: number };
+
+async function info(sb: NonNullable<ReturnType<typeof maakAdminClient>>, hash: string, wedstrijd: string): Promise<Info> {
+  const { data, error } = await sb.rpc("bord_api_bevestig_info", { p_token_hash: hash, p_wedstrijd: wedstrijd });
+  if (error) throw new BordApiFout(error.code === "42501" ? 403 : error.code === "28000" ? 401 : 400, error.message);
+  return data as Info;
+}
+
+export class BordApiFout extends Error {
+  constructor(public status: number, bericht: string) { super(bericht); }
+}
+
+/** X01-invoer van een wedstrijd: format en spelers (leden) uit de stand. */
+function invoer(w: BordWedstrijdRij, st: Stand | null, v: Pick<BeurtenVerzoek, "begint" | "legStarts" | "beurten">): X01Invoer {
+  const partij = (id: string) => ({ id, leden: st ? ledenVan(st, id) : [id] });
+  return { format: w.format, a: partij(w.deelnemer_a), b: partij(w.deelnemer_b), begint: v.begint, legStarts: v.legStarts, beurten: v.beurten };
+}
+
+/** Beurten van de tablet narekenen en opslaan. */
+export async function beurtenOpslaan(token: string, v: BeurtenVerzoek): Promise<BeurtenAntwoord> {
+  const sb = maakAdminClient();
+  if (!sb) throw new Error(GEEN_SLEUTEL);
+  const hash = tokenHash(token);
+  const { wedstrijd: w, stand } = await info(sb, hash, v.wedstrijd);
+  const inv = invoer(w, stand, v);
+  const t = x01Toestand(inv);
+  if (t.fouten.length) throw new BordApiFout(400, t.fouten[0]);
+  const berekend = new Map(t.legs.flatMap((l) => l.beurten).map((b) => [b.id, b]));
+  const beurten = v.beurten.map((b) => {
+    const x = berekend.get(b.id);
+    return {
+      id: b.id, set_nr: b.set, leg_nr: b.leg, volgnr: b.nr, deelnemer: b.deelnemer, persoon_id: b.persoon, score: b.score,
+      rest_voor: x?.restVoor ?? 0, bust: x?.bust ?? false, uitgegooid: x?.uit ?? false, darts: x?.dartsTeller ?? 3,
+      darts_op_dubbel: b.dubbel ?? null, ongedaan: !!b.ongedaan || !x,
+    };
+  });
+  const legs = t.legs.map((l) => ({
+    set_nr: l.set, leg_nr: l.leg, begint: l.begint, startspelers: l.startspelers ?? {}, winnaar: l.winnaar,
+    darts: l.winnaar ? l.darts[l.winnaar] : null,
+  }));
+  const actief = v.beurten.some((b) => !b.ongedaan);
+  const uitkomst = {
+    status: t.klaar ? "uitgespeeld" : v.begint || actief ? "bezig" : "klaar",
+    winnaar: t.winnaar,
+    legs_a: t.legsTotaal[w.deelnemer_a] ?? 0, legs_b: t.legsTotaal[w.deelnemer_b] ?? 0,
+    sets_a: t.setsGewonnen[w.deelnemer_a] ?? 0, sets_b: t.setsGewonnen[w.deelnemer_b] ?? 0,
+  };
+  const { data, error } = await sb.rpc("bord_api_beurten", {
+    p_token_hash: hash, p_wedstrijd: v.wedstrijd, p_versie: v.versie, p_begint: v.begint,
+    p_legs: legs, p_beurten: beurten, p_uitkomst: uitkomst,
+  });
+  if (error) throw new BordApiFout(error.code === "42501" ? 403 : 400, error.message);
+  return data as BeurtenAntwoord;
+}
+
+/** Uitslag bevestigen: winnaar in de toernooistand (koSetWinner), met versiecontrole en een paar pogingen. */
+export async function bevestigen(token: string, wedstrijd: string): Promise<{ ok: true }> {
+  const sb = maakAdminClient();
+  if (!sb) throw new Error(GEEN_SLEUTEL);
+  const hash = tokenHash(token);
+  for (let poging = 0; poging < 4; poging++) {
+    const { wedstrijd: w, stand, versie, bord } = await info(sb, hash, wedstrijd);
+    if (w.status === "bevestigd") return { ok: true };
+    if (w.status !== "uitgespeeld" || !w.winnaar) throw new BordApiFout(409, "Deze wedstrijd is nog niet uitgespeeld.");
+    if (!stand?.ko) throw new BordApiFout(409, "De knock-out bestaat niet (meer).");
+    const st = normaliseer(stand);
+    const d = koResolve(st).map[w.sleutel];
+    if (!d || !d.ready || !d.players.includes(w.deelnemer_a) || !d.players.includes(w.deelnemer_b)) {
+      throw new BordApiFout(409, "Deze wedstrijd staat niet meer zo in het schema. Vraag de wedstrijdtafel om de uitslag in te voeren.");
+    }
+    if (d.winner !== w.winnaar) {
+      const r = koSetWinner(st, w.sleutel, w.winnaar);
+      if (r !== true) throw new BordApiFout(409, r);
+    }
+    const verliezer = w.winnaar === w.deelnemer_a ? w.deelnemer_b : w.deelnemer_a;
+    const [lw, lv] = w.winnaar === w.deelnemer_a ? [w.legs_a, w.legs_b] : [w.legs_b, w.legs_a];
+    const [sw, sv] = w.winnaar === w.deelnemer_a ? [w.sets_a, w.sets_b] : [w.sets_b, w.sets_a];
+    const uitslag = w.format.sets > 1 ? `${sw}–${sv} in sets` : `${lw}–${lv}`;
+    const label = `Bord ${bord} (tablet): ${spelerNaam(st, w.winnaar)} wint ${uitslag} van ${spelerNaam(st, verliezer)}`;
+    const { data, error } = await sb.rpc("bord_api_uitslag", { p_token_hash: hash, p_wedstrijd: wedstrijd, p_versie: versie, p_stand: st, p_label: label });
+    if (error) throw new BordApiFout(400, error.message);
+    if ((data as { ok: boolean }).ok) return { ok: true };
+    // de stand is net gewijzigd (bijv. aan de wedstrijdtafel): opnieuw proberen met de nieuwe stand
+  }
+  throw new BordApiFout(409, "De toernooistand verandert steeds; probeer het zo opnieuw.");
 }

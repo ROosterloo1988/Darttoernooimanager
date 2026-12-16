@@ -1,5 +1,6 @@
 /* Gedeelde types van de tablet-API (/api/bord). Geen serverimports: ook de tablet gebruikt dit. */
 import type { BordWeergave, X01Format } from "@dart/logica/bord";
+import type { Beurt, LegStart } from "@dart/logica/x01";
 
 export type BordWedstrijdRij = {
   id: string;
@@ -12,7 +13,20 @@ export type BordWedstrijdRij = {
   teller_persoon: string | null;
   status: "klaar" | "bezig" | "uitgespeeld" | "bevestigd" | "geannuleerd";
   versie: number;
+  begint: string | null;
+  winnaar: string | null;
+  legs_a: number; legs_b: number; sets_a: number; sets_b: number;
+  /** koppels: per leg wie van elk koppel begint */
+  legs: LegStart[];
+  /** alle beurten, ook ongedaan gemaakte (ids van de tablet) */
+  beurten: Beurt[];
 };
+
+/** Wat de tablet stuurt na elke beurt: de hele lijst (opnieuw sturen is veilig). */
+export type BeurtenVerzoek = { wedstrijd: string; versie: number; begint: string | null; legStarts: LegStart[]; beurten: Beurt[] };
+export type BeurtenAntwoord =
+  | { ok: true; wedstrijd: BordWedstrijdRij }
+  | { ok: false; reden: "versie" | "bevestigd" | "vervallen"; wedstrijd: BordWedstrijdRij };
 
 export type BordAntwoord = {
   apparaat: { id: string; naam: string; bord: number | null };
