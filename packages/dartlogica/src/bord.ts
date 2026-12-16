@@ -8,6 +8,7 @@
  */
 import { koKlaar, koResolve, poolSchedule, wedstrijdLabel, type Stand, type Wedstrijd } from "./index.ts";
 import { ledenVan } from "./deelnemers.ts";
+import { pouleWedstrijden, uitslagTekst } from "./poulestand.ts";
 
 /** Speelformat van één wedstrijd (X01). Vastgelegd bij het klaarzetten. */
 export type X01Format = {
@@ -31,13 +32,14 @@ export type BordWedstrijd = {
   format: X01Format;
 };
 
-export type PouleRegel = { nr: number; a: string; b: string; teller: string | null };
+export type PouleRegel = { nr: number; sleutel: string; a: string; b: string; teller: string | null; uitslag: string | null; winnaar: string | null };
 
 export type BordWeergave =
   | { soort: "geen-bord" }                    // tablet hangt (nog) niet aan een bestaand bord
   | { soort: "voor-start" }                   // inschrijven/inchecken
   | { soort: "indeling" }                     // poule-indeling wordt gemaakt
-  | { soort: "poules"; poules: { naam: string; klaar: boolean; schema: PouleRegel[] }[] }
+  // poulefase; `huidig` = de poulewedstrijd die nu op dit bord gespeeld wordt (alleen zinvol met een tablet)
+  | { soort: "poules"; poules: { naam: string; klaar: boolean; schema: PouleRegel[] }[]; huidig: BordWedstrijd | null }
   | { soort: "wedstrijd"; wedstrijd: BordWedstrijd }
   | { soort: "wachten"; nogTeSpelen: number }
   | { soort: "bord-uit" }                     // bord staat uit aan de wedstrijdtafel
@@ -86,19 +88,39 @@ export function bordWeergave(st: Stand | null | undefined, n: number | null, sta
   if (n == null || n < 1 || n > st.settings.boards) return { soort: "geen-bord" };
   if (st.phase === "pools") return { soort: "indeling" };
   if (st.phase === "poolplay") {
-    const poules = st.pools
-      .filter((p) => p.board === n)
-      .map((p) => ({
+    const mijn = st.pools.filter((p) => p.board === n);
+    let huidig: BordWedstrijd | null = null;
+    const poules = mijn.map((p) => {
+      const klaar = p.players.length > 0 && p.ranking.length === p.players.length;
+      const ws = pouleWedstrijden(p);
+      const open = klaar ? undefined : ws.find((w) => !w.uitslag);
+      if (!huidig && open) {
+        huidig = {
+          sleutel: open.sleutel,
+          ronde: `Poule ${p.name} · wedstrijd ${open.nr} van ${ws.length}`,
+          finale: false,
+          a: deelnemer(st, open.a),
+          b: deelnemer(st, open.b),
+          teller: open.teller == null ? null : deelnemer(st, open.teller),
+          tellerWaarom: open.teller == null ? "Iemand van buiten de poule telt" : "Volgens het poule-schema",
+          format: formatVoor(st, startscore, null, formats),
+        };
+      }
+      return {
         naam: p.name,
-        klaar: p.players.length > 0 && p.ranking.length === p.players.length,
-        schema: poolSchedule(p.players).map((g, i) => ({
-          nr: i + 1,
+        klaar,
+        schema: ws.map((g) => ({
+          nr: g.nr,
+          sleutel: g.sleutel,
           a: deelnemer(st, g.a).naam,
           b: deelnemer(st, g.b).naam,
-          teller: g.t == null ? null : deelnemer(st, g.t).naam,
+          teller: g.teller == null ? null : deelnemer(st, g.teller).naam,
+          uitslag: g.uitslag ? uitslagTekst(g.uitslag, g.a) : null,
+          winnaar: g.uitslag ? deelnemer(st, g.uitslag.w).naam : null,
         })),
-      }));
-    return { soort: "poules", poules };
+      };
+    });
+    return { soort: "poules", poules, huidig };
   }
   // knock-out
   const ko = st.ko;

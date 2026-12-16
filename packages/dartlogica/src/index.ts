@@ -13,10 +13,20 @@
 export type Fase = "register" | "pools" | "poolplay" | "knockout";
 /** Deelnemer: een speler, of (v2) een koppel met `leden` = de twee persoon-id's. Zie deelnemers.ts. */
 export type Speler = { id: string; name: string; leden?: string[] };
-export type Poule = { name: string; board: number; players: string[]; ranking: string[] };
+/** Uitslag van een poulewedstrijd (v2, optioneel; alleen bij scoren op de tablet). a/b zoals in het schema.
+ *  la/lb = gewonnen legs, sa/sb = gewonnen sets (als er sets zijn), pa/da en pb/db = punten en darts (gemiddelde). */
+export type PouleUitslag = { a: string; b: string; w: string; la: number; lb: number; sa?: number; sb?: number; pa?: number; da?: number; pb?: number; db?: number };
+export type Poule = {
+  name: string; board: number; players: string[]; ranking: string[];
+  uitslagen?: Record<string, PouleUitslag>;   // v2, optioneel: per wedstrijdnummer in het schema (1, 2, …)
+  rankingBron?: "auto" | "handmatig";          // v2, optioneel: eindstand berekend uit de uitslagen of aangetikt
+};
+/** Volgorde bij gelijke punten (v2). Zie poulestand.ts. */
+export type Tiebreaker = "saldo" | "onderling" | "gemiddelde" | "legs";
 export type Instellingen = {
   boards: number; minutes: number; wCount: number; lCount: number; thirdW: boolean; thirdL: boolean;
   bestOfPool: number; bestOfKO: number; bestOfFinal: number; slipStats: boolean;
+  tiebreakers?: Tiebreaker[];                  // v2, optioneel; standaard saldo, onderling, gemiddelde, legs
 };
 export type Deelname = { pid: string; pool: number; place: number };
 export type SchemaKey = "W" | "L";
@@ -605,6 +615,12 @@ export function plaatsTikken(s: Stand, i: number, pid: string): ActieUitkomst {
   q.ranking.push(pid);
   if (q.ranking.length === q.players.length - 1) q.ranking.push(q.players.find(x => !q.ranking.includes(x)) as string);
   return true;
+}
+/** v2: aangetikt aan de wedstrijdtafel → de eindstand is "handmatig" en gaat vóór de berekende stand. */
+export function plaatsTikkenHandmatig(s: Stand, i: number, pid: string): ActieUitkomst {
+  const r = plaatsTikken(s, i, pid);
+  if (r === true) s.pools[i].rankingBron = "handmatig";
+  return r;
 }
 /** Aantal borden wijzigen (zoals de +/− knop in de offline app). */
 export function bordenZetten(s: Stand, v: number): ActieUitkomst {
