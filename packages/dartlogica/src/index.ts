@@ -8,6 +8,7 @@
  *
  * Alleen "erasable" TypeScript (geen enums e.d.), zodat Node dit bestand direct kan draaien.
  */
+import { deelnemerSterkte } from "./poulestand.ts";
 
 /* ---------- typen (JSON-formaat van de offline app, v1) ---------- */
 export type Fase = "register" | "pools" | "poolplay" | "knockout";
@@ -233,9 +234,12 @@ export function qualifiers(pools: Poule[], w: number, l: number): { W: Deelname[
    Harde eis: spelers uit dezelfde poule (k stuks) in verschillende delen van het schema
    (k=2: verschillende helften -> pas in de finale; k=3/4: verschillende kwarten; ...).
    Daarna: geen twee 'beste plaatsen' (poulewinnaars) tegen elkaar in ronde 1, vrijlotingen naar
-   de best geplaatsten, en beste plaatsen zo goed mogelijk verspreid. */
-export function buildBracket(ents: Deelname[], rnd?: Rnd, budget?: number): { size: number; slots: (string | null)[]; cost: number } {
+   de best geplaatsten, en beste plaatsen zo goed mogelijk verspreid.
+   sterkte (v2, optioneel; zie deelnemerSterkte): bij dezelfde plek gaan vrijlotingen naar de sterkste poule-uitslag.
+   Zonder sterkte (of bij gelijke sterkte) beslist het lot. */
+export function buildBracket(ents: Deelname[], rnd?: Rnd, budget?: number, sterkte?: Record<string, number> | null): { size: number; slots: (string | null)[]; cost: number } {
   rnd = rnd || Math.random; budget = budget || 300;
+  const rang = ents.map(e => sterkte && e.pid in sterkte ? sterkte[e.pid] : 0);
   const M = ents.length;
   if (M < 2) return { size: M, slots: ents.map(e => e.pid), cost: 0 };
   const S = nextPow2(M), R = log2(S), order = seedOrder(S);
@@ -259,13 +263,14 @@ export function buildBracket(ents: Deelname[], rnd?: Rnd, budget?: number): { si
       if (x >= 0 && y >= 0) { if (place[x] === top && place[y] === top) med++; else if (place[x] === place[y]) soft += 2; }
       else { const h = x >= 0 ? x : y; bye[h] = true; holders.push(h); }
     }
-    for (const h of holders) for (let i = 0; i < M; i++) if (!bye[i] && place[i] < place[h]) med++;
+    let zwak = 0;
+    for (const h of holders) for (let i = 0; i < M; i++) if (!bye[i]) { if (place[i] < place[h]) med++; else if (place[i] === place[h] && rang[i] < rang[h]) zwak++; }
     for (let d = 1; d < R; d++) {
       const sh = R - d, cnt = new Array(1 << d).fill(0);
       for (let i = 0; i < M; i++) if (place[i] === top) cnt[slotOf[i] >> sh]++;
       for (const c of cnt) soft += c * c;
     }
-    return hard * 1e9 + med * 1e5 + soft;
+    return hard * 1e9 + med * 1e5 + zwak * 1e4 + soft;
   }
   function swap(i: number, j: number) { const a = slotOf[i], b = slotOf[j]; slotOf[i] = b; slotOf[j] = a; slots[a] = j; slots[b] = i; }
   const deadline = Date.now() + budget; let best: number[] | null = null, bestCost = Infinity;
@@ -283,7 +288,7 @@ export function buildBracket(ents: Deelname[], rnd?: Rnd, budget?: number): { si
       if (att > 0 && Date.now() > deadline) break;
     }
     if (cur < bestCost) { bestCost = cur; best = slots.slice(); }
-    if (bestCost < 1e5 && att >= 3) break;
+    if (bestCost < (sterkte ? 1e4 : 1e5) && att >= 3) break;
     if (Date.now() > deadline) break;
   }
   return { size: S, slots: (best as number[]).map(i => i >= 0 ? ents[i].pid : null), cost: bestCost };
@@ -528,10 +533,10 @@ export function koBracketState(st: Stand, res: Afgeleid, key: SchemaKey): Schema
 }
 export function koGenerate(st: Stand, rnd?: Rnd): true | string {
   if (!st.pools.length || st.pools.some(p => p.ranking.length !== p.players.length)) return "Nog niet alle poules zijn afgerond.";
-  const s = st.settings, q = qualifiers(st.pools, s.wCount, s.lCount);
+  const s = st.settings, q = qualifiers(st.pools, s.wCount, s.lCount), sterkte = deelnemerSterkte(st.pools);
   const mk = (key: SchemaKey, title: string, ents: Deelname[], third: boolean): Schema | null => {
     if (!ents.length) return null;
-    const b = buildBracket(ents, rnd);
+    const b = buildBracket(ents, rnd, undefined, sterkte);
     return { key, title, size: b.size, slots: b.slots, ent: ents, third: !!third };
   };
   st.ko = {
@@ -544,7 +549,7 @@ export function koRebuild(st: Stand, key: SchemaKey, rnd?: Rnd): true | string {
   const ko = st.ko as KnockOut, br = ko.brackets[key]; if (!br) return "Geen schema.";
   const res = koResolve(st);
   if (res.list.some(d => d.br === key && d.winner && !d.bye)) return "Er zijn al uitslagen in dit schema.";
-  const b = buildBracket(br.ent, rnd); br.size = b.size; br.slots = b.slots;
+  const b = buildBracket(br.ent, rnd, undefined, deelnemerSterkte(st.pools)); br.size = b.size; br.slots = b.slots;
   for (const id in ko.m) if (id.startsWith(key + ":")) delete ko.m[id];
   for (const bd of ko.boards) if (bd.matchId && bd.matchId.startsWith(key + ":")) bd.matchId = null;
   koRefresh(st); return true;

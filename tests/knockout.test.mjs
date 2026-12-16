@@ -3,6 +3,8 @@
 import { nieuweStand, normaliseer, poulesLoten, plaatsTikken, koGenerate, koResolve, koSetWinner, bestOfVoor, rondeSleutel, koRondes } from '../packages/dartlogica/src/index.ts';
 import { bordWeergave, koLopendTerugzetten } from '../packages/dartlogica/src/bord.ts';
 import { maakAfdrukken } from '../packages/dartlogica/src/afdrukken.ts';
+import { pouleWedstrijden, pouleAutoStand, deelnemerSterkte } from '../packages/dartlogica/src/poulestand.ts';
+import { koRebuild, qualifiers } from '../packages/dartlogica/src/index.ts';
 
 let fouten = 0, checks = 0;
 const ok = (c, m) => { checks++; if (c) console.log('  ✓ ' + m); else { fouten++; console.log('  ✗ FOUT: ' + m); } };
@@ -83,6 +85,50 @@ ok(koLopendTerugzetten(st2, n, h, dh.players[0], dh.players[1]) === false, 'halv
 ok(koLopendTerugzetten(st, n, 'W:9:9', 'x', 'y') === false, 'onbekende wedstrijd: niets');
 const st3 = kopie(st); st3.phase = 'poolplay';
 ok(koLopendTerugzetten(st3, n, h, dh.players[0], dh.players[1]) === false, 'niet in de knock-out: niets');
+
+console.log('\nVrijlotingen naar de sterkste poule-uitslag');
+/** 24 spelers, 6 poules van 4, 2 door: 12 in een schema van 16, dus 4 vrijlotingen voor 6 poulewinnaars.
+ *  Elke poule: de eerste speler wint alles. In de poules uit `ruim` wint de winnaar 2-0, anders 2-1. */
+function sterkteStand(ruim, rnd = () => 0.5, compleet = true) {
+  const st = normaliseer(nieuweStand('Test'));
+  for (let i = 0; i < 24; i++) st.players.push({ id: 'p' + i, name: 'Speler ' + i });
+  st.settings.boards = 4; st.settings.wCount = 2; st.settings.lCount = 0;
+  poulesLoten(st, [4, 4, 4, 4, 4, 4], () => 0.4); st.phase = 'poolplay';
+  st.pools.forEach((p, pi) => {
+    p.uitslagen = {};
+    const ws = pouleWedstrijden(p);
+    ws.forEach((w, k) => {
+      if (!compleet && pi === 0 && k === ws.length - 1) return;
+      const ia = p.players.indexOf(w.a), ib = p.players.indexOf(w.b), wint = ia < ib ? w.a : w.b;
+      const krap = ia !== 0 && ib !== 0 ? false : !ruim.includes(pi);
+      p.uitslagen[String(w.nr)] = { a: w.a, b: w.b, w: wint, la: wint === w.a ? 2 : (krap ? 1 : 0), lb: wint === w.b ? 2 : (krap ? 1 : 0) };
+    });
+    pouleAutoStand(st, pi);
+  });
+  if (compleet) { koGenerate(st, rnd); st.phase = 'knockout'; }
+  return st;
+}
+const vrijVan = (st) => koResolve(st).list.filter((d) => d.br === 'W' && d.bye).map((d) => d.winner).sort();
+const winnaars = (st, ruim) => ruim.map((pi) => st.pools[pi].players[0]).sort();
+let goed = 0;
+for (let seed = 1; seed <= 12; seed++) {
+  let x = seed; const rnd = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
+  const ruim = [[0, 1, 2, 3], [2, 3, 4, 5], [0, 2, 4, 5]][seed % 3];
+  const s = sterkteStand(ruim, rnd);
+  if (JSON.stringify(vrijVan(s)) === JSON.stringify(winnaars(s, ruim))) goed++;
+}
+ok(goed === 12, `vrijlotingen naar de 4 winnaars met het beste legsaldo (${goed}/12 seeds)`);
+st = sterkteStand([1, 3, 4, 5]);
+const pouleVan = {}; st.pools.forEach((p, pi) => p.players.forEach((id) => (pouleVan[id] = pi)));
+const helft = {}; st.ko.brackets.W.slots.forEach((id, s) => { if (id) (helft[pouleVan[id]] ??= []).push(s >> 3); });
+ok(Object.values(helft).every((h) => h.length === 2 && h[0] !== h[1]), 'spelers uit dezelfde poule blijven in verschillende helften');
+ok(koRebuild(st, 'W', () => 0.9) === true && JSON.stringify(vrijVan(st)) === JSON.stringify(winnaars(st, [1, 3, 4, 5])), 'opnieuw indelen houdt de vrijlotingen bij de sterkste winnaars');
+const sterk = deelnemerSterkte(st.pools);
+ok(sterk && sterk[st.pools[1].players[0]] === sterk[st.pools[3].players[0]] && sterk[st.pools[1].players[0]] < sterk[st.pools[0].players[0]], 'gelijke uitslag: gelijke rang; 2-0 sterker dan 2-1');
+ok(deelnemerSterkte(sterkteStand([0], undefined, false).pools) === null, 'poule niet volledig gespeeld: geen sterkte (het lot beslist)');
+ok(deelnemerSterkte(koStand().pools) === null, 'aangetikte eindstanden zonder uitslagen: geen sterkte');
+const zonder = koStand();
+ok(koResolve(zonder).list.filter((d) => d.bye).length === 0 && qualifiers(zonder.pools, 2, 0).W.length === 8, 'zonder uitslagen werkt het schema zoals voorheen');
 
 console.log(`\n${checks - fouten}/${checks} controles geslaagd`);
 process.exit(fouten ? 1 : 0);

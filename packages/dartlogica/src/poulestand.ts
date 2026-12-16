@@ -150,6 +150,33 @@ export function pouleAutoStand(st: Stand, i: number, ookHandmatig = false): bool
 }
 
 /**
+ * Sterkte van de deelnemers voor het knock-outschema: alleen gebruikt om spelers met dezelfde plek in hun poule
+ * onderling te vergelijken (welke poulewinnaar krijgt een vrijloting). Poules kunnen verschillend groot zijn, dus
+ * per gespeelde wedstrijd: eerst winstpercentage, dan legsaldo, dan gemiddelde, dan gewonnen legs.
+ * Geeft per deelnemer een rang (0 = sterkst; gelijke waarden dezelfde rang), of null als niet alle poules volledig
+ * met uitslagen gespeeld zijn (aangetikte eindstanden, of de offline modus): dan beslist het lot, zoals altijd.
+ */
+export function deelnemerSterkte(pools: Poule[]): Record<string, number> | null {
+  if (!pools.length) return null;
+  const sleutels: [string, number[]][] = [];
+  for (const p of pools) {
+    if (p.players.length < 2) continue;
+    const s = pouleStand(p);
+    if (!s.compleet) return null;
+    for (const r of s.rijen) {
+      const n = Math.max(1, r.gespeeld);
+      sleutels.push([r.id, [r.gewonnen / n, r.saldo / n, r.gemiddelde ?? -1, r.legsVoor / n]]);
+    }
+  }
+  if (!sleutels.length) return null;
+  const vergelijk = (x: number[], y: number[]) => { for (let i = 0; i < x.length; i++) if (Math.abs(x[i] - y[i]) > 1e-9) return y[i] - x[i]; return 0; };
+  sleutels.sort((x, y) => vergelijk(x[1], y[1]));
+  const rang: Record<string, number> = {};
+  sleutels.forEach(([id, k], i) => { rang[id] = i > 0 && vergelijk(sleutels[i - 1][1], k) === 0 ? rang[sleutels[i - 1][0]] : i; });
+  return rang;
+}
+
+/**
  * Uitslag van een poulewedstrijd vastleggen (bevestigen op de tablet). Controleert dat de wedstrijd in het schema
  * staat met dezelfde spelers en vult daarna de eindstand automatisch als de poule klaar is.
  * Geeft true, of een foutmelding.

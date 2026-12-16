@@ -81,6 +81,8 @@ Stand { v:1, name, phase: register|pools|poolplay|knockout, players:[{id,name}],
 - **Knock-out.**
   - `qualifiers` bepaalt wie doorgaat.
   - `buildBracket` doet de plaatsing, met byes en "zelfde poule pas in de finale".
+    Zijn alle poules met uitslagen gespeeld, dan krijgt het een sterkte mee (`deelnemerSterkte` in
+    `poulestand.ts`): bij dezelfde plek gaan byes naar de beste poule-uitslag. Anders beslist het lot.
   - `koResolve` leidt de wedstrijden af (id `W:r:i`, `L:r:i`, `W:T` voor de 3e plaats).
   - `koSetWinner` legt de winnaar vast.
   - `koRefresh` doet de bordtoewijzing en de tellers, met de **teller-regel** (`suggestTeller`): de verliezer
@@ -237,7 +239,7 @@ Poulewedstrijden hebben geen uitslag, alleen een eindvolgorde.
 | `node tests/wedstrijdstatistieken.test.mjs`, `node tests/statistieken-api.test.mjs`, `node tests/e2e/statistieken.e2e.mjs` | Statistieken (v2-fase 7): logica, opslaan + RLS, pagina's |
 | `node tests/live.test.mjs`, `node tests/live-api.test.mjs`, `node tests/e2e/live.e2e.mjs` | Live meekijken (v2-fase 8): logica, DB + realtime, telefoon en publieksscherm |
 | `node tests/live-belasting.mjs` | Belastingtest: 16 borden, 300 kijkers (verhoog eerst de realtime-limieten, zie `docs/v2/fase8.md`) |
-| `node tests/knockout.test.mjs`, `node tests/e2e/best-of.e2e.mjs` | Knock-out: best of per ronde en ongedaan met tablets (v2-fase 9) |
+| `node tests/knockout.test.mjs`, `node tests/e2e/best-of.e2e.mjs` | Knock-out: best of per ronde, ongedaan met tablets (v2-fase 9) en vrijlotingen op poule-uitslag (v2-fase 11) |
 | `node tests/e2e/oefenen.e2e.mjs` | Generale repetitie: oefentoernooi, reservetablet, draaiboek (v2-fase 10) |
 | `node tests/simulator/simulator.mjs [enkel\|koppels] [--seed=N] [--rustig]` | Simulator (v2-fase 9): virtuele tablets spelen een heel toernooi met storingen, daarna alles nagerekend |
 | `npm run test:offline` | Offline app |

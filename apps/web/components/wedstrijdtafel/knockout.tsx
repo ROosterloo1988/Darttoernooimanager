@@ -74,7 +74,7 @@ export function KnockOut() {
       <div className="card noprint"><h3>Schema beheren</h3>
         <div className="row">
           {keys.map((k) => <button key={"r" + k} onClick={async () => {
-            const ok = await vraag(D.schemaTitel(k) + " opnieuw indelen?", <p>De spelers worden opnieuw over het schema verdeeld (met dezelfde regels).</p>, [{ label: "Annuleren", value: false }, { label: "Opnieuw indelen", value: true, cls: "pri" }]);
+            const ok = await vraag(D.schemaTitel(k) + " opnieuw indelen?", <p>De spelers worden opnieuw over het schema verdeeld (met dezelfde regels). Vrijlotingen gaan naar de best geplaatsten; bij dezelfde plek naar de beste poule-uitslag (als alle poules met uitslagen gespeeld zijn).</p>, [{ label: "Annuleren", value: false }, { label: "Opnieuw indelen", value: true, cls: "pri" }]);
             if (ok) doe(D.schemaTitel(k) + " opnieuw ingedeeld", (x) => D.koRebuild(x, k));
           }}>{D.schemaTitel(k)} opnieuw indelen</button>)}
           {keys.map((k) => { const br = s.ko!.brackets[k]!; return br.size >= 4 ? (

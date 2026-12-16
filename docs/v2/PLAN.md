@@ -137,6 +137,7 @@ Na elke fase draait de **regressieset van 0.99** (alle e2e- en DB-tests) mee.
 | **8. Live** | `/live/<code>` + QR, details per wedstrijd, poules/schema/statistieken, "Live borden" op het publieksscherm, gebundelde broadcast | Belastingtest met 16 borden en 300 kijkers (gesimuleerd) |
 | **9. Simulator + testronde** | `tests/simulator/`: N virtuele tablets spelen een heel toernooi via de echte API (24 spelers/4 borden, 16 koppels/4 borden), met wegvallende verbindingen. Volledige regressieronde | Simulator groen, regressie groen |
 | **10. Generale repetitie** | Oefentoernooi met verzonnen, ingecheckte spelers (modus tablet, niet in de historie, verwijderen ruimt op). Draaiboek met controlelijst en storingen (`/draaiboek`, af te drukken) | e2e `oefenen.e2e`; oefenen met echte tablets op de server |
+| **11. Eerlijke vrijlotingen** | Bij dezelfde plek in de poule gaan vrijlotingen naar de beste poule-uitslag (winst%, legsaldo, gemiddelde, legs per wedstrijd), als alle poules met uitslagen gespeeld zijn; anders het lot zoals altijd | `knockout.test` |
 
 ## 5. Beslissingen waar ik je akkoord of keuze voor nodig heb
 
