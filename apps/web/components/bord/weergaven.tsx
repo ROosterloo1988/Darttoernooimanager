@@ -2,10 +2,14 @@
 /* Wat de bordtablet toont, per toestand van het bord. Groot en goed leesbaar vanaf de oche. */
 import { formatTekst, type BordDeelnemer, type BordWedstrijd } from "@dart/logica/bord";
 import type { BordAntwoord } from "@/lib/bord/types";
+import { Scoren, type Post } from "./scoren";
 
-type Props = { data: BordAntwoord; nieuw: boolean; tellerKiezen: (wedstrijd: string, persoon: string | null) => Promise<void> };
+type Props = {
+  data: BordAntwoord; nieuw: boolean; tellerKiezen: (wedstrijd: string, persoon: string | null) => Promise<void>;
+  post: Post; ververs: () => void;
+};
 
-export function BordInhoud({ data, nieuw, tellerKiezen }: Props) {
+export function BordInhoud({ data, nieuw, tellerKiezen, post, ververs }: Props) {
   const w = data.weergave;
   if (data.toernooi.status === "afgerond" || w.soort === "klaar") {
     return <Midden titel="Het toernooi is afgelopen" tekst="Bedankt voor het spelen! Deze tablet kan uit." />;
@@ -38,7 +42,7 @@ export function BordInhoud({ data, nieuw, tellerKiezen }: Props) {
         </div>
       );
     case "wedstrijd":
-      return <Wedstrijd w={w.wedstrijd} data={data} nieuw={nieuw} tellerKiezen={tellerKiezen} />;
+      return <Wedstrijd w={w.wedstrijd} data={data} nieuw={nieuw} tellerKiezen={tellerKiezen} post={post} ververs={ververs} />;
   }
 }
 
@@ -70,24 +74,37 @@ function Poules({ poules }: { poules: { naam: string; klaar: boolean; schema: { 
   );
 }
 
-function Wedstrijd({ w, data, nieuw, tellerKiezen }: { w: BordWedstrijd; data: BordAntwoord; nieuw: boolean; tellerKiezen: Props["tellerKiezen"] }) {
+function Wedstrijd({ w, data, nieuw, tellerKiezen, post, ververs }: { w: BordWedstrijd; data: BordAntwoord; nieuw: boolean } & Pick<Props, "tellerKiezen" | "post" | "ververs">) {
   const rij = data.wedstrijd && data.wedstrijd.sleutel === w.sleutel ? data.wedstrijd : null;
+  const melding = nieuw && (
+    <p className="m-3 mb-0 animate-pulse rounded-xl bg-accent py-2 text-center text-2xl font-black text-black" data-nieuwe-wedstrijd>
+      Nieuwe wedstrijd op dit bord!
+    </p>
+  );
+  // de wedstrijd staat klaar op de server: scoren op de tablet
+  if (rij) {
+    return (
+      <div className="flex h-full flex-col" data-scherm="wedstrijd" data-sleutel={w.sleutel}>
+        {melding}
+        <div className="min-h-0 flex-1">
+          <Scoren key={rij.id} w={w} rij={rij} data={data} post={post} ververs={ververs}
+            tellerKeuze={<Teller w={w} data={data} rij={rij} tellerKiezen={tellerKiezen} />} />
+        </div>
+      </div>
+    );
+  }
+  // nog niet klaargezet (of de server is even niet bereikbaar): alleen tonen wie er speelt
   return (
     <div className="flex h-full flex-col p-5" data-scherm="wedstrijd" data-sleutel={w.sleutel}>
-      {nieuw && (
-        <p className="mb-3 animate-pulse rounded-xl bg-accent py-2 text-center text-2xl font-black text-black" data-nieuwe-wedstrijd>
-          Nieuwe wedstrijd op dit bord!
-        </p>
-      )}
+      {melding}
       <p className="text-center text-2xl font-bold uppercase tracking-wide text-accent" data-ronde>{w.ronde}</p>
-      <div className="grid flex-1 grid-cols-[1fr_auto_1fr] items-center gap-6">
+      <div className="flex flex-1 flex-col items-center justify-center gap-6 landscape:grid landscape:grid-cols-[1fr_auto_1fr]">
         <Naam d={w.a} personen={data.personen} kant="links" />
         <span className="text-4xl font-black text-gedempt">tegen</span>
         <Naam d={w.b} personen={data.personen} kant="rechts" />
       </div>
       <p className="text-center text-2xl text-gedempt" data-format>{formatTekst(w.format)}</p>
       <Teller w={w} data={data} rij={rij} tellerKiezen={tellerKiezen} />
-      <p className="mt-3 text-center text-base text-gedempt">Scoren op de tablet volgt in een volgende versie. Geef de winnaar door aan de wedstrijdtafel.</p>
     </div>
   );
 }
@@ -96,7 +113,7 @@ function Naam({ d, personen, kant }: { d: BordDeelnemer; personen: Record<string
   const leden = d.leden.length === 2 ? d.leden.map((id) => personen[id]).filter(Boolean) : [];
   const metTeam = leden.length === 2 && d.naam !== leden.join(" & ");
   return (
-    <div className={kant === "links" ? "text-right" : "text-left"} data-deelnemer={d.naam}>
+    <div className={`text-center ${kant === "links" ? "landscape:text-right" : "landscape:text-left"}`} data-deelnemer={d.naam}>
       <p className="break-words text-[clamp(2.5rem,6vw,6rem)] font-black leading-tight">{d.naam}</p>
       {metTeam && <p className="mt-1 text-2xl text-gedempt">{leden.join(" & ")}</p>}
     </div>

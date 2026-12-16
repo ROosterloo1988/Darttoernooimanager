@@ -8,7 +8,7 @@ export function GET() {
       start_url: "/bord",
       scope: "/bord",
       display: "fullscreen",
-      orientation: "landscape",
+      orientation: "portrait",
       background_color: "#0e141b",
       theme_color: "#0e141b",
       icons: [

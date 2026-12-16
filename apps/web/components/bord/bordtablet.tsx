@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase/client";
 import type { BordAntwoord, BordFout } from "@/lib/bord/types";
 import { BordInhoud, Midden } from "./weergaven";
+import type { Post } from "./scoren";
 
 const TOKEN = "dt-bord-token";
 const NAAM = "dt-bord-naam";
@@ -219,6 +220,24 @@ function Bord({ token, ontkoppeld }: { token: string; ontkoppeld: (melding: stri
     await ophalen();
   };
 
+  // scoren: POST naar /api/bord/<pad>; null bij geen verbinding (de scoreschermen proberen het later opnieuw)
+  const post = useCallback<Post>(async (pad, body) => {
+    try {
+      const r = await fetch("/api/bord" + pad, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify(body),
+        cache: "no-store",
+      });
+      const d = (await r.json().catch(() => null)) as unknown;
+      if (r.status === 401) { ontkoppeld((d as Partial<BordFout> | null)?.fout ?? "Deze tablet is ontkoppeld."); return null; }
+      return { status: r.status, data: d };
+    } catch {
+      return null;
+    }
+  }, [token, ontkoppeld]);
+  const ververs = useCallback(() => { void ophalen(); }, [ophalen]);
+
   const zelfOntkoppelen = async () => {
     if (!confirm("Deze tablet ontkoppelen van het bord?")) return;
     await fetch("/api/bord/ontkoppelen", { method: "POST", headers: { Authorization: "Bearer " + token } }).catch(() => null);
@@ -230,7 +249,7 @@ function Bord({ token, ontkoppeld }: { token: string; ontkoppeld: (melding: stri
       <Kopbalk data={data} verbinding={verbinding} ontkoppelen={zelfOntkoppelen} />
       {fout && <p className="mx-4 mt-3 rounded-lg bg-[#3a1416] p-3 text-center text-lg font-semibold text-[#ffb4b6]" role="alert" data-bord-fout>{fout}</p>}
       <div className="min-h-0 flex-1">
-        {data ? <BordInhoud data={data} nieuw={nieuw} tellerKiezen={tellerKiezen} /> : <Midden titel="Verbinden…" />}
+        {data ? <BordInhoud data={data} nieuw={nieuw} tellerKiezen={tellerKiezen} post={post} ververs={ververs} /> : <Midden titel="Verbinden…" />}
       </div>
     </main>
   );
@@ -275,7 +294,7 @@ async function schermvullend() {
   try {
     if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
     const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
-    await o.lock?.("landscape").catch(() => { /* niet overal ondersteund */ });
+    await o.lock?.("portrait").catch(() => { /* niet overal ondersteund */ });
   } catch { /* niet ondersteund */ }
 }
 
