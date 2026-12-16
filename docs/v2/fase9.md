@@ -80,6 +80,6 @@ Na `db reset` per test, met de app op :3000: **alles groen**, ook de sponsorbalk
 | Deel | Uitkomst |
 |---|---|
 | Logica (`dartlogica`, `x01`, `poulestand`, `wedstrijdstatistieken`, `live`, `sync`) | 5.387 controles, 0 fouten |
-| Database en API (`rls` … `live-api`, 14 sets) | 478 controles, 0 fouten |
+| Database en API (`rls` … `live-api`, 14 sets) | 497 controles, 0 fouten |
 | Simulator (beide scenario's) | 30/30 |
-| Browser (`fase1..6`, `afronden-knop` en 12 v2-sets) | 615 controles, 0 fouten |
+| Browser (`fase1..6`, `afronden-knop` en 10 andere sets) | 583 controles, 0 fouten |
