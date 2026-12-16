@@ -83,7 +83,7 @@ export default async function Speler({ params, searchParams }: PageProps<"/spele
           </p>
         )}
       </section>
-      <section className="kaart mb-6 overflow-x-auto p-0 md:p-0">
+      {(rijen.length > 0 || !statTotaal) && <section className="kaart mb-6 overflow-x-auto p-0 md:p-0">
         <table className="w-full min-w-[560px] text-left">
           <thead className="text-sm text-gedempt">
             <tr className="border-b border-rand">
@@ -116,7 +116,7 @@ export default async function Speler({ params, searchParams }: PageProps<"/spele
             ))}
           </tbody>
         </table>
-      </section>
+      </section>}
       {eigen && (
         <div className="grid gap-5 md:grid-cols-2">
           <section className="kaart">

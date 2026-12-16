@@ -53,10 +53,12 @@ export default async function StatistiekenPagina({ params }: PageProps<"/toernoo
             {handmatig > 0 && <> {handmatig} wedstrijd{handmatig === 1 ? "" : "en"} handmatig gespeeld: {GEEN_STATISTIEKEN}.</>}
           </p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {LIJSTEN.map((op) => (
+            {/* bij koppels is de kortste leg er alleen per team (hieronder) */}
+            {LIJSTEN.filter((op) => !(koppels && op === "kortsteLeg")).map((op) => (
               <RanglijstKaart key={op} op={op} lijst={ranglijst(regels, op)} naam={n.persoon} href={(x) => `/spelers/${x}`} />
             ))}
           </div>
+          {koppels && <h2 className="text-lg font-bold">Teams</h2>}
           {koppels && (
             <div className="grid gap-4 sm:grid-cols-2" data-teams>
               <RanglijstKaart op="gemiddelde" lijst={ranglijst(regels, "gemiddelde", "teams")} naam={n.deelnemer} />

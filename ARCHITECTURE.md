@@ -166,6 +166,16 @@ Poulewedstrijden hebben geen uitslag, alleen een eindvolgorde.
 - Waarom `localStorage` en geen IndexedDB: de gegevens zijn klein (één wedstrijd), het moet synchroon bij elke
   tik bewaard zijn, en het overleeft herladen. Zo werkt de wedstrijdtafel ook al.
 
+## Versie 2: statistieken (fase 7)
+
+- `@dart/logica/statistieken`: `wedstrijdRegels` maakt uit de X01-toestand regels per speler (enkel) of per team
+  plus per speler (koppels); `totaal` telt op (gemiddelde, first 9, checkout-%); `ranglijst` sorteert.
+- Tabel `wedstrijd_statistieken` (migratie `20261227000100`): de server schrijft de regels na elke opgeslagen
+  beurtenlijst (`bord_api_statistieken`), dus correcties en ongedaan maken lopen vanzelf mee. Ranglijsten en
+  historie tellen alleen bevestigde wedstrijden. Ontbrekende regels vult `lib/statistieken.ts` aan uit de beurten.
+- Pagina's: `/toernooien/[id]/statistieken` (alleen met tablets) en een blok in `/spelers/[id]` met het filter
+  enkel/koppels. Handmatig gespeeld = "geen statistieken (handmatig gespeeld)", nooit nullen.
+
 ## Hoe opslaan, realtime en offline werken
 
 1. **Opslaan met versiecontrole.**
@@ -200,6 +210,7 @@ Poulewedstrijden hebben geen uitslag, alleen een eindvolgorde.
 | `node tests/x01.test.mjs`, `node tests/scoren-api.test.mjs`, `node tests/e2e/scoren.e2e.mjs` | Scoren (v2-fase 4): logica, API en een staande tablet |
 | `node tests/poulestand.test.mjs`, `node tests/poules-api.test.mjs`, `node tests/e2e/poules.e2e.mjs` | Poules scoren (v2-fase 5) |
 | `node tests/offline-api.test.mjs`, `node tests/e2e/offline.e2e.mjs` | Tablet zonder verbinding (v2-fase 6): dubbel verzenden, status, conflict met de tafel |
+| `node tests/wedstrijdstatistieken.test.mjs`, `node tests/statistieken-api.test.mjs`, `node tests/e2e/statistieken.e2e.mjs` | Statistieken (v2-fase 7): logica, opslaan + RLS, pagina's |
 | `npm run test:offline` | Offline app |
 
 De e2e-tests van fase 1–6 vormen samen de regressieset voor 0.99.
