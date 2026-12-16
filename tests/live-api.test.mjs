@@ -139,6 +139,7 @@ console.log('Realtime: kijker en publieksscherm');
 const kijker = await luister('live:' + CODE);
 const scherm = await luister('scherm:' + SCHERM);
 ok(kijker.st === 'SUBSCRIBED' && scherm.st === 'SUBSCRIBED', 'kijker en scherm verbonden');
+await wacht(500);   // na SUBSCRIBED duurt het even voor berichten uit de database aankomen
 const tab = tablet(tok1, rij, w);
 tab.s.begint = A;
 await tab.stuur();
