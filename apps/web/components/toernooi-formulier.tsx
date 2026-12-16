@@ -111,6 +111,12 @@ export function ToernooiFormulier({
           </div>
           <p className="mt-1 text-sm text-gedempt">Staat op de poster: wie geen QR-code wil scannen, kan zich via WhatsApp of bellen opgeven. Het nummer is dan voor iedereen zichtbaar.</p>
         </div>
+        <div>
+          <label className="label" htmlFor="poster_opmerking">Opmerking op de poster (optioneel)</label>
+          <textarea className="invoer" id="poster_opmerking" name="poster_opmerking" rows={3} maxLength={200}
+            placeholder="Bijv. Alleen voor leden · Minimumleeftijd 16 jaar · Zelf pijlen meenemen" defaultValue={waarden.poster_opmerking ?? ""} />
+          <p className="mt-1 text-sm text-gedempt">Bijvoorbeeld voorwaarden. Maximaal 200 tekens en 3 regels.</p>
+        </div>
       </section>
 
       <section className="kaart space-y-4">

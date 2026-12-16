@@ -131,6 +131,7 @@ export default async function ToernooiPagina({ params, searchParams }: PageProps
             <Regel k="Maximaal deelnemers">{t.max_deelnemers ?? "Geen maximum"}</Regel>
             <Regel k="Inschrijfgeld">{t.inschrijfgeld_centen ? euro(t.inschrijfgeld_centen) : "Gratis"}</Regel>
             <Regel k="Voorinschrijving sluit">{t.inschrijving_sluit_op ? tijdstipKort(t.inschrijving_sluit_op) : "—"}</Regel>
+            <Regel k="Opmerking op de poster"><span className="whitespace-pre-line">{t.poster_opmerking || "—"}</span></Regel>
             <Regel k="Opgeven via telefoon">{t.opgeven_telefoon ? `${t.opgeven_naam}, ${mobielTekst(t.opgeven_telefoon)}` : "—"}</Regel>
             <Regel k="Speelformat">{formatTekst(f)}</Regel>
             <Regel k="Doorgang">

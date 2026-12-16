@@ -19,6 +19,7 @@ export type Toernooi = {
   inschrijving_sluit_op: string | null;
   opgeven_naam: string | null;       // opgeven via de telefoon (op de poster), optioneel
   opgeven_telefoon: string | null;   // 06 + 8 cijfers
+  poster_opmerking: string | null;   // bijv. voorwaarden, op de poster (max. 200 tekens)
   speelformat: Speelformat;
   doorgang: Doorgang;
   status: ToernooiStatus;
@@ -125,6 +126,10 @@ export function leesToernooiFormulier(fd: FormData): { fout: string } | { gegeve
   const opgevenTel = telRuw ? mobielNummer(telRuw) : null;
   if (telRuw && !opgevenTel) return { fout: "Vul bij opgeven via de telefoon een geldig 06-nummer in (bijv. 06-12345678)." };
   if (opgevenTel && !opgevenNaam) return { fout: "Vul bij opgeven via de telefoon ook een naam in." };
+  // opmerking: hooguit 3 regels, lege regels en dubbele spaties eruit
+  const opmerking = String(fd.get("poster_opmerking") ?? "").split(/\r?\n/).map((r) => r.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
+  if (opmerking.length > 200) return { fout: `De opmerking op de poster is te lang (${opmerking.length} van maximaal 200 tekens).` };
+  if (opmerking.split("\n").length > 3) return { fout: "De opmerking op de poster mag hooguit 3 regels hebben." };
   const korteRuw = String(fd.get("korte_naam") ?? "").trim();
   const korte = korteRuw ? controleerKorteNaam(korteRuw) : null;
   if (korte && "fout" in korte) return { fout: korte.fout };
@@ -141,6 +146,7 @@ export function leesToernooiFormulier(fd: FormData): { fout: string } | { gegeve
       inschrijving_sluit_op: sluit,
       opgeven_naam: opgevenTel ? opgevenNaam : null,
       opgeven_telefoon: opgevenTel,
+      poster_opmerking: opmerking || null,
       speelformat: {
         startscore: geheel(fd.get("startscore"), 101, 1001, 501),
         poule_best_of: geheel(fd.get("poule_best_of"), 1, 21, 3),

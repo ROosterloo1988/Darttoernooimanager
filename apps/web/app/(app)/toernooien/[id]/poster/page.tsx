@@ -46,6 +46,11 @@ export default async function Poster({ params, searchParams }: PageProps<"/toern
   const titelMaat = Math.min(t.naam.length > 30 ? 7.5 : 10.5, 88 / (langste * 0.68));
   const metSponsoren = keuze.some((k) => k.sponsoren);
   const veelSponsoren = keuze.filter((k) => k.sponsoren).length > 3;
+  const opmerking = t.poster_opmerking?.trim() || null;
+  // weinig ruimte: veel sponsoren, of een opmerking erbij -> kleiner dartbord, lagere kop, kleinere QR
+  const krap = veelSponsoren || (!!opmerking && (metSponsoren || !!t.opgeven_telefoon));
+  // opmerking én sponsoren: nog compacter
+  const heelKrap = !!opmerking && metSponsoren;
   const pil = licht ? "bg-neutral-100 ring-1 ring-neutral-200" : "bg-white/12 ring-1 ring-white/20";
   const tijd = t.starttijd ? `${t.starttijd.slice(0, 5)} uur` : null;
 
@@ -68,14 +73,14 @@ export default async function Poster({ params, searchParams }: PageProps<"/toern
           }`}
         >
           {/* dartbord rechtsboven, loopt van de poster af */}
-          <Dartbord pijl className={`pointer-events-none absolute drop-shadow-[0_2cqw_4cqw_rgba(0,0,0,0.55)] ${veelSponsoren ? "-right-[10cqw] -top-[12cqw] w-[52cqw]" : "-right-[12cqw] -top-[11cqw] w-[58cqw]"}`} />
+          <Dartbord pijl className={`pointer-events-none absolute drop-shadow-[0_2cqw_4cqw_rgba(0,0,0,0.55)] ${heelKrap ? "-right-[9cqw] -top-[12cqw] w-[44cqw]" : krap ? "-right-[10cqw] -top-[12cqw] w-[52cqw]" : "-right-[12cqw] -top-[11cqw] w-[58cqw]"}`} />
 
           {/* kop: organisatie */}
-          <header className={`relative flex w-[54cqw] ${veelSponsoren ? "min-h-[37cqw]" : "min-h-[42cqw]"} flex-col items-start gap-[1.8cqw] px-[6cqw] pt-[6cqw] text-left`}>
+          <header className={`relative flex w-[54cqw] ${heelKrap ? "min-h-[31cqw] pt-[4.5cqw]" : krap ? "min-h-[37cqw] pt-[6cqw]" : "min-h-[42cqw] pt-[6cqw]"} flex-col items-start gap-[1.8cqw] px-[6cqw] text-left`}>
             {logo && (
               <span className="rounded-[2cqw] bg-white p-[1.6cqw] shadow-[0_1cqw_3cqw_rgba(0,0,0,0.3)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={logoUrl(logo)!} alt="" className="max-h-[14cqw] max-w-[36cqw] object-contain" />
+                <img src={logoUrl(logo)!} alt="" className={`${heelKrap ? "max-h-[10cqw]" : "max-h-[14cqw]"} max-w-[36cqw] object-contain`} />
               </span>
             )}
             {org && <p className={`text-[3.6cqw] font-semibold leading-tight ${licht ? "text-neutral-600" : "text-white/80"}`}>{org}</p>}
@@ -83,19 +88,24 @@ export default async function Poster({ params, searchParams }: PageProps<"/toern
           </header>
 
           {/* titel en gegevens */}
-          <section className="relative px-[6cqw] pt-[3cqw]">
+          <section className={`relative px-[6cqw] ${heelKrap ? "pt-[1.5cqw]" : "pt-[3cqw]"}`}>
             <h1 style={{ fontSize: `${titelMaat.toFixed(2)}cqw` }} className={`font-black uppercase leading-[1.02] tracking-tight break-words ${licht ? "" : "drop-shadow-[0_0.6cqw_1.2cqw_rgba(0,0,0,0.6)]"}`}>
               {t.naam}
             </h1>
-            <div className="mt-[2.6cqw] flex flex-wrap justify-center gap-[1.4cqw] text-[3.1cqw] font-semibold">
+            <div className={`flex flex-wrap justify-center gap-[1.4cqw] font-semibold ${heelKrap ? "mt-[1.8cqw] text-[2.8cqw]" : "mt-[2.6cqw] text-[3.1cqw]"}`}>
               <span className={`rounded-full px-[3cqw] py-[0.9cqw] first-letter:uppercase ${pil}`}>{datumLang(t.datum)}{tijd ? ` · ${tijd}` : ""}</span>
               {t.locatie && <span className={`rounded-full px-[3cqw] py-[0.9cqw] ${pil}`}>{t.locatie}</span>}
             </div>
+            {opmerking && (
+              <p data-poster-opmerking className={`mx-auto max-w-[80cqw] whitespace-pre-line ${heelKrap ? "mt-[1.6cqw] text-[2.6cqw]" : "mt-[2.2cqw] text-[2.9cqw]"} font-medium leading-snug ${licht ? "text-neutral-700" : "text-white/85"}`}>
+                {opmerking}
+              </p>
+            )}
           </section>
 
           {/* inschrijven met QR-code */}
-          <section className={`relative mx-[6cqw] mt-auto flex items-center gap-[4cqw] rounded-[4cqw] bg-white p-[3.2cqw] ${metSponsoren ? "mb-[4cqw]" : "mb-[6cqw]"} text-left text-neutral-900 shadow-[0_2cqw_6cqw_rgba(0,0,0,0.35)] ring-1 ring-black/10`}>
-            <QrMetLogo svg={qr} logo={hoofd ?? overige[0] ?? null} className={`shrink-0 ${veelSponsoren ? "w-[23cqw]" : metSponsoren ? "w-[26cqw]" : "w-[32cqw]"}`} />
+          <section className={`relative mx-[6cqw] mt-auto flex items-center gap-[4cqw] rounded-[4cqw] bg-white p-[3.2cqw] ${heelKrap ? "mb-[3cqw]" : metSponsoren ? "mb-[4cqw]" : "mb-[6cqw]"} text-left text-neutral-900 shadow-[0_2cqw_6cqw_rgba(0,0,0,0.35)] ring-1 ring-black/10`}>
+            <QrMetLogo svg={qr} logo={hoofd ?? overige[0] ?? null} className={`shrink-0 ${heelKrap ? "w-[21cqw]" : krap ? "w-[23cqw]" : metSponsoren ? "w-[26cqw]" : "w-[32cqw]"}`} />
             <div className="min-w-0">
               <p className="text-[2.6cqw] font-bold uppercase tracking-[0.25cqw] text-[#d12a2f]">Doe mee</p>
               <p className={`font-black leading-tight ${metSponsoren ? "text-[4.8cqw]" : "text-[5.6cqw]"}`}>Scan en schrijf je in!</p>
@@ -127,14 +137,14 @@ export default async function Poster({ params, searchParams }: PageProps<"/toern
               <p className="mt-[0.6cqw] text-[2.2cqw] font-bold uppercase tracking-[0.3cqw] text-neutral-500">Met dank aan onze sponsoren</p>
               {hoofd && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={logoUrl(hoofd.logo_pad)!} alt={hoofd.naam} className={`mx-auto mt-[1.6cqw] ${veelSponsoren ? "max-h-[9cqw]" : "max-h-[11cqw]"} max-w-[40cqw] object-contain`} />
+                <img src={logoUrl(hoofd.logo_pad)!} alt={hoofd.naam} className={`mx-auto mt-[1.6cqw] ${veelSponsoren || heelKrap ? "max-h-[9cqw]" : "max-h-[11cqw]"} max-w-[40cqw] object-contain`} />
               )}
               {overige.length > 0 && (
                 <div className="mt-[2cqw] grid items-center gap-x-[3cqw] gap-y-[1.6cqw]" style={{ gridTemplateColumns: `repeat(${Math.min(overige.length, 6)}, minmax(0, 1fr))` }}>
                   {overige.map((s) => (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img key={s.logo_pad} src={logoUrl(s.logo_pad)!} alt={s.naam}
-                      className={`mx-auto max-w-full object-contain ${overige.length > 6 ? "max-h-[5cqw]" : "max-h-[7cqw]"}`} />
+                      className={`mx-auto max-w-full object-contain ${overige.length > 6 || heelKrap ? "max-h-[5cqw]" : "max-h-[7cqw]"}`} />
                   ))}
                 </div>
               )}
