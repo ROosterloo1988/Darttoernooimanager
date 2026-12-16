@@ -50,6 +50,26 @@ function overnemen(l: Lokaal, r: BordWedstrijdRij): Lokaal {
   return l;
 }
 
+/**
+ * Niet verzonden invoer (of een bevestiging in de wachtrij) van een wedstrijd die niet meer op het bord staat:
+ * de wedstrijdtafel heeft hem afgehandeld terwijl de tablet geen verbinding had. Wist die invoer en geeft het
+ * bericht voor de tablet terug (null = niets aan de hand).
+ */
+export function verweesdeInvoer(huidig: string | null): string | null {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith(OPSLAG) || k === OPSLAG + huidig) continue;
+      const x = JSON.parse(localStorage.getItem(k) ?? "null") as Lokaal | null;
+      localStorage.removeItem(k);
+      if (x && (x.vuil || x.bevestigen)) {
+        return "De wedstrijdtafel heeft de vorige wedstrijd al afgehandeld. Wat op deze tablet nog niet verzonden was, is niet gebruikt.";
+      }
+    }
+  } catch { /* geblokkeerd */ }
+  return null;
+}
+
 /** Wat de tablet over het scoren meldt aan de server (gaat mee met elke melding; zie bordtablet.tsx). */
 export type ScoorStatus = { wedstrijd: string | null; stand: string | null; wachtrij: number; bevestigen: boolean; sync: string | null };
 export const scoorStatus: ScoorStatus = { wedstrijd: null, stand: null, wachtrij: 0, bevestigen: false, sync: null };
@@ -65,8 +85,9 @@ function uuid(): string {
 
 type Vraag = { soort: "dubbel"; score: number } | { soort: "finish"; score: number; min: number; darts: number | null };
 
-export function Scoren({ w, rij, data, post, ververs, tellerKeuze }: {
+export function Scoren({ w, rij, data, post, ververs, tellerKeuze, meld }: {
   w: BordWedstrijd; rij: BordWedstrijdRij; data: BordAntwoord; post: Post; ververs: () => void; tellerKeuze: React.ReactNode;
+  meld?: (tekst: string) => void;
 }) {
   const [lok, setLok] = useState<Lokaal>(() => {
     try {
@@ -131,7 +152,8 @@ export function Scoren({ w, rij, data, post, ververs, tellerKeuze }: {
       return false;
     }
     if (!d.ok) {
-      setMelding(
+      // afgehandeld of al bevestigd: dit scherm verdwijnt zo; het bericht blijft bovenaan de tablet staan
+      (d.reden === "versie" ? setMelding : meld ?? setMelding)(
         d.reden === "versie" ? "De wedstrijdtafel heeft deze wedstrijd aangepast. De stand van de server is overgenomen; controleer de laatste beurten."
           : d.reden === "bevestigd" ? "Deze wedstrijd is al bevestigd."
             : "De wedstrijdtafel heeft deze wedstrijd afgehandeld of verplaatst. De invoer op deze tablet vervalt.",
@@ -149,6 +171,7 @@ export function Scoren({ w, rij, data, post, ververs, tellerKeuze }: {
     if (wijzigingen.current === nr) {
       lokRef.current = uitServer(d.wedstrijd, lokRef.current);
       setLok(lokRef.current);
+      try { localStorage.setItem(OPSLAG + lokRef.current.id, JSON.stringify(lokRef.current)); } catch { /* vol */ }
       return lokRef.current.bevestigen ? bevestigNu() : true;
     }
     // intussen is er weer gegooid: nieuwe versie onthouden en meteen nog eens versturen
@@ -167,9 +190,11 @@ export function Scoren({ w, rij, data, post, ververs, tellerKeuze }: {
     try {
       const r = await post("/bevestigen", { wedstrijd: l.id });
       if (!r) { setSync("fout"); wasOffline.current = true; return false; }   // nog steeds geen verbinding: blijft staan
-      setLok((x) => ({ ...x, bevestigen: false }));
       lokRef.current = { ...lokRef.current, bevestigen: false };
-      if (r.status !== 200) { setMelding((r.data as { fout?: string } | null)?.fout ?? "Bevestigen is niet gelukt."); ververs(); return false; }
+      setLok((x) => ({ ...x, bevestigen: false }));
+      // meteen bewaren: het volgende ophalen mag dit niet voor verweesde invoer aanzien
+      try { localStorage.setItem(OPSLAG + lokRef.current.id, JSON.stringify(lokRef.current)); } catch { /* vol */ }
+      if (r.status !== 200) { (meld ?? setMelding)((r.data as { fout?: string } | null)?.fout ?? "Bevestigen is niet gelukt."); ververs(); return false; }
       setSync("ok");
       ververs();
       return true;

@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase/client";
 import type { BordAntwoord, BordFout } from "@/lib/bord/types";
 import { BordInhoud, Midden } from "./weergaven";
-import { scoorStatus, type Post } from "./scoren";
+import { scoorStatus, verweesdeInvoer, type Post } from "./scoren";
 
 const TOKEN = "dt-bord-token";
 const NAAM = "dt-bord-naam";
@@ -136,6 +136,7 @@ function Bord({ token, ontkoppeld }: { token: string; ontkoppeld: (melding: stri
   const [verbinding, setVerbinding] = useState<Verbinding>("bezig");
   const [fout, setFout] = useState<string | null>(null);
   const [nieuw, setNieuw] = useState(false);
+  const [bericht, setBericht] = useState<string | null>(null);   // van het scoren, blijft staan tot wegtikken
   const vorigeSleutel = useRef<string | null | undefined>(undefined);
   const bezig = useRef(false);
   const nogEens = useRef(false);
@@ -167,6 +168,10 @@ function Bord({ token, ontkoppeld }: { token: string; ontkoppeld: (melding: stri
       if (!r.ok || !d || !d.weergave) { setVerbinding("verbonden"); setFout(d?.fout ?? "De server gaf een fout."); return; }
       setFout(null);
       setVerbinding("verbonden");
+      if (d0?.wedstrijd?.id && d0.wedstrijd.id !== d.wedstrijd?.id) {
+        const b = verweesdeInvoer(d.wedstrijd?.id ?? null);
+        if (b) setBericht(b);
+      }
       dataRef.current = d;
       setData(d);
       try { localStorage.setItem(LAATST, JSON.stringify({ token, data: d })); } catch { /* vol */ }
@@ -267,9 +272,14 @@ function Bord({ token, ontkoppeld }: { token: string; ontkoppeld: (melding: stri
   return (
     <main className="flex h-dvh flex-col overflow-hidden bg-achtergrond select-none" data-bordtablet data-bord={data?.apparaat.bord ?? ""}>
       <Kopbalk data={data} verbinding={verbinding} ontkoppelen={zelfOntkoppelen} />
+      {bericht && (
+        <button className="mx-4 mt-3 rounded-lg bg-[#3a2d10] p-3 text-left text-lg font-semibold text-[#ffd58a]" role="alert" onClick={() => setBericht(null)} data-bord-bericht>
+          {bericht} <span className="text-sm font-normal">(tik om te sluiten)</span>
+        </button>
+      )}
       {fout && <p className="mx-4 mt-3 rounded-lg bg-[#3a1416] p-3 text-center text-lg font-semibold text-[#ffb4b6]" role="alert" data-bord-fout>{fout}</p>}
       <div className="min-h-0 flex-1">
-        {data ? <BordInhoud data={data} nieuw={nieuw} tellerKiezen={tellerKiezen} post={post} ververs={ververs} /> : <Midden titel="Verbinden…" />}
+        {data ? <BordInhoud data={data} nieuw={nieuw} tellerKiezen={tellerKiezen} post={post} ververs={ververs} meld={setBericht} /> : <Midden titel="Verbinden…" />}
       </div>
     </main>
   );

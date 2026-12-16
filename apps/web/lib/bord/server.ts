@@ -139,12 +139,27 @@ function invoer(w: BordWedstrijdRij, st: Stand | null, v: Pick<BeurtenVerzoek, "
   return { format: w.format, a: partij(w.deelnemer_a), b: partij(w.deelnemer_b), begint: v.begint, legStarts: v.legStarts, beurten: v.beurten };
 }
 
+/**
+ * Staat deze wedstrijd nog op het bord volgens de toernooistand? Zo niet (de wedstrijdtafel heeft de uitslag
+ * ingevoerd of de wedstrijd verplaatst terwijl de tablet bijv. offline was), dan eerst het bord opnieuw
+ * klaarzetten: de wedstrijd vervalt en de tablet krijgt daarna een duidelijk antwoord ("vervallen").
+ */
+async function nogOpBord(token: string, w: BordWedstrijdRij, stand: Stand | null, bord: number): Promise<boolean> {
+  if (!stand || !["klaar", "bezig", "uitgespeeld"].includes(w.status)) return true;
+  const g = bordWeergave(normaliseer(stand), bord);
+  const nu = g.soort === "wedstrijd" ? g.wedstrijd.sleutel : g.soort === "poules" ? g.huidig?.sleutel ?? null : null;
+  if (nu === w.sleutel) return true;
+  await bordVoorTablet(token, null);
+  return false;
+}
+
 /** Beurten van de tablet narekenen en opslaan. */
 export async function beurtenOpslaan(token: string, v: BeurtenVerzoek): Promise<BeurtenAntwoord> {
   const sb = maakAdminClient();
   if (!sb) throw new Error(GEEN_SLEUTEL);
   const hash = tokenHash(token);
-  const { wedstrijd: w, stand } = await info(sb, hash, v.wedstrijd);
+  const { wedstrijd: w, stand, bord } = await info(sb, hash, v.wedstrijd);
+  await nogOpBord(token, w, stand, bord);
   const inv = invoer(w, stand, v);
   const t = x01Toestand(inv);
   if (t.fouten.length) throw new BordApiFout(400, t.fouten[0]);
@@ -185,11 +200,17 @@ export async function bevestigen(token: string, wedstrijd: string): Promise<{ ok
   for (let poging = 0; poging < 4; poging++) {
     const { wedstrijd: w, stand, versie, bord } = await info(sb, hash, wedstrijd);
     if (w.status === "bevestigd") return { ok: true };
+    if (w.status === "geannuleerd" || (poging === 0 && !(await nogOpBord(token, w, stand, bord)))) {
+      throw new BordApiFout(409, "De wedstrijdtafel heeft deze wedstrijd al afgehandeld. De uitslag van de tablet is niet gebruikt.");
+    }
     if (w.status !== "uitgespeeld" || !w.winnaar) throw new BordApiFout(409, "Deze wedstrijd is nog niet uitgespeeld.");
     if (!stand) throw new BordApiFout(409, "Het toernooi heeft geen stand.");
     const st = normaliseer(stand);
     if (leesPouleSleutel(w.sleutel)) {
       // poule: uitslag met legs, sets en punten/darts (voor het gemiddelde als tiebreaker)
+      const ps = leesPouleSleutel(w.sleutel)!;
+      const al = st.pools.find((p) => p.name === ps.poule)?.uitslagen?.[String(ps.nr)];
+      if (al && al.w !== w.winnaar) throw new BordApiFout(409, "Voor deze poulewedstrijd staat al een andere uitslag. Vraag de wedstrijdtafel om het te controleren.");
       const t = x01Toestand(invoer(w, st, { begint: w.begint, legStarts: w.legs ?? [], beurten: w.beurten ?? [] }));
       const r = pouleUitslagZetten(st, w.sleutel, {
         a: w.deelnemer_a, b: w.deelnemer_b, w: w.winnaar, la: w.legs_a, lb: w.legs_b,
@@ -203,6 +224,10 @@ export async function bevestigen(token: string, wedstrijd: string): Promise<{ ok
       const d = koResolve(st).map[w.sleutel];
       if (!d || !d.ready || !d.players.includes(w.deelnemer_a) || !d.players.includes(w.deelnemer_b)) {
         throw new BordApiFout(409, "Deze wedstrijd staat niet meer zo in het schema. Vraag de wedstrijdtafel om de uitslag in te voeren.");
+      }
+      // de tafel heeft intussen een andere winnaar ingevoerd: niet stil overschrijven
+      if (d.winner && d.winner !== w.winnaar) {
+        throw new BordApiFout(409, "De wedstrijdtafel heeft voor deze wedstrijd al een andere winnaar ingevoerd. De uitslag van de tablet is niet gebruikt.");
       }
       if (d.winner !== w.winnaar) {
         const r = koSetWinner(st, w.sleutel, w.winnaar);

@@ -7,9 +7,11 @@ import { Scoren, type Post } from "./scoren";
 type Props = {
   data: BordAntwoord; nieuw: boolean; tellerKiezen: (wedstrijd: string, persoon: string | null) => Promise<void>;
   post: Post; ververs: () => void;
+  /** Bericht dat blijft staan als het scoorscherm wisselt (bijv. "de tafel heeft deze wedstrijd afgehandeld"). */
+  meld?: (tekst: string) => void;
 };
 
-export function BordInhoud({ data, nieuw, tellerKiezen, post, ververs }: Props) {
+export function BordInhoud({ data, nieuw, tellerKiezen, post, ververs, meld }: Props) {
   const w = data.weergave;
   if (data.toernooi.status === "afgerond" || w.soort === "klaar") {
     return <Midden titel="Het toernooi is afgelopen" tekst="Bedankt voor het spelen! Deze tablet kan uit." />;
@@ -32,7 +34,7 @@ export function BordInhoud({ data, nieuw, tellerKiezen, post, ververs }: Props) 
     case "poules":
       // tablet: de poulewedstrijd die nu aan de beurt is scoren; anders (of als alles gespeeld is) het schema
       if (w.huidig && data.wedstrijd?.sleutel === w.huidig.sleutel) {
-        return <Wedstrijd w={w.huidig} data={data} nieuw={nieuw} tellerKiezen={tellerKiezen} post={post} ververs={ververs} />;
+        return <Wedstrijd w={w.huidig} data={data} nieuw={nieuw} tellerKiezen={tellerKiezen} post={post} ververs={ververs} meld={meld} />;
       }
       return <Poules poules={w.poules} />;
     case "bord-uit":
@@ -46,7 +48,7 @@ export function BordInhoud({ data, nieuw, tellerKiezen, post, ververs }: Props) 
         </div>
       );
     case "wedstrijd":
-      return <Wedstrijd w={w.wedstrijd} data={data} nieuw={nieuw} tellerKiezen={tellerKiezen} post={post} ververs={ververs} />;
+      return <Wedstrijd w={w.wedstrijd} data={data} nieuw={nieuw} tellerKiezen={tellerKiezen} post={post} ververs={ververs} meld={meld} />;
   }
 }
 
@@ -100,7 +102,7 @@ function Poules({ poules }: { poules: Extract<BordAntwoord["weergave"], { soort:
   );
 }
 
-function Wedstrijd({ w, data, nieuw, tellerKiezen, post, ververs }: { w: BordWedstrijd; data: BordAntwoord; nieuw: boolean } & Pick<Props, "tellerKiezen" | "post" | "ververs">) {
+function Wedstrijd({ w, data, nieuw, tellerKiezen, post, ververs, meld }: { w: BordWedstrijd; data: BordAntwoord; nieuw: boolean } & Pick<Props, "tellerKiezen" | "post" | "ververs" | "meld">) {
   const rij = data.wedstrijd && data.wedstrijd.sleutel === w.sleutel ? data.wedstrijd : null;
   const melding = nieuw && (
     <p className="m-3 mb-0 animate-pulse rounded-xl bg-accent py-2 text-center text-2xl font-black text-black" data-nieuwe-wedstrijd>
@@ -113,7 +115,7 @@ function Wedstrijd({ w, data, nieuw, tellerKiezen, post, ververs }: { w: BordWed
       <div className="flex h-full flex-col" data-scherm="wedstrijd" data-sleutel={w.sleutel}>
         {melding}
         <div className="min-h-0 flex-1">
-          <Scoren key={rij.id} w={w} rij={rij} data={data} post={post} ververs={ververs}
+          <Scoren key={rij.id} w={w} rij={rij} data={data} post={post} ververs={ververs} meld={meld}
             tellerKeuze={<Teller w={w} data={data} rij={rij} tellerKiezen={tellerKiezen} />} />
         </div>
       </div>
