@@ -105,6 +105,25 @@ Poulewedstrijden hebben geen uitslag, alleen een eindvolgorde.
   `inschrijving_id` en `team_naam`. Invallers en vervangen spelers krijgen ook een rij.
 - **Modus.** `toernooien.modus` is `handmatig` (gedrag van 0.99) of `tablet`. Die laatste wordt vanaf v2-fase 3 gebruikt.
 
+## Versie 2: borden en tablets (fase 3)
+
+- **Modus per bord.** `toernooi_borden` bevat alleen uitzonderingen; anders geldt `toernooien.modus`
+  (`_bord_modus`).
+- **Tablets.**
+  - `bord_apparaten` bevat per tablet de sha256 van het apparaattoken, een geheim kanaal, het bord en "laatst gezien".
+  - Koppelen gaat met `bord_koppelcodes`: 6 cijfers, 10 minuten geldig, één keer te gebruiken.
+  - De tablet (`/bord`) heeft geen account. Hij praat met de route handlers `/api/bord/*` (`lib/bord/server.ts`).
+  - Die roepen met de service-rol de functies `bord_api_*` aan. Deze bepalen uit de token-hash welk bord het is.
+- **Wat een bord toont** komt uit `@dart/logica/bord` (`bordWeergave`). Dat leunt op `koResolve`/`koRefresh`:
+  de wedstrijd die de stand op het bord zet, met de teller-regel.
+- **Klaarzetten.**
+  - Bij het ophalen zet de server die wedstrijd klaar in `wedstrijden` (+ `wedstrijd_spelers`).
+  - Een openstaande rij die niet meer klopt, vervalt (`geannuleerd`).
+  - Handmatige borden krijgen geen rijen.
+- **Push.** Triggers op `toernooi_stand`, `toernooien`, `toernooi_borden`, `wedstrijden` en `bord_apparaten`
+  sturen een seintje zonder inhoud op `bord:<kanaal>` (`_bord_seintje`). De tablet haalt dan zijn bord op, en peilt
+  elke 20 s als terugval.
+
 ## Hoe opslaan, realtime en offline werken
 
 1. **Opslaan met versiecontrole.**
@@ -135,6 +154,7 @@ Poulewedstrijden hebben geen uitslag, alleen een eindvolgorde.
 | `node tests/dartlogica.test.mjs`, `sync`, `scherm`, `stand` | Pure logica |
 | `node tests/rls.test.mjs`, `inschrijvingen`, `sponsoren`, `statistieken`, `import` | Tegen lokale Supabase (`npx supabase start` + `db reset`) |
 | `node tests/e2e/faseN.e2e.mjs` e.a. | Browser (Playwright) tegen `next start -p 3000` |
+| `node tests/bord-api.test.mjs`, `node tests/e2e/borden.e2e.mjs` | Tablets (v2-fase 3): API en browser, met de app op :3000 |
 | `npm run test:offline` | Offline app |
 
 De e2e-tests van fase 1–6 vormen samen de regressieset voor 0.99.
