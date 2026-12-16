@@ -12,7 +12,8 @@ export default async function Historie() {
   const { data } = await supabase.from("toernooien").select("*").order("datum", { ascending: false }).returns<Toernooi[]>();
   const { data: mw } = await supabase.from("toernooi_medewerkers").select("toernooi_id").eq("profiel_id", p.id);
   const mwIds = new Set((mw ?? []).map((m) => m.toernooi_id));
-  const lijst = (data ?? []).filter((t) => (t.eigenaar_id === p.id || mwIds.has(t.id)) && categorie(t) === "afgelopen");
+  // oefentoernooien (generale repetitie) horen niet in de historie
+  const lijst = (data ?? []).filter((t) => (t.eigenaar_id === p.id || mwIds.has(t.id)) && categorie(t) === "afgelopen" && !t.oefen);
   const ids = lijst.map((t) => t.id);
   const { data: winnaars } = ids.length
     ? await supabase.from("toernooi_resultaten").select("toernooi_id, ronde, team_naam, personen(naam)").in("toernooi_id", ids).eq("eindplaats", 1)

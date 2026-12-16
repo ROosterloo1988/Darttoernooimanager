@@ -17,6 +17,9 @@ export type InschrijfgeldPer = "deelnemer" | "persoon";
 export const TYPE_LABEL: Record<ToernooiType, string> = { enkel: "Enkel (1 tegen 1)", koppels: "Koppels (2 tegen 2)" };
 export const MODUS_LABEL: Record<ToernooiModus, string> = { handmatig: "Handmatig", tablet: "Tablet per bord" };
 
+/** v2 fase 10: aantallen deelnemers voor een oefentoernooi. */
+export const OEFEN_AANTALLEN = [8, 12, 16, 24, 32] as const;
+
 export type Toernooi = {
   id: string;
   eigenaar_id: string;
@@ -45,6 +48,7 @@ export type Toernooi = {
   scherm: SchermInstellingen;
   live_openbaar?: boolean;   // v2 fase 8: livepagina /live/<livecode> zonder login
   livecode?: string | null;
+  oefen?: boolean;           // v2 fase 10: oefentoernooi (verzonnen spelers, niet in de historie)
   gekopieerd_van: string | null;
   aangemaakt_op: string;
   bijgewerkt_op: string;

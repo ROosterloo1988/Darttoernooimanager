@@ -3,8 +3,9 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { maakServerClient } from "@/lib/supabase/server";
 import { vereisProfiel } from "@/lib/auth";
-import { leesToernooiFormulier, type ToernooiStatus } from "@/lib/toernooi";
+import { leesToernooiFormulier, OEFEN_AANTALLEN, type ToernooiStatus } from "@/lib/toernooi";
 import { metMelding, siteUrl } from "@/lib/veilig";
+import { vandaag } from "@/lib/tijd";
 import { mailDoorgeschoven } from "@/lib/mail-versturen";
 import { verstuurMail } from "@/lib/mail";
 import { uitnodigingMail } from "@/lib/mail-sjablonen";
@@ -138,4 +139,33 @@ export async function uitnodigingAccepteren(token: string) {
   if (error) redirect(metMelding(`/uitnodiging/${token}`, "fout", error.message));
   revalidatePath("/dashboard");
   redirect(metMelding(`/toernooien/${data}`, "ok", "Je bent nu medewerker bij dit toernooi."));
+}
+
+/* ---------------- v2 fase 10: generale repetitie ---------------- */
+
+/** Oefentoernooi: modus tablet, verzonnen spelers ("Oefenspeler 1" …) die al ingecheckt zijn. Daarna kun je meteen
+ *  tablets koppelen en de inschrijving sluiten. Telt niet mee in de historie; verwijderen ruimt de spelers op (trigger _losse_speler_opruimen). */
+export async function oefentoernooiMaken(fd: FormData) {
+  const p = await vereisProfiel();
+  const type = fd.get("type") === "koppels" ? "koppels" : "enkel";
+  const aantal = Number(fd.get("aantal"));
+  const borden = Number(fd.get("borden"));
+  if (!OEFEN_AANTALLEN.includes(aantal as (typeof OEFEN_AANTALLEN)[number])) redirect(metMelding("/toernooien/oefenen", "fout", "Kies een aantal deelnemers."));
+  if (!Number.isInteger(borden) || borden < 1 || borden > 16) redirect(metMelding("/toernooien/oefenen", "fout", "Kies 1 tot 16 borden."));
+  const supabase = await maakServerClient();
+  const nu = new Date();
+  const naam = `Oefentoernooi ${nu.toLocaleString("nl-NL", { timeZone: "Europe/Amsterdam", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`;
+  const { data, error } = await supabase.from("toernooien")
+    .insert({ eigenaar_id: p.id, naam, datum: vandaag(), borden, type, modus: "tablet", status: "inschrijving", locatie: "Oefenen", oefen: true })
+    .select("id").single();
+  if (error || !data) redirect(metMelding("/toernooien/oefenen", "fout", "Aanmaken mislukt: " + opslagFout(error)));
+  for (let i = 1; i <= aantal; i++) {
+    const gemeen = { p_toernooi: data.id, p_email: null, p_telefoon: null, p_ter_plekke: true, p_betaald_methode: null };
+    const { error: e } = type === "koppels"
+      ? await supabase.rpc("koppel_toevoegen", { ...gemeen, p_naam1: `Oefenspeler ${2 * i - 1}`, p_naam2: `Oefenspeler ${2 * i}`, p_team: `Oefenkoppel ${i}` })
+      : await supabase.rpc("inschrijving_toevoegen", { ...gemeen, p_naam: `Oefenspeler ${i}` });
+    if (e) redirect(metMelding(`/toernooien/${data.id}`, "fout", `Deelnemer ${i} toevoegen mislukt: ${e.message}`));
+  }
+  revalidatePath("/dashboard");
+  redirect(metMelding(`/toernooien/${data.id}`, "ok", `Oefentoernooi klaar: ${aantal} ${type === "koppels" ? "koppels" : "spelers"}, ingecheckt. Koppel nu de tablets.`));
 }

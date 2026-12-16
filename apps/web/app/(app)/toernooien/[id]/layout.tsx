@@ -19,6 +19,7 @@ export default async function ToernooiLayout({ children, params }: LayoutProps<"
       <div className="mb-3 flex flex-wrap items-center gap-3 print:hidden">
         <h1 className="text-2xl font-bold md:text-3xl">{t.naam}</h1>
         <StatusPil status={t.status} />
+        {t.oefen && <span className="pil bg-[#1d2f4a] text-[#9cc7ff]" data-oefen>Oefentoernooi</span>}
         {t.eigenaar_id !== p.id && <span className="pil bg-[#3a2d10] text-[#ffd58a]">Je bent medewerker</span>}
       </div>
       <Tabbalk

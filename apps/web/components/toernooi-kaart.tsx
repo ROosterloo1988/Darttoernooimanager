@@ -12,6 +12,7 @@ export function ToernooiKaart({ t, medewerker }: { t: Toernooi; medewerker?: boo
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-lg font-bold">{t.naam}</h3>
           <StatusPil status={t.status} />
+          {t.oefen && <span className="pil bg-[#1d2f4a] text-[#9cc7ff]" data-oefen>Oefentoernooi</span>}
           {medewerker && <span className="pil bg-[#3a2d10] text-[#ffd58a]">Medewerker</span>}
         </div>
         <p className="mt-1 text-gedempt first-letter:uppercase">

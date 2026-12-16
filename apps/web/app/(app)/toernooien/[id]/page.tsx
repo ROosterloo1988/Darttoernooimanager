@@ -96,6 +96,21 @@ export default async function ToernooiPagina({ params, searchParams }: PageProps
         </div>
       )}
 
+      {t.oefen && (
+        <section className="kaart mb-5 border-[#2b4a75]" data-oefenuitleg>
+          <h2 className="mb-1 text-lg font-bold">Dit is een oefentoernooi</h2>
+          <p className="text-gedempt">
+            Verzonnen spelers, al ingecheckt. Koppel de tablets bij <Link className="link" href={`/toernooien/${id}/borden`}>Borden</Link> en
+            start aan de <Link className="link" href={`/toernooien/${id}/wedstrijdtafel`}>Wedstrijdtafel</Link>. Het komt niet in de historie.
+            Klaar met oefenen? Verwijder het onderaan: de oefenspelers en de gekoppelde tablets gaan dan ook weg.
+          </p>
+          <p className="mt-2 flex flex-wrap gap-4">
+            <Link className="link" href="/toernooien/oefenen">Stappen om te oefenen</Link>
+            <Link className="link" href="/draaiboek">Draaiboek en controlelijst</Link>
+          </p>
+        </section>
+      )}
+
       <section className="kaart mb-5" data-links>
         <h2 className="mb-3 text-lg font-bold">Links</h2>
         <div className="grid gap-4 md:grid-cols-2">

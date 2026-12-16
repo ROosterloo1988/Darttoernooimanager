@@ -43,6 +43,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold">Toernooien</h1>
         <div className="flex-1" />
+        <Link href="/draaiboek" className="knop" data-draaiboek-link>Draaiboek</Link>
+        <Link href="/toernooien/oefenen" className="knop" data-oefen-link>Oefentoernooi</Link>
         <Link href="/toernooien/nieuw" className="knop-primair">+ Nieuw toernooi</Link>
       </div>
       <Meldingen fout={sp.fout} ok={sp.ok} />
