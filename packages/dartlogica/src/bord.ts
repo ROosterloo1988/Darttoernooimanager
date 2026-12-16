@@ -8,7 +8,7 @@
  */
 import { koKlaar, koResolve, poolSchedule, wedstrijdLabel, type Stand, type Wedstrijd } from "./index.ts";
 import { ledenVan } from "./deelnemers.ts";
-import { pouleWedstrijden, uitslagTekst } from "./poulestand.ts";
+import { pouleStand, pouleWedstrijden, tiebreakersVan, uitslagTekst } from "./poulestand.ts";
 
 /** Speelformat van één wedstrijd (X01). Vastgelegd bij het klaarzetten. */
 export type X01Format = {
@@ -32,6 +32,7 @@ export type BordWedstrijd = {
   format: X01Format;
 };
 
+export type PouleStandRegel = { plek: number; naam: string; gewonnen: number; verloren: number; saldo: number };
 export type PouleRegel = { nr: number; sleutel: string; a: string; b: string; teller: string | null; uitslag: string | null; winnaar: string | null };
 
 export type BordWeergave =
@@ -39,7 +40,7 @@ export type BordWeergave =
   | { soort: "voor-start" }                   // inschrijven/inchecken
   | { soort: "indeling" }                     // poule-indeling wordt gemaakt
   // poulefase; `huidig` = de poulewedstrijd die nu op dit bord gespeeld wordt (alleen zinvol met een tablet)
-  | { soort: "poules"; poules: { naam: string; klaar: boolean; schema: PouleRegel[] }[]; huidig: BordWedstrijd | null }
+  | { soort: "poules"; poules: { naam: string; klaar: boolean; schema: PouleRegel[]; stand: PouleStandRegel[] | null }[]; huidig: BordWedstrijd | null }
   | { soort: "wedstrijd"; wedstrijd: BordWedstrijd }
   | { soort: "wachten"; nogTeSpelen: number }
   | { soort: "bord-uit" }                     // bord staat uit aan de wedstrijdtafel
@@ -106,9 +107,14 @@ export function bordWeergave(st: Stand | null | undefined, n: number | null, sta
           format: formatVoor(st, startscore, null, formats),
         };
       }
+      const metUitslag = ws.some((w) => w.uitslag);
       return {
         naam: p.name,
         klaar,
+        // stand uit de uitslagen (alleen als er op de tablet gespeeld is)
+        stand: metUitslag ? pouleStand(p, tiebreakersVan(st)).rijen.map((r) => ({
+          plek: r.plek, naam: deelnemer(st, r.id).naam, gewonnen: r.gewonnen, verloren: r.verloren, saldo: r.saldo,
+        })) : null,
         schema: ws.map((g) => ({
           nr: g.nr,
           sleutel: g.sleutel,

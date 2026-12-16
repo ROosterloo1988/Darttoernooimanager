@@ -79,6 +79,20 @@ function Poules({ poules }: { poules: Extract<BordAntwoord["weergave"], { soort:
                 </li>
               ))}
             </ol>
+            {p.stand && (
+              <table className="mt-4 w-full text-xl" data-tablet-stand={p.naam}>
+                <thead><tr className="text-base text-gedempt"><th className="text-left">Stand</th><th className="text-right">W</th><th className="text-right">V</th><th className="text-right">Saldo</th></tr></thead>
+                <tbody>
+                  {p.stand.map((r) => (
+                    <tr key={r.plek} className="border-t border-rand">
+                      <td className="py-1 font-semibold"><span className="mr-2 text-gedempt tabular-nums">{r.plek}.</span>{r.naam}</td>
+                      <td className="text-right tabular-nums">{r.gewonnen}</td><td className="text-right tabular-nums">{r.verloren}</td>
+                      <td className="text-right tabular-nums">{r.saldo > 0 ? "+" + r.saldo : r.saldo}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </section>
         ))}
       </div>

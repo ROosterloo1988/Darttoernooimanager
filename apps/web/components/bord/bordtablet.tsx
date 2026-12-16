@@ -194,7 +194,8 @@ function Bord({ token, ontkoppeld }: { token: string; ontkoppeld: (melding: stri
         if (wacht) clearTimeout(wacht);
         wacht = setTimeout(() => { void ophalen(); }, 150);
       })
-      .subscribe();
+      // na (opnieuw) verbinden meteen ophalen: een seintje van vlak daarvoor is anders gemist
+      .subscribe((status) => { if (status === "SUBSCRIBED") void ophalen(); });
     return () => { if (wacht) clearTimeout(wacht); void sb.removeChannel(ch); };
   }, [kanaal, ophalen]);
 

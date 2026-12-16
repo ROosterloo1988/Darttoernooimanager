@@ -456,15 +456,15 @@ function PouleUitslagen({ st, i, locked }: { st: Stand; i: number; locked: boole
         Stand uit de tablet: {ps.gespeeld} van {ps.totaal} wedstrijden gespeeld
         {D.pouleAf(p) && <> · eindstand <span className={"pill " + (handmatig ? "blue" : "ok")} data-bron={handmatig ? "handmatig" : "auto"}>{handmatig ? "handmatig" : "automatisch"}</span></>}
       </p>
-      <table className="pstand">
-        <thead><tr><th>#</th><th>Speler</th><th>W</th><th>V</th><th>Legs</th><th>Saldo</th><th>Gem.</th></tr></thead>
+      <div style={{ overflowX: "auto" }}><table className="pstand">
+        <thead><tr><th>#</th><th>Speler</th><th>W</th><th>V</th><th title="Legsaldo (voor–tegen)">Saldo</th><th>Gem.</th></tr></thead>
         <tbody>
           {ps.rijen.map((r) => (
             <tr key={r.id}><td>{r.plek}</td><td>{naam(r.id)}</td><td>{r.gewonnen}</td><td>{r.verloren}</td>
-              <td>{r.legsVoor}–{r.legsTegen}</td><td>{r.saldo > 0 ? "+" + r.saldo : r.saldo}</td><td>{r.gemiddelde?.toFixed(1) ?? "–"}</td></tr>
+              <td title={`${r.legsVoor}–${r.legsTegen} in legs`}>{r.saldo > 0 ? "+" + r.saldo : r.saldo}</td><td>{r.gemiddelde?.toFixed(1) ?? "–"}</td></tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
       {ps.compleet && ps.gelijk.length > 0 && !D.pouleAf(p) && (
         <p className="warn" data-gelijk>Gelijke stand tussen {ps.gelijk.map((g) => g.map(naam).join(" en ")).join("; ")}. Tik de eindstand hierboven aan.</p>
       )}
