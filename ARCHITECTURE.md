@@ -1,0 +1,125 @@
+# Architectuur – Darttoernooi
+
+Stand van zaken: versie **0.99** (git-tag `0.99`). Wat er voor versie 2 bij komt staat in
+[`docs/v2/PLAN.md`](docs/v2/PLAN.md).
+
+## Overzicht
+
+```
+                ┌───────────────────────── apps/web (Next.js 16, React 19, Tailwind 4) ─────────────────────────┐
+ organisator ──▶│ beheer (dashboard, toernooien, inschrijvingen, spelers, sponsoren, historie, account, beheer) │
+ tablet tafel ─▶│ wedstrijdtafel  (/toernooien/[id]/...)  – offline-wachtrij, realtime                          │
+ bezoeker ─────▶│ inschrijfpagina (/<korte-naam>, /inschrijven/[slug])  – geen login                            │
+ tv/beamer ────▶│ publieksscherm  (/scherm/[64-tekens-code], /s/<code>)  – geen login                           │
+                └──────────────┬──────────────────────────────────────────────────────────────┬───────────────┘
+                               │ supabase-js (anon-key + sessie)                              │ server actions
+                               ▼                                                              ▼  (service-rol waar nodig)
+                ┌──────────── Supabase (Postgres + RLS, Auth, Realtime, Storage) ────────────┐
+                │ tabellen + security-definer-functies (RPC), realtime-publicatie, logo-opslag │
+                └────────────────────────────────────────────────────────────────────────────┘
+ packages/dartlogica (@dart/logica): pure TypeScript, gedeeld door browser en server
+ offline/darttoernooi.html: de oorspronkelijke offline app (één HTML-bestand), zelfde logica en JSON-formaat
+```
+
+- **Monorepo** met npm-workspaces: `apps/web` en `packages/dartlogica`.
+- **Zelf hosten**: `install.sh` installeert alles met één commando: Docker, Supabase self-hosted en de app.
+  Daarna is `sudo darttoernooi` de updater; die voert ook nieuwe migraties uit.
+  De server volgt de branch waarvan geïnstalleerd is.
+
+## Mappen
+
+| Map | Inhoud |
+|---|---|
+| `apps/web/app` | Routes. `(app)` = ingelogd beheer, `(auth)` = inloggen/registreren, `(openbaar)` = inschrijfpagina's en korte links, `scherm/` + `s/` = publieksscherm |
+| `apps/web/components` | UI. `wedstrijdtafel/` (tafel, knock-out, weergaven, afdrukken, importeren), `publieksscherm/`, formulieren |
+| `apps/web/lib` | Server- en clientcode: `acties/` (server actions), `supabase/` (clients), `wedstrijdtafel/gebruik-stand.ts` (gedeelde stand + offline-wachtrij), mail, links, QR |
+| `apps/web/proxy.ts` | Toegang per route: openbaar, beschermd of korte link |
+| `packages/dartlogica/src` | `index.ts` toernooilogica · `sync.ts` verschil/samenvoegen/back-ups · `scherm.ts` pagina's van het publieksscherm · `afdrukken.ts` A4-afdrukken |
+| `supabase/migrations` | Schema, RLS en RPC's per fase (`2026121x…`) |
+| `supabase/seed.sql` | Demo-gegevens: organisator@demo.nl / darts123 |
+| `tests/` | Unit/DB-tests (`*.test.mjs`) en browsertests (`e2e/*.e2e.mjs`, Playwright) |
+| `offline/` | Offline app en eigen tests |
+| `deploy/`, `install.sh`, `docker-compose.yml` | Zelf hosten |
+
+## Datamodel (0.99)
+
+| Tabel | Doel |
+|---|---|
+| `profielen` | Account (1-op-1 met `auth.users`), rol `beheerder`/`organisator`, organisatienaam, logo, blokkade |
+| `toernooien` | Gegevens, `borden`, `speelformat` (jsonb: startscore, best of poule/ko/finale), `doorgang` (jsonb), `status` (concept → inschrijving → bezig → afgerond), publieke slug, `korte_naam`, `schermcode` + `schermkort`, `scherm` (jsonb-instellingen), posterinstellingen |
+| `toernooi_medewerkers`, `uitnodigingen` | Medewerkers per toernooi (via uitnodigingslink) |
+| `personen` | Vaste spelers per organisator, alleen naam (AVG) |
+| `inschrijvingen` | Eén speler (`persoon_id`) in één toernooi. Status aangemeld/wachtlijst/afgemeld, `betaald_op`, `aanwezig_op`, contactgegevens (AVG: hier, niet bij de persoon) |
+| `betalingen` | Handmatige betalingen, voorbereid op Mollie |
+| `toernooi_stand` | **De hele toernooistand als één JSON-document** (`stand`) met `versie` |
+| `toernooi_stappen` | Laatste 60 stappen (voor/na) voor ongedaan maken/opnieuw |
+| `toernooi_resultaten` | Eindresultaat per persoon per toernooi (bij afronden), basis voor de historie |
+| `sponsoren`, `toernooi_sponsoren` | Sponsorbibliotheek per organisator, keuze per toernooi met hoofdsponsor |
+
+**Rechten.** Alle tabellen hebben RLS. `mag_bedienen(toernooi)` geldt voor de eigenaar of een medewerker.
+Schrijven naar de stand, inschrijvingen en betalingen gaat via `security definer`-functies (RPC's).
+Openbare pagina's lezen alleen via RPC's die op code werken: `inschrijfpagina`, `scherm_ophalen`,
+`korte_link`, `scherm_kort`.
+
+## De toernooistand (JSON, v1)
+
+Het hart van het toernooiverloop is `Stand` uit `packages/dartlogica/src/index.ts`. Het formaat is
+**exact gelijk aan de offline app**, zodat back-ups in beide richtingen uitwisselbaar zijn.
+
+```
+Stand { v:1, name, phase: register|pools|poolplay|knockout, players:[{id,name}], settings, plan,
+        pools:[{name, board, players:[id], ranking:[id]}],
+        ko:{ brackets:{W,L}, m:{ "<br>:<ronde>:<i>": Meta{winner, board, teller, …} }, boards:[{n, matchId, log, off}] } }
+```
+
+- **Spelers** in de stand zijn `persoon_id`'s. `toernooi_starten` vult de stand met de aanwezige inschrijvingen.
+- **Poules.**
+  - `proposals`/`evalPlan` doen voorstellen.
+  - `poulesLoten` deelt in en `assignBoards` geeft de borden.
+  - `poolSchedule` maakt de speelvolgorde met tellers.
+  - De eindstand wordt **handmatig aangetikt**: `plaatsTikken` vult `ranking`.
+- **Knock-out.**
+  - `qualifiers` bepaalt wie doorgaat.
+  - `buildBracket` doet de plaatsing, met byes en "zelfde poule pas in de finale".
+  - `koResolve` leidt de wedstrijden af (id `W:r:i`, `L:r:i`, `W:T` voor de 3e plaats).
+  - `koSetWinner` legt de winnaar vast.
+  - `koRefresh` doet de bordtoewijzing en de tellers, met de **teller-regel** (`suggestTeller`): de verliezer
+    van de vorige wedstrijd op dat bord, anders een uitgeschakelde speler die het minst vaak geteld heeft.
+- **Afronden.** `eindresultaten(st)` gaat via de RPC `toernooi_afronden` naar `toernooi_resultaten`.
+
+Er zijn **geen losse wedstrijd-records**: een knock-outwedstrijd bestaat alleen als afgeleide van de stand.
+Poulewedstrijden hebben geen uitslag, alleen een eindvolgorde.
+
+## Hoe opslaan, realtime en offline werken
+
+1. **Opslaan met versiecontrole.**
+   - Een actie aan de wedstrijdtafel is een functie `Stand → Stand` (`gebruik-stand.ts`).
+   - De client voert die lokaal uit en stuurt de nieuwe stand naar `stand_opslaan(toernooi, versie, stand, label)`.
+   - Is de versie verouderd, dan krijgt de client de serverstand terug en voert de actie daar opnieuw op uit.
+   - Elke stap komt in `toernooi_stappen`. Ongedaan maken en opnieuw doen gelden voor alle apparaten.
+2. **Realtime.**
+   - Wedstrijdtafel en incheckscherm luisteren met `postgres_changes` op `toernooi_stand` en `inschrijvingen`
+     (met RLS).
+   - Het publieksscherm is anoniem. Het krijgt via een trigger een **broadcast-seintje** op kanaal
+     `scherm:<schermcode>` (`realtime.send`) en haalt dan `scherm_ophalen` op, met peilen als terugval.
+3. **Offline (fase 6).**
+   - Service worker `public/sw.js` en installeerbaar als PWA.
+   - Valt de verbinding weg, dan blijven acties werken. Ze komen in een wachtrij in `localStorage`, als
+     verschillen (`sync.verschil`).
+   - Bij herstel worden ze in volgorde opgeslagen. Na een herlaadbeurt gaat het met drieweg-samenvoegen
+     (`sync.samenvoegen`), waarbij echte botsingen worden gemeld en overgeslagen.
+4. **Offline app.**
+   - `offline/darttoernooi.html` bevat dezelfde logica in JavaScript.
+   - `tests/dartlogica.test.mjs` bewaakt dat beide versies hetzelfde doen.
+   - Importeren (`sync.backupLezen` + `spelers_koppelen`) koppelt offline id's aan personen.
+
+## Testen
+
+| Commando | Wat |
+|---|---|
+| `node tests/dartlogica.test.mjs`, `sync`, `scherm`, `stand` | Pure logica |
+| `node tests/rls.test.mjs`, `inschrijvingen`, `sponsoren`, `statistieken`, `import` | Tegen lokale Supabase (`npx supabase start` + `db reset`) |
+| `node tests/e2e/faseN.e2e.mjs` e.a. | Browser (Playwright) tegen `next start -p 3000` |
+| `npm run test:offline` | Offline app |
+
+De e2e-tests van fase 1–6 vormen samen de regressieset voor 0.99.
