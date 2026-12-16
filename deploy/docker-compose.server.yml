@@ -20,6 +20,16 @@ services:
       - "127.0.0.1:${POSTGRES_PORT}:5432"
       - "127.0.0.1:${POOLER_PROXY_PORT_TRANSACTION}:6543"
 
+  # Realtime: hogere limieten voor live meekijken (v2 fase 8). Standaard laat Supabase maar 200 gelijktijdige
+  # verbindingen toe (tablets, publieksschermen en kijkers samen). De tenant wordt bij elke start opnieuw
+  # aangemaakt met deze waarden. Anders nodig? Zet DT_RT_VERBINDINGEN enz. in /opt/darttoernooi/supabase/.env.
+  realtime:
+    environment:
+      TENANT_MAX_CONCURRENT_USERS: ${DT_RT_VERBINDINGEN:-2000}
+      TENANT_MAX_EVENTS_PER_SECOND: ${DT_RT_BERICHTEN:-10000}
+      TENANT_MAX_BYTES_PER_SECOND: ${DT_RT_BYTES:-20000000}
+      TENANT_MAX_JOINS_PER_SECOND: ${DT_RT_AANMELDINGEN:-500}
+
   web:
     container_name: darttoernooi-web
     image: darttoernooi-web:latest
