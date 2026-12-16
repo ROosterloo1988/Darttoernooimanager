@@ -141,6 +141,16 @@ Poulewedstrijden hebben geen uitslag, alleen een eindvolgorde.
   versiecontrole en een stap "Bord N (tablet): X wint 2–1 van Y"). `koRefresh` zet daarna de volgende wedstrijd
   klaar. Draait de tafel de uitslag terug, dan gaat de wedstrijd terug naar `uitgespeeld`.
 
+## Versie 2: poules scoren (fase 5)
+
+- De uitslag van een poulewedstrijd staat in de stand: `pools[i].uitslagen` (optioneel, per wedstrijdnummer
+  in `poolSchedule`). `@dart/logica/poulestand` rekent daaruit de stand (punten, dan `settings.tiebreakers`).
+- `bordWeergave` geeft in de poulefase de eerste wedstrijd zonder uitslag (`huidig`, sleutel `P:<poule>:<nr>`);
+  de server zet die klaar zoals een knock-outwedstrijd.
+- Bevestigen gaat via `pouleUitslagZetten`. Is de poule compleet en niet handmatig aangetikt
+  (`rankingBron !== "handmatig"`), dan vult `pouleAutoStand` de `ranking` (`rankingBron: "auto"`).
+  Aantikken aan de tafel (`plaatsTikkenHandmatig`) wint altijd.
+
 ## Hoe opslaan, realtime en offline werken
 
 1. **Opslaan met versiecontrole.**
@@ -173,6 +183,7 @@ Poulewedstrijden hebben geen uitslag, alleen een eindvolgorde.
 | `node tests/e2e/faseN.e2e.mjs` e.a. | Browser (Playwright) tegen `next start -p 3000` |
 | `node tests/bord-api.test.mjs`, `node tests/e2e/borden.e2e.mjs` | Tablets (v2-fase 3): API en browser, met de app op :3000 |
 | `node tests/x01.test.mjs`, `node tests/scoren-api.test.mjs`, `node tests/e2e/scoren.e2e.mjs` | Scoren (v2-fase 4): logica, API en een staande tablet |
+| `node tests/poulestand.test.mjs`, `node tests/poules-api.test.mjs`, `node tests/e2e/poules.e2e.mjs` | Poules scoren (v2-fase 5) |
 | `npm run test:offline` | Offline app |
 
 De e2e-tests van fase 1–6 vormen samen de regressieset voor 0.99.
