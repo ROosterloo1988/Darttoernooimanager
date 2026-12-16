@@ -72,3 +72,14 @@ node tests/simulator/simulator.mjs enkel --rustig  # zonder storingen
 ```
 
 De volledige regressieronde staat hieronder in de samenvatting van de fase.
+
+## Volledige regressieronde
+
+Na `db reset` per test, met de app op :3000: **alles groen**, ook de sponsorbalktest (twee keer gedraaid).
+
+| Deel | Uitkomst |
+|---|---|
+| Logica (`dartlogica`, `x01`, `poulestand`, `wedstrijdstatistieken`, `live`, `sync`) | 5.387 controles, 0 fouten |
+| Database en API (`rls` … `live-api`, 14 sets) | 478 controles, 0 fouten |
+| Simulator (beide scenario's) | 30/30 |
+| Browser (`fase1..6`, `afronden-knop` en 12 v2-sets) | 615 controles, 0 fouten |
