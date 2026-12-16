@@ -281,7 +281,7 @@ function Indeling({ st }: { st: D.Stand }) {
     <div className="ps-midden">
       <div style={{ width: "100%" }}>
         <p className="ps-melding">De poule-indeling wordt gemaakt…</p>
-        <p className="ps-sub">{namen.length} deelnemers</p>
+        <p className="ps-sub">{namen.length} {st.players.some((p) => (p.leden?.length ?? 0) > 0) ? "koppels" : "deelnemers"}</p>
         <ul className="ps-namen">{namen.map((n, i) => <li key={i}>{n}</li>)}</ul>
       </div>
     </div>
