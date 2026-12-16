@@ -45,13 +45,21 @@ export function BordenBeheer({ toernooi, modus, regels, zonderBord, aantal }: {
         .on("postgres_changes", { event: "*", schema: "public", table: "bord_apparaten", filter }, ververs)
         .on("postgres_changes", { event: "*", schema: "public", table: "toernooi_borden", filter }, ververs)
         .on("postgres_changes", { event: "*", schema: "public", table: "toernooi_stand", filter }, ververs)
-        .subscribe();
+        .subscribe((status: string) => { if (status === "SUBSCRIBED") ververs(); }); // na (her)verbinden niets missen
     })();
     // elke 5 s de online-status bijwerken, elke 30 s (terugval) verversen
     const t = setInterval(() => setTik((x) => x + 1), 5000);
     const iv = setInterval(ververs, 30000);
     return () => { gestopt = true; if (wacht) clearTimeout(wacht); clearInterval(t); clearInterval(iv); if (ch) void sb.removeChannel(ch); };
   }, [toernooi, router]);
+
+  // zolang het koppelvenster open is: elke 3 s kijken (naast realtime), zodat het snel sluit
+  const venster = !!code;
+  useEffect(() => {
+    if (!venster) return;
+    const t = setInterval(() => router.refresh(), 3000);
+    return () => clearInterval(t);
+  }, [venster, router]);
 
   // koppelvenster sluiten zodra er een (andere) tablet aan dat bord hangt
   useEffect(() => {
