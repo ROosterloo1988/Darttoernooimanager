@@ -4,6 +4,8 @@
  * - /_next/static (scripts, stijlen, lettertypen; bestandsnamen veranderen bij elke versie): uit de cache.
  * - Wedstrijdtafel-pagina's: eerst het netwerk, zonder verbinding de laatst bewaarde versie. De stand zelf
  *   en de wijzigingen die nog opgeslagen moeten worden staan in localStorage (zie gebruik-stand.ts).
+ * - De bordtablet (/bord): idem. De pagina zelf bevat geen gegevens; het bord, de beurten en wat nog
+ *   verzonden moet worden staan in localStorage van de tablet (zie components/bord).
  * - Andere pagina's zonder verbinding: een offline-pagina met links naar de bewaarde wedstrijdtafels.
  * Alleen GET-verzoeken naar deze site; de database (Supabase) en serveracties gaan nooit via de cache.
  * Bij uitloggen worden de bewaarde pagina's gewist (bericht "wissen").
@@ -13,7 +15,8 @@ const STATISCH = "dt-statisch-" + VERSIE;
 const PAGINAS = "dt-paginas-" + VERSIE;
 const OFFLINE = "/offline.html";
 const VOORAF = [OFFLINE, "/icoon-192.png", "/icoon.svg"];
-const TAFEL = /^\/toernooien\/[0-9a-f-]{36}\/wedstrijdtafel\/?$/;
+// pagina's die zonder verbinding moeten openen: de wedstrijdtafel en de bordtablet
+const TAFEL = /^(\/toernooien\/[0-9a-f-]{36}\/wedstrijdtafel|\/bord)\/?$/;
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(STATISCH).then((c) => c.addAll(VOORAF)).then(() => self.skipWaiting()));

@@ -3,15 +3,27 @@
  * Bordtablet. Zonder token: koppelscherm (6 cijfers, of ?code= uit de QR-code). Met token: haalt het bord op
  * bij elk seintje van de server (broadcast op het geheime kanaal bord:<kanaal>), elke 20 seconden en als
  * het scherm weer zichtbaar wordt. Houdt het scherm aan (wake lock) en kan schermvullend/liggend.
+ *
+ * Offline (fase 6): de service worker bewaart de pagina, en het laatst opgehaalde bord staat in localStorage
+ * (`dt-bord-laatst`). Zo start de tablet ook zonder verbinding op met de wedstrijd waar hij mee bezig was. Bij elke
+ * melding gaan de stand en de wachtrij van het scoren mee (`scoorStatus`), voor het bordenoverzicht van de admin.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase/client";
 import type { BordAntwoord, BordFout } from "@/lib/bord/types";
 import { BordInhoud, Midden } from "./weergaven";
-import type { Post } from "./scoren";
+import { scoorStatus, type Post } from "./scoren";
 
 const TOKEN = "dt-bord-token";
 const NAAM = "dt-bord-naam";
+const LAATST = "dt-bord-laatst";      // { token, data }: het laatst opgehaalde bord, voor opstarten zonder verbinding
+
+function laatsteBord(token: string): BordAntwoord | null {
+  try {
+    const x = JSON.parse(localStorage.getItem(LAATST) ?? "null") as { token?: string; data?: BordAntwoord } | null;
+    return x && x.token === token && x.data?.weergave ? x.data : null;
+  } catch { return null; }
+}
 const PEIL_MS = 20_000;
 
 type Verbinding = "verbonden" | "bezig" | "geen";
@@ -40,6 +52,7 @@ export function Bordtablet({ code: qrCode }: { code: string | null }) {
   };
   const ontkoppeld = (tekst: string | null) => {
     localStorage.removeItem(TOKEN);
+    localStorage.removeItem(LAATST);
     setMelding(tekst);
     setCode(null);
     setToken(null);
@@ -118,14 +131,15 @@ function Koppelscherm({ code, melding, klaar }: { code: string | null; melding: 
 /* ---------------- gekoppeld ---------------- */
 
 function Bord({ token, ontkoppeld }: { token: string; ontkoppeld: (melding: string | null) => void }) {
-  const [data, setData] = useState<BordAntwoord | null>(null);
+  // laatst bekende bord meteen tonen (ook zonder verbinding); de eerste ophaalbeurt ververst het
+  const [data, setData] = useState<BordAntwoord | null>(() => (typeof window === "undefined" ? null : laatsteBord(token)));
   const [verbinding, setVerbinding] = useState<Verbinding>("bezig");
   const [fout, setFout] = useState<string | null>(null);
   const [nieuw, setNieuw] = useState(false);
   const vorigeSleutel = useRef<string | null | undefined>(undefined);
   const bezig = useRef(false);
   const nogEens = useRef(false);
-  const dataRef = useRef<BordAntwoord | null>(null);
+  const dataRef = useRef<BordAntwoord | null>(data);
 
   const ophalen = useCallback(async () => {
     if (bezig.current) { nogEens.current = true; return; }
@@ -137,6 +151,10 @@ function Bord({ token, ontkoppeld }: { token: string; ontkoppeld: (melding: stri
         scherm: d0?.weergave.soort ?? null,
         sleutel: huidigeSleutel(d0),
         zichtbaar: document.visibilityState === "visible",
+        ...(scoorStatus.wedstrijd ? {
+          wedstrijd: scoorStatus.wedstrijd, stand: scoorStatus.stand, wachtrij: scoorStatus.wachtrij,
+          bevestigen: scoorStatus.bevestigen, sync: scoorStatus.sync,
+        } : {}),
       };
       const r = await fetch("/api/bord", {
         method: "POST",
@@ -151,6 +169,7 @@ function Bord({ token, ontkoppeld }: { token: string; ontkoppeld: (melding: stri
       setVerbinding("verbonden");
       dataRef.current = d;
       setData(d);
+      try { localStorage.setItem(LAATST, JSON.stringify({ token, data: d })); } catch { /* vol */ }
       const sleutel = huidigeSleutel(d);
       if (vorigeSleutel.current !== undefined && sleutel && sleutel !== vorigeSleutel.current) {
         setNieuw(true);

@@ -2,6 +2,8 @@
 /*
  * Borden en tablets beheren: per bord tablet of handmatig, tablet koppelen (QR of 6 cijfers), ontkoppelen,
  * verhangen en hernoemen. Ververst vanzelf (realtime) als een tablet koppelt of zich meldt.
+ * Per bord staat ook wat de tablet het laatst meldde (fase 6): de stand, wijzigingen die nog niet verzonden zijn,
+ * een uitslag die wacht op verbinding, de laatste geslaagde synchronisatie en sinds wanneer hij offline is.
  */
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -153,14 +155,15 @@ function BordKaart({ r, aantal, bezig, modusZetten, koppelen, ontkoppelen, verha
           ))}
         </div>
       </div>
-      <p className="mb-3 min-h-6 text-sm text-gedempt" data-nu>{r.nu ? <>Nu: <b className="text-tekst">{r.nu}</b></> : "Geen wedstrijd"}</p>
+      <p className="mb-1 min-h-6 text-sm text-gedempt" data-nu>{r.nu ? <>Nu: <b className="text-tekst">{r.nu}</b></> : "Geen wedstrijd"}</p>
       {a ? (
         <div className="rounded-lg bg-vlak2 p-3" data-apparaat={a.naam}>
           <div className="flex items-center gap-2">
             <span className={`inline-block h-3 w-3 rounded-full ${online ? "bg-accent" : "bg-gevaar"}`} aria-hidden />
             <button className="font-semibold hover:underline" onClick={() => hernoemen(a)} title="Naam wijzigen">{a.naam}</button>
-            <span className="ml-auto text-sm text-gedempt" data-online={online ? "ja" : "nee"}>{online ? "Online" : a.laatst_gezien ? `Laatst gezien ${geleden(a.laatst_gezien)}` : "Nog niet gezien"}</span>
+            <span className="ml-auto text-sm text-gedempt" data-online={online ? "ja" : "nee"}>{online ? "Online" : a.laatst_gezien ? `Offline sinds ${tijd(a.laatst_gezien)}` : "Nog niet gezien"}</span>
           </div>
+          <TabletStatus a={a} online={online} />
           <div className="mt-3 flex flex-wrap gap-2">
             <Verhang aantal={aantal} huidig={r.nummer} kies={(n) => verhangen(a, n)} />
             <button className="knop-klein" onClick={koppelen} disabled={bezig}>Andere tablet</button>
@@ -175,6 +178,39 @@ function BordKaart({ r, aantal, bezig, modusZetten, koppelen, ontkoppelen, verha
       )}
     </section>
   );
+}
+
+/** Wat de tablet het laatst meldde over het scoren (zie scoorStatus in components/bord/scoren.tsx). */
+function TabletStatus({ a, online }: { a: Apparaat; online: boolean }) {
+  const s = a.status ?? {};
+  const stand = typeof s.stand === "string" ? s.stand : null;
+  const wachtrij = typeof s.wachtrij === "number" ? s.wachtrij : 0;
+  const bevestigen = s.bevestigen === true;
+  const sync = typeof s.sync === "string" ? s.sync : null;
+  if (!stand && !wachtrij && !bevestigen && !sync) return null;
+  return (
+    <div className="mt-2 space-y-1 text-sm" data-tabletstatus>
+      {stand && <p data-tablet-stand-tekst>{online ? "Stand" : "Laatst gemelde stand"}: <b>{stand}</b></p>}
+      {wachtrij > 0 && (
+        <p className="font-semibold text-let-op" data-wachtrij={wachtrij}>
+          ⚠ {wachtrij === 1 ? "1 wijziging" : `${wachtrij} wijzigingen`} nog niet verzonden
+        </p>
+      )}
+      {bevestigen && <p className="font-semibold text-let-op" data-bevestig-wacht>⚠ Uitslag wacht op verbinding</p>}
+      {sync && <p className="text-gedempt" data-laatste-sync>Laatst gesynchroniseerd {geleden(sync)}</p>}
+      {!online && a.laatst_gezien && (
+        <p className="text-gedempt">Wat de tablet intussen scoort, komt binnen zodra hij weer verbinding heeft.</p>
+      )}
+    </div>
+  );
+}
+
+function tijd(iso: string): string {
+  const d = new Date(iso);
+  const vandaag = d.toDateString() === new Date().toDateString();
+  const t = d.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+  const recent = Date.now() - d.getTime() < 3_600_000;
+  return vandaag ? (recent ? `${t} (${geleden(iso)})` : t) : `${d.toLocaleDateString("nl-NL")} ${t}`;
 }
 
 function Verhang({ aantal, huidig, kies }: { aantal: number; huidig: number | null; kies: (n: number) => void }) {

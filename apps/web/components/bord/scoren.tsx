@@ -7,6 +7,10 @@
  * verbinding even weg, dan gaat het vanzelf goed zodra die terug is (de lijst staat ook in localStorage).
  * Heeft de wedstrijdtafel de wedstrijd intussen aangepast, dan neemt de tablet de stand van de server over en
  * zegt dat duidelijk; er wordt nooit stil overschreven.
+ *
+ * Offline (fase 6): de tablet telt de wijzigingen die nog niet verzonden zijn, en "Uitslag bevestigen" zonder
+ * verbinding komt in de wachtrij en gaat vanzelf zodra er verbinding is. De stand en de wachtrij gaan mee met elke
+ * melding aan de server (`scoorStatus`), zodat de wedstrijdtafel per bord ziet hoe het ervoor staat.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatTekst, type BordDeelnemer, type BordWedstrijd } from "@dart/logica/bord";
@@ -19,14 +23,36 @@ import type { BeurtenAntwoord, BordAntwoord, BordWedstrijdRij } from "@/lib/bord
 export type Post = (pad: string, body: unknown) => Promise<{ status: number; data: unknown } | null>;
 
 const SNEL = [0, 26, 41, 45, 60, 81, 85, 100, 140, 180];
-type Lokaal = { id: string; versie: number; begint: string | null; legStarts: LegStart[]; beurten: Beurt[]; vuil: boolean };
+type Lokaal = {
+  id: string; versie: number; begint: string | null; legStarts: LegStart[]; beurten: Beurt[];
+  vuil: boolean;              // er staat nog iets dat niet verzonden is
+  open?: number;              // aantal wijzigingen dat nog niet verzonden is
+  bevestigen?: boolean;       // "Uitslag bevestigen" staat in de wachtrij (geen verbinding)
+};
 const OPSLAG = "dt-bord-w-";
 // legs zonder keuze (enkel, of nog niet gekozen) komen als {} van de server: die zijn geen keuze
-const uitServer = (r: BordWedstrijdRij): Lokaal => ({
+const uitServer = (r: BordWedstrijdRij, vorig?: Lokaal): Lokaal => ({
   id: r.id, versie: r.versie, begint: r.begint,
   legStarts: (r.legs ?? []).filter((l) => l.startspelers && Object.keys(l.startspelers).length > 0),
-  beurten: r.beurten ?? [], vuil: false,
+  beurten: r.beurten ?? [], vuil: false, open: 0,
+  // een bevestiging in de wachtrij blijft staan zolang de wedstrijd uitgespeeld (en nog niet bevestigd) is
+  bevestigen: !!vorig?.bevestigen && vorig.id === r.id && r.status === "uitgespeeld",
 });
+/** Hoe ver een lijst is: meer beurten (ook ongedaan gemaakte), startkeuzes of een beginner = verder. */
+const voortgang = (l: Pick<Lokaal, "beurten" | "legStarts" | "begint">) => l.beurten.length * 1000 + l.legStarts.length * 10 + (l.begint ? 1 : 0);
+/** Stand van de server overnemen? Niet als hier nog iets niet verzonden is, en niet als de server achterloopt
+ *  (bijv. het bewaarde bord na opstarten zonder verbinding); wel als de wedstrijdtafel iets wijzigde (versie). */
+function overnemen(l: Lokaal, r: BordWedstrijdRij): Lokaal {
+  const s = uitServer(r, l);
+  if (l.id !== r.id) return s;
+  if (l.vuil) return l;
+  if (r.versie !== l.versie || voortgang(s) >= voortgang(l)) return s;
+  return l;
+}
+
+/** Wat de tablet over het scoren meldt aan de server (gaat mee met elke melding; zie bordtablet.tsx). */
+export type ScoorStatus = { wedstrijd: string | null; stand: string | null; wachtrij: number; bevestigen: boolean; sync: string | null };
+export const scoorStatus: ScoorStatus = { wedstrijd: null, stand: null, wachtrij: 0, bevestigen: false, sync: null };
 
 function uuid(): string {
   // randomUUID bestaat alleen in een beveiligde context (https)
@@ -45,7 +71,8 @@ export function Scoren({ w, rij, data, post, ververs, tellerKeuze }: {
   const [lok, setLok] = useState<Lokaal>(() => {
     try {
       const x = JSON.parse(localStorage.getItem(OPSLAG + rij.id) ?? "null") as Lokaal | null;
-      if (x && x.id === rij.id && x.vuil) return x;          // niet verzonden invoer van vóór een herlaadbeurt
+      // bewaarde lijst (niet verzonden, of verder dan het bewaarde bord na opstarten zonder verbinding)
+      if (x && x.id === rij.id) return overnemen(x, rij);
     } catch { /* kapot: negeren */ }
     return uitServer(rij);
   });
@@ -53,6 +80,7 @@ export function Scoren({ w, rij, data, post, ververs, tellerKeuze }: {
   lokRef.current = lok;
   const wijzigingen = useRef(0);
   const [sync, setSync] = useState<"ok" | "bezig" | "fout">("ok");
+  const wasOffline = useRef(false);       // laatste poging mislukte: na herstel meteen opnieuw melden
   const [melding, setMelding] = useState<string | null>(null);
   const [fout, setFout] = useState<string | null>(null);
   const [invoer, setInvoer] = useState("");
@@ -62,7 +90,7 @@ export function Scoren({ w, rij, data, post, ververs, tellerKeuze }: {
 
   // nieuwe gegevens van de server overnemen, behalve als hier nog niet verzonden invoer staat
   useEffect(() => {
-    setLok((l) => (l.id !== rij.id || !l.vuil ? uitServer(rij) : l));
+    setLok((l) => overnemen(l, rij));
   }, [rij]);
   // bewaren (ook na herladen) en oude wedstrijden opruimen
   useEffect(() => {
@@ -88,13 +116,13 @@ export function Scoren({ w, rij, data, post, ververs, tellerKeuze }: {
   const verzend = useCallback(async (): Promise<boolean> => {
     if (bezig.current) return false;
     const l = lokRef.current;
-    if (!l.vuil) return true;
+    if (!l.vuil) return l.bevestigen ? bevestigNu() : true;
     bezig.current = true;
     setSync("bezig");
     const nr = wijzigingen.current;
     const r = await post("/beurten", { wedstrijd: l.id, versie: l.versie, begint: l.begint, legStarts: l.legStarts, beurten: l.beurten });
     bezig.current = false;
-    if (!r) { setSync("fout"); return false; }
+    if (!r) { setSync("fout"); wasOffline.current = true; return false; }
     const d = r.data as BeurtenAntwoord & { fout?: string };
     if (r.status !== 200) {
       setSync("fout");
@@ -114,16 +142,47 @@ export function Scoren({ w, rij, data, post, ververs, tellerKeuze }: {
       ververs();
       return false;
     }
+    // na een tijd zonder verbinding de admin meteen laten weten dat alles weer binnen is
     setSync("ok");
-    if (wijzigingen.current === nr) { setLok(uitServer(d.wedstrijd)); return true; }
+    scoorStatus.sync = new Date().toISOString();
+    if (wasOffline.current) { wasOffline.current = false; setTimeout(ververs, 0); }
+    if (wijzigingen.current === nr) {
+      lokRef.current = uitServer(d.wedstrijd, lokRef.current);
+      setLok(lokRef.current);
+      return lokRef.current.bevestigen ? bevestigNu() : true;
+    }
     // intussen is er weer gegooid: nieuwe versie onthouden en meteen nog eens versturen
-    setLok((x) => ({ ...x, versie: d.wedstrijd.versie }));
+    setLok((x) => ({ ...x, versie: d.wedstrijd.versie, open: Math.max(1, wijzigingen.current - nr) }));
     setTimeout(() => { void verzend(); }, 0);
     return false;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [post, ververs]);
-  useEffect(() => { if (lok.vuil) void verzend(); }, [lok, verzend]);
+
+  /** Bevestiging uit de wachtrij versturen. true = bevestigd (of niet meer nodig). */
+  const bevestigBezig = useRef(false);
+  const bevestigNu = async (): Promise<boolean> => {
+    const l = lokRef.current;
+    if (!l.bevestigen || bevestigBezig.current) return !l.bevestigen;
+    bevestigBezig.current = true;
+    try {
+      const r = await post("/bevestigen", { wedstrijd: l.id });
+      if (!r) { setSync("fout"); wasOffline.current = true; return false; }   // nog steeds geen verbinding: blijft staan
+      setLok((x) => ({ ...x, bevestigen: false }));
+      lokRef.current = { ...lokRef.current, bevestigen: false };
+      if (r.status !== 200) { setMelding((r.data as { fout?: string } | null)?.fout ?? "Bevestigen is niet gelukt."); ververs(); return false; }
+      setSync("ok");
+      ververs();
+      return true;
+    } finally { bevestigBezig.current = false; }
+  };
+  const bevestigInWachtrij = () => {
+    setLok((x) => ({ ...x, bevestigen: true }));
+    lokRef.current = { ...lokRef.current, bevestigen: true };
+  };
+
+  useEffect(() => { if (lok.vuil || lok.bevestigen) void verzend(); }, [lok, verzend]);
   useEffect(() => {
-    const iv = setInterval(() => { if (lokRef.current.vuil) void verzend(); }, 5000);
+    const iv = setInterval(() => { if (lokRef.current.vuil || lokRef.current.bevestigen) void verzend(); }, 5000);
     const online = () => void verzend();
     window.addEventListener("online", online);
     return () => { clearInterval(iv); window.removeEventListener("online", online); };
@@ -131,7 +190,7 @@ export function Scoren({ w, rij, data, post, ververs, tellerKeuze }: {
 
   const wijzig = (f: (l: Lokaal) => Lokaal) => {
     wijzigingen.current++;
-    setLok((l) => ({ ...f(l), vuil: true }));
+    setLok((l) => ({ ...f(l), vuil: true, open: (l.open ?? 0) + 1 }));
     setMelding(null);
   };
 
@@ -206,8 +265,17 @@ export function Scoren({ w, rij, data, post, ververs, tellerKeuze }: {
     if (lok.begint) wijzig((l) => ({ ...l, begint: null }));
   };
 
+  // stand en wachtrij voor de melding aan de server (de admin ziet ze per bord)
+  useEffect(() => {
+    scoorStatus.wedstrijd = lok.id;
+    scoorStatus.wachtrij = lok.vuil ? Math.max(1, lok.open ?? 1) : 0;
+    scoorStatus.bevestigen = !!lok.bevestigen;
+    scoorStatus.stand = standTekst(t, w.a.id, w.b.id, rij.format.sets > 1);
+  }, [lok, t, w.a.id, w.b.id, rij.format.sets]);
+  useEffect(() => () => { scoorStatus.wedstrijd = null; scoorStatus.stand = null; scoorStatus.wachtrij = 0; scoorStatus.bevestigen = false; }, []);
+
   /* ---------- schermen ---------- */
-  const balk = <SyncBalk sync={sync} vuil={lok.vuil} melding={melding} sluit={() => setMelding(null)} />;
+  const balk = <SyncBalk sync={sync} vuil={lok.vuil} open={lok.open ?? 0} bevestigen={!!lok.bevestigen} melding={melding} sluit={() => setMelding(null)} />;
 
   if (t.fouten.length) {
     return (
@@ -251,7 +319,8 @@ export function Scoren({ w, rij, data, post, ververs, tellerKeuze }: {
   }
 
   if (t.klaar) {
-    return <Samenvatting t={t} w={w} rij={rij} persoon={persoon} balk={balk} ongedaan={ongedaan} verzend={verzend} post={post} ververs={ververs} />;
+    return <Samenvatting t={t} w={w} rij={rij} persoon={persoon} balk={balk} ongedaan={ongedaan} verzend={verzend}
+      wacht={!!lok.bevestigen} inWachtrij={bevestigInWachtrij} />;
   }
 
   const aan = t.aan!;
@@ -459,9 +528,9 @@ function LegStartKeuze({ t, w, lok, persoon, balk, kies, ongedaan }: {
   );
 }
 
-function Samenvatting({ t, w, rij, persoon, balk, ongedaan, verzend, post, ververs }: {
+function Samenvatting({ t, w, rij, persoon, balk, ongedaan, verzend, wacht, inWachtrij }: {
   t: X01Toestand; w: BordWedstrijd; rij: BordWedstrijdRij; persoon: (id: string) => string; balk: React.ReactNode;
-  ongedaan: () => void; verzend: () => Promise<boolean>; post: Post; ververs: () => void;
+  ongedaan: () => void; verzend: () => Promise<boolean>; wacht: boolean; inWachtrij: () => void;
 }) {
   const [bezig, setBezig] = useState(false);
   const [klaar, setKlaar] = useState(rij.status === "bevestigd");
@@ -472,15 +541,13 @@ function Samenvatting({ t, w, rij, persoon, balk, ongedaan, verzend, post, verve
   const verliezer = t.winnaar === w.a.id ? w.b : w.a;
   const zetten = rij.format.sets > 1;
   const stand = zetten ? `${t.setsGewonnen[winnaar.id]}–${t.setsGewonnen[verliezer.id]} in sets` : `${t.legsTotaal[winnaar.id]}–${t.legsTotaal[verliezer.id]}`;
+  // Bevestigen gaat via de wachtrij: eerst de laatste beurten, dan de uitslag. Zonder verbinding blijft het staan
+  // en gaat het vanzelf zodra er weer verbinding is (fouten van de server komen in de balk bovenaan).
   const bevestig = async () => {
     setBezig(true); setFout(null);
+    inWachtrij();
     try {
-      if (!(await verzend())) { setFout("Nog niet alle beurten zijn verzonden. Controleer de verbinding en probeer het opnieuw."); return; }
-      const r = await post("/bevestigen", { wedstrijd: rij.id });
-      if (!r) { setFout("Geen verbinding. Probeer het opnieuw."); return; }
-      if (r.status !== 200) { setFout((r.data as { fout?: string }).fout ?? "Bevestigen is niet gelukt."); return; }
-      setKlaar(true);
-      ververs();
+      if (await verzend()) setKlaar(true);
     } finally { setBezig(false); }
   };
   const rijStat = (id: string, label: string) => {
@@ -519,6 +586,11 @@ function Samenvatting({ t, w, rij, persoon, balk, ongedaan, verzend, post, verve
       </ol>
       {fout && <p className="mt-4 rounded-lg bg-[#3a1416] p-3 text-center font-semibold text-[#ffb4b6]" role="alert">{fout}</p>}
       <div className="mt-auto pt-6">
+        {klaar ? null : wacht && !bezig ? (
+          <p className="rounded-xl bg-[#3a2d10] p-4 text-center text-xl font-bold text-[#ffd58a]" data-bevestig-wacht>
+            Uitslag wordt verzonden zodra er verbinding is. Laat de tablet aan staan.
+          </p>
+        ) : null}
         {klaar ? (
           <p className="rounded-xl bg-[#0f2f1d] p-4 text-center text-2xl font-bold text-accent" data-bevestigd>Uitslag verzonden ✓ – de volgende wedstrijd komt vanzelf.</p>
         ) : (
@@ -532,7 +604,22 @@ function Samenvatting({ t, w, rij, persoon, balk, ongedaan, verzend, post, verve
   );
 }
 
-function SyncBalk({ sync, vuil, melding, sluit }: { sync: "ok" | "bezig" | "fout"; vuil: boolean; melding: string | null; sluit: () => void }) {
+/** Korte stand voor de admin: "Leg 2 · 121–60", "Set 1, leg 3 · 40–170" of "Uitgespeeld · 3–1". */
+function standTekst(t: X01Toestand, a: string, b: string, zetten: boolean): string | null {
+  if (t.fouten.length) return null;
+  const tel = (r: Record<string, number>) => `${r[a] ?? 0}–${r[b] ?? 0}`;
+  if (t.klaar) return `Uitgespeeld · ${zetten ? tel(t.setsGewonnen) + " in sets" : tel(t.legsTotaal)}`;
+  const leg = t.legs[t.legs.length - 1];
+  if (!leg) return "Nog niet begonnen";
+  const legs = zetten ? `sets ${tel(t.setsGewonnen)}, legs ${tel(t.legsGewonnen)}` : `legs ${tel(t.legsGewonnen)}`;
+  const rest = t.aan ? ` · ${t.aan.rest[a]}–${t.aan.rest[b]}` : "";
+  return `${zetten ? `Set ${leg.set}, leg ${leg.leg}` : `Leg ${leg.leg}`}${rest} (${legs})`;
+}
+
+function SyncBalk({ sync, vuil, open, bevestigen, melding, sluit }: {
+  sync: "ok" | "bezig" | "fout"; vuil: boolean; open: number; bevestigen: boolean; melding: string | null; sluit: () => void;
+}) {
+  const n = Math.max(1, open);
   return (
     <>
       {melding && (
@@ -541,8 +628,9 @@ function SyncBalk({ sync, vuil, melding, sluit }: { sync: "ok" | "bezig" | "fout
         </button>
       )}
       {vuil && sync === "fout" && (
-        <p className="mb-2 rounded-lg bg-[#3a1416] px-3 py-1 text-center text-sm font-semibold text-[#ffb4b6]" data-sync="fout">
-          Nog niet verzonden – de tablet probeert het steeds opnieuw. Gewoon doorgaan met scoren.
+        <p className="mb-2 rounded-lg bg-[#3a1416] px-3 py-1 text-center text-sm font-semibold text-[#ffb4b6]" data-sync="fout" data-wachtrij={n}>
+          Geen verbinding: {n === 1 ? "1 wijziging" : `${n} wijzigingen`} nog niet verzonden{bevestigen ? " (plus de uitslag)" : ""}.
+          De tablet probeert het steeds opnieuw – gewoon doorgaan met scoren.
         </p>
       )}
     </>

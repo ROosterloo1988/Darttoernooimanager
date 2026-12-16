@@ -54,6 +54,28 @@ type Ruw = {
   personen: Record<string, string> | null;
 };
 
+/** Status van de tablet zoals hij in bord_apparaten.status komt: alleen bekende velden, begrensd. */
+export type TabletStatus = {
+  online?: boolean; zichtbaar?: boolean; scherm?: string | null; sleutel?: string | null;
+  wedstrijd?: string; stand?: string | null; wachtrij?: number; bevestigen?: boolean; sync?: string | null;
+};
+export function schoneStatus(x: unknown): TabletStatus | null {
+  if (!x || typeof x !== "object" || Array.isArray(x)) return null;
+  const s = x as Record<string, unknown>;
+  const tekst = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : v === null ? null : undefined);
+  const uit: TabletStatus = {};
+  if (typeof s.online === "boolean") uit.online = s.online;
+  if (typeof s.zichtbaar === "boolean") uit.zichtbaar = s.zichtbaar;
+  if (tekst(s.scherm, 20) !== undefined) uit.scherm = tekst(s.scherm, 20);
+  if (tekst(s.sleutel, 80) !== undefined) uit.sleutel = tekst(s.sleutel, 80);
+  if (typeof s.wedstrijd === "string" && /^[0-9a-f-]{36}$/.test(s.wedstrijd)) uit.wedstrijd = s.wedstrijd;
+  if (tekst(s.stand, 80) !== undefined) uit.stand = tekst(s.stand, 80);
+  if (typeof s.wachtrij === "number" && Number.isFinite(s.wachtrij)) uit.wachtrij = Math.max(0, Math.min(9999, Math.round(s.wachtrij)));
+  if (typeof s.bevestigen === "boolean") uit.bevestigen = s.bevestigen;
+  if (typeof s.sync === "string" && !Number.isNaN(Date.parse(s.sync))) uit.sync = new Date(s.sync).toISOString();
+  return uit;
+}
+
 /**
  * Bord van deze tablet ophalen en de wedstrijd die de stand op het bord zet klaarzetten.
  * null = token onbekend of ontkoppeld.
@@ -62,8 +84,7 @@ export async function bordVoorTablet(token: string, status: unknown): Promise<Bo
   const sb = maakAdminClient();
   if (!sb) throw new Error(GEEN_SLEUTEL);
   const hash = tokenHash(token);
-  const st = status && typeof status === "object" ? status : null;
-  const { data, error } = await sb.rpc("bord_api_ophalen", { p_token_hash: hash, p_status: st });
+  const { data, error } = await sb.rpc("bord_api_ophalen", { p_token_hash: hash, p_status: schoneStatus(status) });
   if (error) throw new Error(error.message);
   if (!data) return null;
   const r = data as Ruw;

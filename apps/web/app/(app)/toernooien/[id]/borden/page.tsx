@@ -30,7 +30,9 @@ export default async function BordenPagina({ params }: PageProps<"/toernooien/[i
       nummer: n,
       modus: (borden?.find((b) => b.nummer === n)?.modus as "tablet" | "handmatig" | undefined) ?? t.modus,
       uitzondering: !!borden?.find((b) => b.nummer === n),
-      nu: w.soort === "wedstrijd" ? `${w.wedstrijd.a.naam} – ${w.wedstrijd.b.naam}` : w.soort === "bord-uit" ? "Bord staat uit" : w.soort === "wachten" ? "Wacht op een wedstrijd" : null,
+      nu: w.soort === "wedstrijd" ? `${w.wedstrijd.a.naam} – ${w.wedstrijd.b.naam}`
+        : w.soort === "poules" && w.huidig ? `${w.huidig.a.naam} – ${w.huidig.b.naam} (poule)`
+        : w.soort === "bord-uit" ? "Bord staat uit" : w.soort === "wachten" ? "Wacht op een wedstrijd" : null,
       apparaat: (apparaten ?? []).find((a) => a.bord === n) ?? null,
     };
   });
