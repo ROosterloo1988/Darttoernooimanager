@@ -1,5 +1,5 @@
 import { isoNaarLokaal } from "@/lib/tijd";
-import { MODUS_LABEL, mobielTekst, STATUS_LABEL, TYPE_LABEL, type ToernooiInvoer, type ToernooiModus, type ToernooiStatus, type ToernooiType } from "@/lib/toernooi";
+import { FASEN, MODUS_LABEL, mobielTekst, STARTSCORES, STATUS_LABEL, TYPE_LABEL, type ToernooiInvoer, type ToernooiModus, type ToernooiStatus, type ToernooiType } from "@/lib/toernooi";
 
 function Getal({ naam, label, waarde, min, max, hint }: { naam: string; label: string; waarde: number | string; min: number; max: number; hint?: string }) {
   return (
@@ -168,6 +168,28 @@ export function ToernooiFormulier({
           <BestOf naam="ko_best_of" label="Knock-out" waarde={f.ko_best_of} />
           <BestOf naam="finale_best_of" label="Finale" waarde={f.finale_best_of} />
         </div>
+        <details className="rounded-xl border border-rand p-3" open={Object.keys(waarden.formats ?? {}).length > 0} data-formats>
+          <summary className="cursor-pointer font-semibold">Scoren op de tablet: per fase (optioneel)</summary>
+          <p className="mt-2 text-sm text-gedempt">
+            Alleen voor borden met een tablet. Standaard: de startscore hierboven, single in, double out, geen sets.
+            Met sets is de best of hierboven het aantal legs per set.
+          </p>
+          <div className="mt-3 space-y-3">
+            {FASEN.map(({ fase, label }) => {
+              const ff = waarden.formats?.[fase] ?? {};
+              return (
+                <fieldset key={fase} className="grid items-end gap-3 sm:grid-cols-[7rem_repeat(4,1fr)]">
+                  <legend className="sr-only">{label}</legend>
+                  <span className="font-semibold sm:pb-2">{label}</span>
+                  <Keuze naam={`f_${fase}_start`} label="Start" waarde={ff.start ?? ""} opties={[["", `Zoals boven (${f.startscore})`], ...STARTSCORES.map((n) => [String(n), String(n)] as [string, string])]} />
+                  <Keuze naam={`f_${fase}_in`} label="In" waarde={ff.in ?? "single"} opties={[["single", "Single in"], ["double", "Double in"]]} />
+                  <Keuze naam={`f_${fase}_uit`} label="Uit" waarde={ff.uit ?? "double"} opties={[["double", "Double out"], ["master", "Master out"], ["single", "Single out"]]} />
+                  <Keuze naam={`f_${fase}_sets`} label="Sets" waarde={ff.sets ?? 1} opties={[["1", "Geen sets"], ["3", "Best of 3 sets"], ["5", "Best of 5 sets"], ["7", "Best of 7 sets"]]} />
+                </fieldset>
+              );
+            })}
+          </div>
+        </details>
       </section>
 
       <section className="kaart space-y-4">
@@ -203,5 +225,16 @@ export function ToernooiFormulier({
         <button className="knop-primair text-lg">{knop}</button>
       </div>
     </form>
+  );
+}
+
+function Keuze({ naam, label, waarde, opties }: { naam: string; label: string; waarde: string | number; opties: [string, string][] }) {
+  return (
+    <div>
+      <label className="label" htmlFor={naam}>{label}</label>
+      <select className="invoer" id={naam} name={naam} defaultValue={String(waarde)}>
+        {opties.map(([w, t]) => <option key={w} value={w}>{t}</option>)}
+      </select>
+    </div>
   );
 }

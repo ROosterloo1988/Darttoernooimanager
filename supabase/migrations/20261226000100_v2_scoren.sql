@@ -342,3 +342,8 @@ revoke execute on function public.bord_api_uitslag(text, uuid, int, jsonb, text)
 grant execute on function public.bord_api_beurten(text, uuid, int, text, jsonb, jsonb, jsonb) to service_role;
 grant execute on function public.bord_api_bevestig_info(text, uuid) to service_role;
 grant execute on function public.bord_api_uitslag(text, uuid, int, jsonb, text) to service_role;
+
+-- tablets ook seinen als de formats per fase wijzigen
+drop trigger if exists bord_toernooi on public.toernooien;
+create trigger bord_toernooi after update of naam, status, modus, borden, speelformat, formats on public.toernooien
+  for each row execute function public._bord_toernooi_gewijzigd();

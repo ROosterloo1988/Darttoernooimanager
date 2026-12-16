@@ -1,6 +1,7 @@
 import { lokaalNaarISO, vandaag } from "@/lib/tijd";
 import type { SchermInstellingen } from "@dart/logica/scherm";
-export type { SchermInstellingen };
+import type { FaseFormat, Formats, FormatFase } from "@dart/logica/bord";
+export type { SchermInstellingen, FaseFormat, Formats, FormatFase };
 
 export type Speelformat = { startscore: number; poule_best_of: number; ko_best_of: number; finale_best_of: number };
 export type Doorgang = { winnaars: number; verliezers: number; derde_plaats_wr: boolean; derde_plaats_vr: boolean };
@@ -30,6 +31,7 @@ export type Toernooi = {
   modus: ToernooiModus;              // v2: handmatig (zoals 0.99) of tablet per bord
   inschrijfgeld_per: InschrijfgeldPer; // bij koppels: per koppel (deelnemer) of per persoon
   speelformat: Speelformat;
+  formats: Formats;                  // v2: per fase start/in/uit/sets voor scoren op de tablet ({} = standaard)
   doorgang: Doorgang;
   status: ToernooiStatus;
   publieke_slug: string;
@@ -178,6 +180,7 @@ export function leesToernooiFormulier(fd: FormData): { fout: string } | { gegeve
         ko_best_of: geheel(fd.get("ko_best_of"), 1, 21, 3),
         finale_best_of: geheel(fd.get("finale_best_of"), 1, 21, 5),
       },
+      formats: leesFormats(fd),
       doorgang: {
         winnaars: geheel(fd.get("winnaars"), 1, 8, 2),
         verliezers,
@@ -188,4 +191,26 @@ export function leesToernooiFormulier(fd: FormData): { fout: string } | { gegeve
       ...(korte ? { korte_naam: korte.naam } : {}),
     },
   };
+}
+
+export const FASEN: { fase: FormatFase; label: string }[] = [
+  { fase: "poule", label: "Poule" }, { fase: "ko", label: "Knock-out" }, { fase: "finale", label: "Finale" },
+];
+export const STARTSCORES = [301, 501, 701] as const;
+
+/** Formats per fase uit het formulier. Alleen afwijkingen van de standaard worden bewaard. */
+function leesFormats(fd: FormData): Formats {
+  const uit: Formats = {};
+  for (const { fase } of FASEN) {
+    const f: FaseFormat = {};
+    const start = Number(fd.get(`f_${fase}_start`));
+    if ((STARTSCORES as readonly number[]).includes(start)) f.start = start;
+    if (fd.get(`f_${fase}_in`) === "double") f.in = "double";
+    const u = fd.get(`f_${fase}_uit`);
+    if (u === "master" || u === "single") f.uit = u;
+    const sets = Number(fd.get(`f_${fase}_sets`));
+    if (Number.isInteger(sets) && sets > 1 && sets <= 13 && sets % 2 === 1) f.sets = sets;
+    if (Object.keys(f).length) uit[fase] = f;
+  }
+  return uit;
 }

@@ -24,11 +24,11 @@ export default async function NieuwToernooi({ searchParams }: PageProps<"/toerno
         max_deelnemers: bron.max_deelnemers, inschrijfgeld_centen: bron.inschrijfgeld_centen, inschrijving_sluit_op: null,
         opgeven_naam: bron.opgeven_naam, opgeven_telefoon: bron.opgeven_telefoon, poster_opmerking: bron.poster_opmerking,
         type: bron.type, modus: bron.modus, inschrijfgeld_per: bron.inschrijfgeld_per,
-        speelformat: { ...STANDAARD_FORMAT, ...bron.speelformat }, doorgang: { ...STANDAARD_DOORGANG, ...bron.doorgang }, status: "concept",
+        speelformat: { ...STANDAARD_FORMAT, ...bron.speelformat }, formats: bron.formats ?? {}, doorgang: { ...STANDAARD_DOORGANG, ...bron.doorgang }, status: "concept",
       }
     : {
         naam: "", datum: "", starttijd: null, locatie: "", borden: 4, max_deelnemers: null, inschrijfgeld_centen: 0,
-        inschrijving_sluit_op: null, opgeven_naam: null, opgeven_telefoon: null, poster_opmerking: null, type: "enkel", modus: "handmatig", inschrijfgeld_per: "deelnemer", speelformat: STANDAARD_FORMAT, doorgang: STANDAARD_DOORGANG, status: "concept",
+        inschrijving_sluit_op: null, opgeven_naam: null, opgeven_telefoon: null, poster_opmerking: null, type: "enkel", modus: "handmatig", inschrijfgeld_per: "deelnemer", speelformat: STANDAARD_FORMAT, formats: {}, doorgang: STANDAARD_DOORGANG, status: "concept",
       };
   return (
     <div className="mx-auto max-w-3xl">
