@@ -13,6 +13,7 @@
     "./bord": "./src/bord.ts",
     "./x01": "./src/x01.ts",
     "./poulestand": "./src/poulestand.ts",
-    "./statistieken": "./src/statistieken.ts"
+    "./statistieken": "./src/statistieken.ts",
+    "./live": "./src/live.ts"
   }
 }

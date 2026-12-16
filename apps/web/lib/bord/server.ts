@@ -7,6 +7,8 @@ import { ledenVan } from "@dart/logica/deelnemers";
 import { x01Toestand, type X01Invoer } from "@dart/logica/x01";
 import { leesPouleSleutel, pouleUitslagZetten } from "@dart/logica/poulestand";
 import { wedstrijdRegels } from "@dart/logica/statistieken";
+import { liveBord } from "@dart/logica/live";
+import { liveMelden } from "@/lib/live";
 import { maakAdminClient } from "@/lib/supabase/admin";
 import type { BeurtenAntwoord, BeurtenVerzoek, BordAntwoord, BordFout, BordWedstrijdRij } from "./types";
 
@@ -195,6 +197,9 @@ export async function beurtenOpslaan(token: string, v: BeurtenVerzoek): Promise<
     const regels = wedstrijdRegels(t, w.format, { [inv.a.id]: inv.a.leden, [inv.b.id]: inv.b.leden });
     const { error: e2 } = await sb.rpc("bord_api_statistieken", { p_token_hash: hash, p_wedstrijd: v.wedstrijd, p_regels: regels });
     if (e2) console.error("statistieken opslaan:", e2.message);
+    // live meekijken: korte stand van het bord (gebundeld, ~1 per seconde)
+    const nw = antwoord.wedstrijd;
+    liveMelden(nw.toernooi_id, liveBord({ id: nw.id, bord: nw.bord, sleutel: nw.sleutel, a: nw.deelnemer_a, b: nw.deelnemer_b, format: nw.format, begint: nw.begint, status: nw.status, winnaar: nw.winnaar }, t));
   }
   return antwoord;
 }

@@ -11,12 +11,14 @@ export type SchermInstellingen = {
   sponsorbalk: boolean; sponsorbalk_stijl: "wisselen" | "schuiven";
   sponsorscherm: boolean; sponsorscherm_elke: number; sponsorscherm_duur: number;
   thema: Thema; accent: string;
+  live_borden: boolean;                      // v2: pagina "Live borden" (alleen als er op tablets gespeeld wordt)
 };
 export const STANDAARD_SCHERM: SchermInstellingen = {
   wisseltijd: 20, nu_en_straks: true,
   sponsorbalk: true, sponsorbalk_stijl: "wisselen",
   sponsorscherm: true, sponsorscherm_elke: 3, sponsorscherm_duur: 10,
   thema: "donker", accent: "#ffffff",
+  live_borden: true,
 };
 export const THEMAS: { id: Thema; naam: string; kleur: string }[] = [
   { id: "donker", naam: "Donker", kleur: "#070b10" },
@@ -37,7 +39,8 @@ export type Pagina =
   | { soort: "poules"; id: string; titel: string; poules: number[] }
   | { soort: "schema"; id: string; titel: string; key: SchemaKey; start: number; deel: number; delen: number }
   | { soort: "nu"; id: string; titel: string }
-  | { soort: "winnaars"; id: string; titel: string };
+  | { soort: "winnaars"; id: string; titel: string }
+  | { soort: "live"; id: string; titel: string };
 
 /** Maximaal aantal wedstrijden per kolom op één schermpagina (zo blijven namen op afstand leesbaar). */
 export const MAX_PER_KOLOM = 8;
@@ -74,17 +77,19 @@ export function wedstrijdenInDeel(res: Afgeleid, key: SchemaKey, size: number, r
 export const schemaRondes = (size: number, start = 0): number[] => range(log2(size)).filter((r) => r >= start);
 
 /** De pagina's waar het scherm langs wisselt, afhankelijk van de fase van het toernooi. */
-export function schermPaginas(status: string, stand: unknown, inst: SchermInstellingen = STANDAARD_SCHERM): Pagina[] {
+export function schermPaginas(status: string, stand: unknown, inst: SchermInstellingen = STANDAARD_SCHERM, liveBorden = 0): Pagina[] {
+  // v2: "Live borden" achteraan, zolang er op tablets gespeeld wordt
+  const live: Pagina[] = inst.live_borden && liveBorden > 0 ? [{ soort: "live", id: "live", titel: "Live borden" }] : [];
   if (isLegeStand(stand) || (stand as Stand).phase === "register") return [{ soort: "welkom", id: "welkom", titel: status === "afgerond" ? "Afgelopen" : "Welkom" }];
   const st = stand as Stand;
   if (st.phase === "pools") return [{ soort: "indeling", id: "indeling", titel: "Poule-indeling" }];
   if (st.phase === "poolplay" || !st.ko) {
     const n = st.pools.length, paginas = Math.max(1, Math.ceil(n / MAX_POULES));
     const per = Math.ceil(n / paginas);
-    return range(paginas).map((k) => ({
+    return [...range(paginas).map((k): Pagina => ({
       soort: "poules", id: "poules-" + k, titel: "Poules" + (paginas > 1 ? ` (${k + 1}/${paginas})` : ""),
       poules: range(n).slice(k * per, (k + 1) * per),
-    }));
+    })), ...(st.phase === "poolplay" ? live : [])];
   }
   const res = koResolve(st);
   const schemas: Pagina[] = [];
@@ -101,6 +106,7 @@ export function schermPaginas(status: string, stand: unknown, inst: SchermInstel
   if (klaar) uit.push({ soort: "winnaars", id: "winnaars", titel: "Winnaars" });
   uit.push(...schemas);
   if (!klaar && inst.nu_en_straks && res.list.some((d) => !d.bye)) uit.push({ soort: "nu", id: "nu", titel: "Nu en straks" });
+  if (!klaar) uit.push(...live);
   return uit;
 }
 

@@ -4,6 +4,7 @@ import type { Beurt, LegStart } from "@dart/logica/x01";
 
 export type BordWedstrijdRij = {
   id: string;
+  toernooi_id: string;
   sleutel: string;
   bord: number | null;
   deelnemer_a: string;
