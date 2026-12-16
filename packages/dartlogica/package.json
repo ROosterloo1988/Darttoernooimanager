@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./afdrukken": "./src/afdrukken.ts",
     "./scherm": "./src/scherm.ts",
-    "./sync": "./src/sync.ts"
+    "./sync": "./src/sync.ts",
+    "./deelnemers": "./src/deelnemers.ts"
   }
 }

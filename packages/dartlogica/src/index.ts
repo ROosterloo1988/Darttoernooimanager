@@ -11,7 +11,8 @@
 
 /* ---------- typen (JSON-formaat van de offline app, v1) ---------- */
 export type Fase = "register" | "pools" | "poolplay" | "knockout";
-export type Speler = { id: string; name: string };
+/** Deelnemer: een speler, of (v2) een koppel met `leden` = de twee persoon-id's. Zie deelnemers.ts. */
+export type Speler = { id: string; name: string; leden?: string[] };
 export type Poule = { name: string; board: number; players: string[]; ranking: string[] };
 export type Instellingen = {
   boards: number; minutes: number; wCount: number; lCount: number; thirdW: boolean; thirdL: boolean;
