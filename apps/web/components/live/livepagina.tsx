@@ -294,7 +294,7 @@ function SchemaVak({ d, naam, derde }: { d: D.Wedstrijd; naam: (id: string) => s
 }
 
 /* ---------- statistieken ---------- */
-const LIJSTEN: Ranglijst[] = ["gemiddelde", "first9", "n180", "hoogsteFinish", "checkoutPct", "kortsteLeg"];
+const LIJSTEN: Ranglijst[] = ["gemiddelde", "first9", "n180", "hoogsteFinish", "kortsteLeg"];
 
 function Statistieken({ regels, koppels, naam, persoon }: {
   regels: (StatRegel & { wedstrijd_id: string })[]; koppels: boolean; naam: (id: string) => string; persoon: (id: string) => string;
@@ -352,52 +352,100 @@ function Detail({ code, id, versie, st, leden, naam, persoon, sluit }: {
   const t = useMemo(() => { try { return w ? liveToestand(w, leden) : null; } catch { return null; } }, [w, leden]);
   const metPersoon = !!w && ((leden[w.a]?.length ?? 0) > 1 || (leden[w.b]?.length ?? 0) > 1);
 
+  // de leg die nu loopt (na een gewonnen leg: de nieuwe, nog lege leg); eerdere legs eronder, ingeklapt
+  const huidig = t ? t.legs[t.legs.length - 1] : undefined;
+  const metBeurten = t ? [...t.legs].reverse().find((l) => l.beurten.length) : undefined;
+  const eerder = t ? [...t.legs].reverse().filter((l) => l.beurten.length && l !== huidig) : [];
+  const rest = (id: string) => {
+    if (!w || !t) return null;
+    if (t.aan) return t.aan.rest[id];
+    const eigen = (huidig?.beurten ?? []).filter((x) => x.deelnemer === id);
+    return eigen.length ? eigen[eigen.length - 1].restNa : w.format.start;
+  };
+  const laatste = metBeurten?.beurten[metBeurten.beurten.length - 1];
+
+  // scorebord over het hele scherm: groot, zoals een scorebord in de zaal
   return (
-    <div className="fixed inset-0 z-20 flex items-end justify-center bg-black/60 sm:items-center" onClick={sluit} data-live-detail={id}>
-      <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-2xl border border-rand bg-vlak p-4 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-3 flex items-start gap-2">
-          <div className="min-w-0 flex-1">
-            <p className="text-sm text-gedempt">{w ? `Bord ${w.bord ?? "?"} · ${rondeLabel(st, w.sleutel)} · ${formatKort(w.format)}` : "Laden…"}</p>
-            {w && <h2 className="text-lg font-bold">{naam(w.a)} – {naam(w.b)}</h2>}
-          </div>
-          <button className="knop-klein" onClick={sluit} aria-label="Sluiten">✕</button>
+    <div className="fixed inset-0 z-20 overflow-y-auto bg-[#05080b]" data-live-detail={id}>
+      <div className="mx-auto flex min-h-full max-w-5xl flex-col p-3 sm:p-5">
+        <div className="mb-3 flex items-center gap-2">
+          <p className="min-w-0 flex-1 text-sm text-gedempt sm:text-base">
+            {w ? <><b className="text-tekst">Bord {w.bord ?? "?"}</b> · {rondeLabel(st, w.sleutel)} · {formatKort(w.format)}</> : "Laden…"}
+          </p>
+          <button className="knop min-h-11 px-4 text-lg" onClick={sluit} aria-label="Sluiten">✕</button>
         </div>
         {fout && <p className="text-gedempt">Deze wedstrijd is niet meer te zien.</p>}
         {w && t && (
           <>
-            <table className="mb-4 w-full text-sm tabular-nums" data-detail-stats>
-              <thead className="text-xs text-gedempt"><tr><th /><th className="text-right">{naam(w.a)}</th><th className="text-right">{naam(w.b)}</th></tr></thead>
-              <tbody>
-                {w.format.sets > 1 && <Rij label="Sets" a={t.setsGewonnen[w.a]} b={t.setsGewonnen[w.b]} />}
-                <Rij label="Legs" a={t.legsGewonnen[w.a]} b={t.legsGewonnen[w.b]} />
-                <Rij label="Gemiddelde" a={statTekst(t.stats[w.a]?.darts ? t.stats[w.a].gemiddelde : null, "gem")} b={statTekst(t.stats[w.b]?.darts ? t.stats[w.b].gemiddelde : null, "gem")} />
-                <Rij label="180" a={t.stats[w.a]?.n180 ?? 0} b={t.stats[w.b]?.n180 ?? 0} />
-                <Rij label="140+" a={t.stats[w.a]?.n140 ?? 0} b={t.stats[w.b]?.n140 ?? 0} />
-                <Rij label="100+" a={t.stats[w.a]?.n100 ?? 0} b={t.stats[w.b]?.n100 ?? 0} />
-                <Rij label="Hoogste uit" a={statTekst(t.stats[w.a]?.hoogsteFinish ?? null)} b={statTekst(t.stats[w.b]?.hoogsteFinish ?? null)} />
-                <Rij label="Checkout" a={coTekst(t.stats[w.a])} b={coTekst(t.stats[w.b])} />
-              </tbody>
-            </table>
-            {[...t.legs].reverse().filter((l) => l.beurten.length).map((l) => (
-              <section key={l.set + ":" + l.leg} className="mb-3" data-detail-leg={`${l.set}:${l.leg}`}>
+            <div className="grid grid-cols-2 gap-2 sm:gap-4" data-scorebord>
+              {[w.a, w.b].map((id) => {
+                const aan = !t.klaar && t.aan?.deelnemer === id;
+                const st8 = t.stats[id];
+                return (
+                  <section key={id} className={`flex min-w-0 flex-col rounded-2xl border-4 p-3 sm:p-5 ${aan ? "border-accent bg-[#0f2a1c]" : t.winnaar === id ? "border-let-op bg-vlak" : "border-transparent bg-vlak"}`}
+                    data-sb-speler={id} data-actief={aan ? "ja" : "nee"}>
+                    <p className="line-clamp-2 min-h-[2.5em] break-words text-lg font-bold leading-tight sm:text-2xl">{aan && <span className="text-accent">▶ </span>}{naam(id)}</p>
+                    <p className="min-h-7 truncate text-lg font-bold text-accent sm:text-2xl">{aan && t.aan?.persoon && metPersoon ? persoon(t.aan.persoon) : ""}</p>
+                    <p className="text-center text-[clamp(3.5rem,19vw,11rem)] font-black leading-none tabular-nums" data-sb-rest>{t.winnaar === id ? "🏆" : rest(id)}</p>
+                    <p className="min-h-7 text-center text-base font-bold text-let-op sm:text-xl" data-sb-advies>{aan ? t.aan?.advies ?? "" : ""}</p>
+                    <div className="mt-2 flex items-end justify-between gap-2">
+                      <div className="text-center">
+                        <p className="text-xs uppercase tracking-wide text-gedempt">{w.format.sets > 1 ? "Sets · legs" : "Legs"}</p>
+                        <p className="text-4xl font-black tabular-nums sm:text-5xl" data-sb-legs>
+                          {w.format.sets > 1 ? <>{t.setsGewonnen[id]}<span className="text-gedempt"> · </span></> : null}{t.legsGewonnen[id]}
+                        </p>
+                      </div>
+                      <div className="text-right text-sm text-gedempt sm:text-base">
+                        <p>gem. <b className="text-xl text-tekst sm:text-2xl">{statTekst(st8?.darts ? st8.gemiddelde : null, "gem")}</b></p>
+                        <p>{st8?.darts ?? 0} darts</p>
+                      </div>
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
+            <p className="my-3 text-center text-lg sm:text-2xl" data-sb-laatste>
+              {t.klaar && t.winnaar ? <b className="text-let-op">{naam(t.winnaar)} wint de wedstrijd</b>
+                : laatste ? <>Laatste: {naam(laatste.deelnemer)} <b className={laatste.bust ? "text-gevaar" : laatste.uit ? "text-accent" : laatste.score >= 100 ? "text-let-op" : ""}>{laatste.bust ? "bust" : laatste.uit ? `uit met ${laatste.score}` : laatste.score}</b></>
+                : <span className="text-gedempt">Er is nog niet gegooid.</span>}
+            </p>
+            {huidig && huidig.beurten.length > 0 && (
+              <section className="kaart mb-3" data-detail-leg={`${huidig.set}:${huidig.leg}`}>
                 <h3 className="mb-1 text-sm font-semibold">
-                  {w.format.sets > 1 ? `Set ${l.set} · ` : ""}Leg {l.leg}
-                  {l.winnaar && <span className="ml-2 font-normal text-gedempt">gewonnen door {naam(l.winnaar)} ({l.darts[l.winnaar]} darts)</span>}
+                  {w.format.sets > 1 ? `Set ${huidig.set} · ` : ""}Leg {huidig.leg}
+                  {huidig.winnaar && <span className="ml-2 font-normal text-gedempt">gewonnen door {naam(huidig.winnaar)} ({huidig.darts[huidig.winnaar]} darts)</span>}
                 </h3>
-                <LegTabel w={w} l={l} persoon={metPersoon ? persoon : null} />
+                <LegTabel w={w} l={huidig} persoon={metPersoon ? persoon : null} />
               </section>
+            )}
+            <section className="kaart mb-3">
+              <table className="w-full text-sm tabular-nums sm:text-base" data-detail-stats>
+                <thead className="text-xs text-gedempt"><tr><th /><th className="text-right">{naam(w.a)}</th><th className="text-right">{naam(w.b)}</th></tr></thead>
+                <tbody>
+                  <Rij label="Gemiddelde" a={statTekst(t.stats[w.a]?.darts ? t.stats[w.a].gemiddelde : null, "gem")} b={statTekst(t.stats[w.b]?.darts ? t.stats[w.b].gemiddelde : null, "gem")} />
+                  <Rij label="180" a={t.stats[w.a]?.n180 ?? 0} b={t.stats[w.b]?.n180 ?? 0} />
+                  <Rij label="140+" a={t.stats[w.a]?.n140 ?? 0} b={t.stats[w.b]?.n140 ?? 0} />
+                  <Rij label="100+" a={t.stats[w.a]?.n100 ?? 0} b={t.stats[w.b]?.n100 ?? 0} />
+                  <Rij label="Hoogste uit" a={statTekst(t.stats[w.a]?.hoogsteFinish ?? null)} b={statTekst(t.stats[w.b]?.hoogsteFinish ?? null)} />
+                </tbody>
+              </table>
+            </section>
+            {eerder.map((l) => (
+              <details key={l.set + ":" + l.leg} className="kaart mb-2" data-detail-leg={`${l.set}:${l.leg}`}>
+                <summary className="cursor-pointer">
+                  <h3 className="inline text-sm font-semibold">
+                    {w.format.sets > 1 ? `Set ${l.set} · ` : ""}Leg {l.leg}
+                    {l.winnaar && <span className="ml-2 font-normal text-gedempt">gewonnen door {naam(l.winnaar)} ({l.darts[l.winnaar]} darts)</span>}
+                  </h3>
+                </summary>
+                <div className="mt-2"><LegTabel w={w} l={l} persoon={metPersoon ? persoon : null} /></div>
+              </details>
             ))}
-            {!t.legs.some((l) => l.beurten.length) && <p className="text-gedempt">Er is nog niet gegooid.</p>}
           </>
         )}
       </div>
     </div>
   );
-}
-
-function coTekst(s: { checkouts: number; dartsOpDubbel: number } | undefined) {
-  if (!s || !s.dartsOpDubbel) return "–";
-  return `${statTekst((100 * s.checkouts) / s.dartsOpDubbel, "pct")} (${s.checkouts}/${s.dartsOpDubbel})`;
 }
 
 function Rij({ label, a, b }: { label: string; a: React.ReactNode; b: React.ReactNode }) {
