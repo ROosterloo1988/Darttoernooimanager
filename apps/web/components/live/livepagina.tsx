@@ -422,7 +422,7 @@ function LegTabel({ w, l, persoon }: { w: LiveWedstrijd; l: { beurten: { deelnem
       <thead className="text-xs text-gedempt"><tr><th className="w-6 text-left">#</th><th className="text-right">Score</th><th className="pr-2 text-right">Rest</th><th className="text-right">Score</th><th className="pr-2 text-right">Rest</th></tr></thead>
       <tbody>
         {Array.from({ length: n }, (_, i) => (
-          <tr key={i} className="border-t border-rand"><td className="text-gedempt">{(i + 1) * 3}</td>{cel(A[i])}{cel(B[i])}</tr>
+          <tr key={i} className="border-t border-rand"><td className="text-gedempt">{i + 1}</td>{cel(A[i])}{cel(B[i])}</tr>
         ))}
       </tbody>
     </table>

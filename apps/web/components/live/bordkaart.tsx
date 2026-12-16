@@ -52,8 +52,8 @@ export function BordKaart({ b, naam, persoon, ronde, onKies }: Props) {
           </span>
         ) : <span>{formatKort(b.format)}</span>}
         <span className="lb-gem" title="Gemiddelde per 3 darts">
-          Gem. {statTekst(b.gem[b.a] || null, "gem")} – {statTekst(b.gem[b.b] || null, "gem")}
-          {(b.n180[b.a] || b.n180[b.b]) ? <> · 180: {b.n180[b.a] ?? 0}–{b.n180[b.b] ?? 0}</> : null}
+          Gem. {statTekst(b.gem[b.a] || null, "gem")} | {statTekst(b.gem[b.b] || null, "gem")}
+          {(b.n180[b.a] || b.n180[b.b]) ? <> · 180: {b.n180[b.a] ?? 0} | {b.n180[b.b] ?? 0}</> : null}
         </span>
       </div>
     </Kop>
