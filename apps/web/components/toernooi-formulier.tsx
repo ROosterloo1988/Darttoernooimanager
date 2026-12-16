@@ -1,5 +1,5 @@
 import { isoNaarLokaal } from "@/lib/tijd";
-import { mobielTekst, STATUS_LABEL, type ToernooiInvoer, type ToernooiStatus } from "@/lib/toernooi";
+import { MODUS_LABEL, mobielTekst, STATUS_LABEL, TYPE_LABEL, type ToernooiInvoer, type ToernooiModus, type ToernooiStatus, type ToernooiType } from "@/lib/toernooi";
 
 function Getal({ naam, label, waarde, min, max, hint }: { naam: string; label: string; waarde: number | string; min: number; max: number; hint?: string }) {
   return (
@@ -32,6 +32,7 @@ export function ToernooiFormulier({
   metStatus,
   gekopieerdVan,
   korteLink,
+  typeVast,
 }: {
   waarden: ToernooiInvoer;
   actie: (fd: FormData) => Promise<void>;
@@ -40,6 +41,8 @@ export function ToernooiFormulier({
   gekopieerdVan?: string;
   /** bij bewerken: de site (zonder https://) en de huidige korte naam */
   korteLink?: { site: string; naam: string };
+  /** het type kan niet meer wijzigen (er zijn al inschrijvingen) */
+  typeVast?: boolean;
 }) {
   const f = waarden.speelformat, d = waarden.doorgang;
   return (
@@ -88,14 +91,47 @@ export function ToernooiFormulier({
         )}
       </section>
 
+      <section className="kaart space-y-4" data-soort-toernooi>
+        <h2 className="text-lg font-bold">Soort toernooi</h2>
+        <fieldset>
+          <legend className="label">Type</legend>
+          {typeVast && <input type="hidden" name="type" value={waarden.type} />}
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            {(Object.keys(TYPE_LABEL) as ToernooiType[]).map((k) => (
+              <label key={k} className="flex min-h-12 items-center gap-3">
+                <input type="radio" name="type" value={k} defaultChecked={waarden.type === k} disabled={typeVast} className="size-5 accent-accent" /> {TYPE_LABEL[k]}
+              </label>
+            ))}
+          </div>
+          <p className="mt-1 text-sm text-gedempt">
+            {typeVast ? "Er zijn al inschrijvingen, daarom kan het type niet meer wijzigen." : "Bij koppels schrijven twee spelers zich samen in (met eventueel een teamnaam). Ligt vast zodra er inschrijvingen zijn."}
+          </p>
+        </fieldset>
+        <fieldset>
+          <legend className="label">Modus</legend>
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            {(Object.keys(MODUS_LABEL) as ToernooiModus[]).map((k) => (
+              <label key={k} className="flex min-h-12 items-center gap-3">
+                <input type="radio" name="modus" value={k} defaultChecked={waarden.modus === k} className="size-5 accent-accent" /> {MODUS_LABEL[k]}
+              </label>
+            ))}
+          </div>
+          <p className="mt-1 text-sm text-gedempt">Handmatig: eindstanden en winnaars aantikken aan de wedstrijdtafel, met briefjes. Tablet per bord: bij elk bord een tablet waarop de wedstrijd beurt voor beurt wordt gescoord (per bord terug te zetten naar handmatig). Kan later nog wijzigen.</p>
+        </fieldset>
+      </section>
+
       <section className="kaart space-y-4">
         <h2 className="text-lg font-bold">Deelname</h2>
         <div className="grid gap-4 sm:grid-cols-3">
           <Getal naam="borden" label="Aantal dartborden" waarde={waarden.borden} min={1} max={64} />
-          <Getal naam="max_deelnemers" label="Maximaal aantal deelnemers" waarde={waarden.max_deelnemers ?? ""} min={2} max={1024} hint="Leeg = geen maximum. Daarboven: wachtlijst." />
+          <Getal naam="max_deelnemers" label="Maximaal aantal deelnemers" waarde={waarden.max_deelnemers ?? ""} min={2} max={1024} hint="Spelers, of bij koppels het aantal koppels. Leeg = geen maximum. Daarboven: wachtlijst." />
           <div>
             <label className="label" htmlFor="inschrijfgeld">Inschrijfgeld (€)</label>
             <input className="invoer" id="inschrijfgeld" name="inschrijfgeld" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" defaultValue={(waarden.inschrijfgeld_centen / 100).toFixed(2).replace(".", ",")} />
+            <select className="invoer mt-2" id="inschrijfgeld_per" name="inschrijfgeld_per" defaultValue={waarden.inschrijfgeld_per} aria-label="Inschrijfgeld bij koppels">
+              <option value="deelnemer">Bij koppels: per koppel</option>
+              <option value="persoon">Bij koppels: per persoon</option>
+            </select>
           </div>
         </div>
         <div>

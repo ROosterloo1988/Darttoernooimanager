@@ -7,7 +7,23 @@ export type Resultaat = {
   ronde: "WR" | "VR" | null;
   bereikt: string | null;
   eindplaats: number | null;
+  inschrijving_id?: string | null;   // v2: bij koppels het koppel
+  team_naam?: string | null;         // v2: bij koppels de teamnaam of "Jan & Piet"
 };
+
+/** Resultaatregels per deelnemer: bij koppels de twee spelers samen onder de koppelnaam. */
+export function perDeelnemer<R extends Resultaat & { personen: { id: string; naam: string } | null }>(rijen: R[]): (R & { label: string; spelers: { id: string; naam: string }[] })[] {
+  const groepen = new Map<string, R[]>();
+  for (const r of rijen) {
+    const k = r.inschrijving_id ?? r.persoon_id;
+    groepen.set(k, [...(groepen.get(k) ?? []), r]);
+  }
+  return [...groepen.values()].map((g) => ({
+    ...g[0],
+    label: g[0].team_naam ?? g[0].personen?.naam ?? "?",
+    spelers: g.map((r) => ({ id: r.persoon_id, naam: r.personen?.naam ?? "?" })),
+  }));
+}
 
 export const RONDE_NAAM = { WR: "Winnaarsronde", VR: "Verliezersronde" } as const;
 

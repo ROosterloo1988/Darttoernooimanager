@@ -7,7 +7,7 @@ import { qrSvg } from "@/lib/qr";
 import { QrMetLogo } from "@/components/qr-met-logo";
 import { inschrijfLink, zonderProtocol } from "@/lib/links";
 import { datumLang, tijdstipKort } from "@/lib/tijd";
-import { euro, mobielTekst } from "@/lib/toernooi";
+import { inschrijfgeldTekst, mobielTekst } from "@/lib/toernooi";
 import { PrintKnop } from "@/components/print-knop";
 import { Dartbord } from "@/components/dartbord";
 import { logoUrl } from "@/lib/logo";
@@ -84,7 +84,7 @@ export default async function Poster({ params, searchParams }: PageProps<"/toern
               </span>
             )}
             {org && <p className={`text-[3.6cqw] font-semibold leading-tight ${licht ? "text-neutral-600" : "text-white/80"}`}>{org}</p>}
-            <p className="rounded-full bg-[#d12a2f] px-[2.6cqw] py-[0.8cqw] text-[2.8cqw] font-bold uppercase tracking-[0.3cqw] text-white">Darttoernooi</p>
+            <p className="rounded-full bg-[#d12a2f] px-[2.6cqw] py-[0.8cqw] text-[2.8cqw] font-bold uppercase tracking-[0.3cqw] text-white">{t.type === "koppels" ? "Koppeltoernooi" : "Darttoernooi"}</p>
           </header>
 
           {/* titel en gegevens */}
@@ -111,7 +111,7 @@ export default async function Poster({ params, searchParams }: PageProps<"/toern
               <p className={`font-black leading-tight ${metSponsoren ? "text-[4.8cqw]" : "text-[5.6cqw]"}`}>Scan en schrijf je in!</p>
               {(t.inschrijving_sluit_op || t.inschrijfgeld_centen > 0) && (
                 <p className="mt-[1cqw] whitespace-pre-line text-[2.7cqw]">
-                  {[t.inschrijving_sluit_op && `Voorinschrijving tot ${tijdstipKort(t.inschrijving_sluit_op)}`, t.inschrijfgeld_centen > 0 && `Inschrijfgeld ${euro(t.inschrijfgeld_centen)}`]
+                  {[t.inschrijving_sluit_op && `Voorinschrijving tot ${tijdstipKort(t.inschrijving_sluit_op)}`, t.inschrijfgeld_centen > 0 && `Inschrijfgeld ${inschrijfgeldTekst(t, true)}`]
                     .filter(Boolean).join("\n")}
                 </p>
               )}

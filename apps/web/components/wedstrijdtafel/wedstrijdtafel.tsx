@@ -12,6 +12,8 @@ import * as D from "@dart/logica";
 import type { Stand } from "@dart/logica";
 import { useStand, type Stap } from "@/lib/wedstrijdtafel/gebruik-stand";
 import { browserClient } from "@/lib/supabase/client";
+import { naamVan } from "@/lib/inschrijving";
+import { deelnemerWoord } from "@dart/logica/deelnemers";
 import { TafelContext, type Knop, type Tafel, type ToernooiInfo, type Ui, type Weergave } from "./context";
 import { Overzicht, Deelnemers, Poules, Eindstanden } from "./weergaven";
 import { KnockOut, Briefjes, Modals } from "./knockout";
@@ -155,26 +157,28 @@ function NogNietGestart({ info, view, starten, vraag, importKnop }: { info: Toer
   const [lijst, setLijst] = useState<Aanwezige[] | null>(null);
   const sb = browserClient();
   const laden = useCallback(async () => {
-    const { data } = await sb.from("inschrijvingen").select("persoon_id, aanwezig_op, personen(naam)").eq("toernooi_id", info.id).eq("status", "aangemeld");
-    const rijen = (data ?? []) as unknown as { persoon_id: string; aanwezig_op: string | null; personen: { naam: string } | null }[];
-    setLijst(rijen.map((r) => ({ persoon_id: r.persoon_id, naam: r.personen?.naam ?? "?", aanwezig: !!r.aanwezig_op })).sort((a, b) => a.naam.localeCompare(b.naam, "nl")));
+    const { data } = await sb.from("inschrijvingen").select("id, persoon_id, aanwezig_op, personen(naam), team_naam, inschrijving_leden(positie, actief_tot, personen(naam))").eq("toernooi_id", info.id).eq("status", "aangemeld");
+    const rijen = (data ?? []) as unknown as ({ id: string; persoon_id: string; aanwezig_op: string | null } & Parameters<typeof naamVan>[0])[];
+    setLijst(rijen.map((r) => ({ persoon_id: r.id, naam: naamVan(r) || "?", aanwezig: !!r.aanwezig_op })).sort((a, b) => a.naam.localeCompare(b.naam, "nl")));
   }, [sb, info.id]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- eerste keer laden
     laden();
     const k = sb.channel(`tafel-inschrijvingen-${info.id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "inschrijvingen", filter: `toernooi_id=eq.${info.id}` }, () => laden())
+      .on("postgres_changes", { event: "*", schema: "public", table: "inschrijving_leden", filter: `toernooi_id=eq.${info.id}` }, () => laden())
       .subscribe();
     const t = setInterval(laden, 30000);
     return () => { clearInterval(t); sb.removeChannel(k); };
   }, [sb, info.id, laden]);
 
   const aanwezig = (lijst ?? []).filter((x) => x.aanwezig), weg = (lijst ?? []).filter((x) => !x.aanwezig);
+  const koppels = info.type === "koppels", wie = deelnemerWoord(info.type ?? "enkel"), wie1 = deelnemerWoord(info.type ?? "enkel", false);
   const sluiten = async () => {
     const ok = await vraag("Inschrijving sluiten?", (
       <>
-        <p>Er zijn <b>{aanwezig.length}</b> spelers aanwezig. Alleen zij komen in de poules.</p>
-        {weg.length > 0 && <p className="warn">⚠ {weg.length} aangemelde speler{weg.length > 1 ? "s zijn" : " is"} nog niet ingecheckt en doe{weg.length > 1 ? "n" : "t"} dan niet mee.</p>}
+        <p>Er zijn <b>{aanwezig.length}</b> {wie} aanwezig. Alleen zij komen in de poules.</p>
+        {weg.length > 0 && <p className="warn">⚠ {weg.length} aangemelde {weg.length > 1 ? wie + " zijn" : wie1 + " is"} nog niet {koppels ? "compleet ingecheckt" : "ingecheckt"} en doe{weg.length > 1 ? "n" : "t"} dan niet mee.</p>}
       </>
     ), [{ label: "Annuleren", value: false }, { label: "Sluiten en poules maken", value: true, cls: "pri" }]);
     if (ok) starten();
@@ -205,11 +209,11 @@ function NogNietGestart({ info, view, starten, vraag, importKnop }: { info: Toer
     <>
       {view === "dash" && <div className="card"><h2>{info.naam}</h2>{stappen}</div>}
       <div className="card">
-        <div className="row"><div className="count" data-aanwezig={aanwezig.length}>{aanwezig.length}</div><div>spelers aanwezig{lijst && <><br /><span className="muted">{weg.length} aangemeld maar nog niet ingecheckt</span></>}</div></div>
-        <p className="hint">Alleen spelers met de status <b>aanwezig</b> komen in de poules. Spelers inchecken of ter plekke toevoegen doe je bij <Link className="link" href={info.incheckenUrl}>Inchecken</Link>.</p>
+        <div className="row"><div className="count" data-aanwezig={aanwezig.length}>{aanwezig.length}</div><div>{wie} aanwezig{lijst && <><br /><span className="muted">{weg.length} aangemeld maar nog niet {koppels ? "compleet ingecheckt (beide spelers)" : "ingecheckt"}</span></>}</div></div>
+        <p className="hint">Alleen {wie} met de status <b>aanwezig</b> komen in de poules{koppels ? " (een koppel is aanwezig als beide spelers zijn ingecheckt)" : ""}. Inchecken of ter plekke toevoegen doe je bij <Link className="link" href={info.incheckenUrl}>Inchecken</Link>.</p>
         <div className="row" style={{ marginTop: ".6rem" }}>
           <button className="pri big" onClick={sluiten} disabled={aanwezig.length < 4}>Inschrijving sluiten → poule-indeling</button>
-          {aanwezig.length < 4 && <span className="muted">Minimaal 4 aanwezige spelers nodig.</span>}
+          {aanwezig.length < 4 && <span className="muted">Minimaal 4 aanwezige {wie} nodig.</span>}
           <Link className="knop" href={info.incheckenUrl}>Naar inchecken</Link>
         </div>
       </div>

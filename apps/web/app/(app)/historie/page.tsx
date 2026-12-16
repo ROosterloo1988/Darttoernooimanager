@@ -15,12 +15,12 @@ export default async function Historie() {
   const lijst = (data ?? []).filter((t) => (t.eigenaar_id === p.id || mwIds.has(t.id)) && categorie(t) === "afgelopen");
   const ids = lijst.map((t) => t.id);
   const { data: winnaars } = ids.length
-    ? await supabase.from("toernooi_resultaten").select("toernooi_id, ronde, personen(naam)").in("toernooi_id", ids).eq("eindplaats", 1)
+    ? await supabase.from("toernooi_resultaten").select("toernooi_id, ronde, team_naam, personen(naam)").in("toernooi_id", ids).eq("eindplaats", 1)
     : { data: [] };
   const w = new Map<string, { WR?: string; VR?: string }>();
-  for (const r of (winnaars ?? []) as unknown as { toernooi_id: string; ronde: "WR" | "VR"; personen: { naam: string } | null }[]) {
+  for (const r of (winnaars ?? []) as unknown as { toernooi_id: string; ronde: "WR" | "VR"; team_naam: string | null; personen: { naam: string } | null }[]) {
     const e = w.get(r.toernooi_id) ?? {};
-    e[r.ronde] = r.personen?.naam;
+    e[r.ronde] = r.team_naam ?? r.personen?.naam;
     w.set(r.toernooi_id, e);
   }
   return (

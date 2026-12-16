@@ -5,6 +5,12 @@ export type { SchermInstellingen };
 export type Speelformat = { startscore: number; poule_best_of: number; ko_best_of: number; finale_best_of: number };
 export type Doorgang = { winnaars: number; verliezers: number; derde_plaats_wr: boolean; derde_plaats_vr: boolean };
 export type ToernooiStatus = "concept" | "inschrijving" | "bezig" | "afgerond";
+export type ToernooiType = "enkel" | "koppels";
+export type ToernooiModus = "handmatig" | "tablet";
+export type InschrijfgeldPer = "deelnemer" | "persoon";
+
+export const TYPE_LABEL: Record<ToernooiType, string> = { enkel: "Enkel (1 tegen 1)", koppels: "Koppels (2 tegen 2)" };
+export const MODUS_LABEL: Record<ToernooiModus, string> = { handmatig: "Handmatig", tablet: "Tablet per bord" };
 
 export type Toernooi = {
   id: string;
@@ -20,6 +26,9 @@ export type Toernooi = {
   opgeven_naam: string | null;       // opgeven via de telefoon (op de poster), optioneel
   opgeven_telefoon: string | null;   // 06 + 8 cijfers
   poster_opmerking: string | null;   // bijv. voorwaarden, op de poster (max. 200 tekens)
+  type: ToernooiType;                // v2: enkel of koppels (vast zodra er inschrijvingen zijn)
+  modus: ToernooiModus;              // v2: handmatig (zoals 0.99) of tablet per bord
+  inschrijfgeld_per: InschrijfgeldPer; // bij koppels: per koppel (deelnemer) of per persoon
   speelformat: Speelformat;
   doorgang: Doorgang;
   status: ToernooiStatus;
@@ -64,6 +73,19 @@ export const mobielTekst = (n: string) => `${n.slice(0, 2)}-${n.slice(2)}`;
 
 export function euro(centen: number): string {
   return new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(centen / 100);
+}
+
+/** Bedrag dat een deelnemer betaalt: bij koppels met inschrijfgeld per persoon het dubbele. */
+type Geld = { inschrijfgeld_centen: number; type?: string | null; inschrijfgeld_per?: string | null };
+export const bedragPerDeelnemer = (t: Geld): number =>
+  t.inschrijfgeld_centen * (t.type === "koppels" && t.inschrijfgeld_per === "persoon" ? 2 : 1);
+
+/** "€ 5,00", "€ 5,00 per koppel" of "€ 2,50 per persoon (€ 5,00 per koppel)" (kort: zonder het deel tussen haakjes). */
+export function inschrijfgeldTekst(t: Geld, kort = false): string {
+  if (t.type !== "koppels") return euro(t.inschrijfgeld_centen);
+  return t.inschrijfgeld_per === "persoon"
+    ? `${euro(t.inschrijfgeld_centen)} per persoon` + (kort ? "" : ` (${euro(bedragPerDeelnemer(t))} per koppel)`)
+    : `${euro(t.inschrijfgeld_centen)} per koppel`;
 }
 
 export function formatTekst(f: Speelformat): string {
@@ -147,6 +169,9 @@ export function leesToernooiFormulier(fd: FormData): { fout: string } | { gegeve
       opgeven_naam: opgevenTel ? opgevenNaam : null,
       opgeven_telefoon: opgevenTel,
       poster_opmerking: opmerking || null,
+      type: fd.get("type") === "koppels" ? "koppels" : "enkel",
+      modus: fd.get("modus") === "tablet" ? "tablet" : "handmatig",
+      inschrijfgeld_per: fd.get("type") === "koppels" && fd.get("inschrijfgeld_per") === "persoon" ? "persoon" : "deelnemer",
       speelformat: {
         startscore: geheel(fd.get("startscore"), 101, 1001, 501),
         poule_best_of: geheel(fd.get("poule_best_of"), 1, 21, 3),

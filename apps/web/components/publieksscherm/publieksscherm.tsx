@@ -14,7 +14,7 @@ export type SchermSponsor = { id: string; naam: string; logo: string; hoofdspons
 export type SchermData = {
   naam: string; datum: string; locatie: string; status: string; organisatie: string; logo?: string | null;
   scherm: Partial<SchermInstellingen>; sponsoren?: SchermSponsor[];
-  aanwezig: number; versie: number; stand: D.Stand | Record<string, never>;
+  aanwezig: number; type?: "enkel" | "koppels"; versie: number; stand: D.Stand | Record<string, never>;
 };
 
 type Props = { code: string; begin: SchermData; vast: string | null; voorbeeld: boolean };
@@ -267,7 +267,7 @@ function Welkom({ data }: { data: SchermData }) {
         {!afgelopen && (
           <>
             <p className="ps-melding">Het toernooi begint binnenkort</p>
-            {data.aanwezig > 0 && <p className="ps-sub" data-aanwezig-teller>{data.aanwezig} {data.aanwezig === 1 ? "speler" : "spelers"} aanwezig</p>}
+            {data.aanwezig > 0 && <p className="ps-sub" data-aanwezig-teller>{data.aanwezig} {data.type === "koppels" ? (data.aanwezig === 1 ? "koppel" : "koppels") : data.aanwezig === 1 ? "speler" : "spelers"} aanwezig</p>}
           </>
         )}
       </div>

@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import type { Stand } from "@dart/logica";
 import { backupLezen, dubbeleNamen, spelersVervangen } from "@dart/logica/sync";
 import { browserClient } from "@/lib/supabase/client";
+import { namenSplitsen } from "@dart/logica/deelnemers";
 import type { Knop, ToernooiInfo } from "./context";
 
 const FASE: Record<Stand["phase"], string> = { register: "inschrijving", pools: "poule-indeling", poolplay: "poules", knockout: "knock-out" };
@@ -44,17 +45,37 @@ export function ImportKnop({ info, heeftStand, offline, vervangen, heropenen, vr
     if (!ok) return;
     setBezig(true);
     try {
-      const { data, error } = await browserClient().rpc("spelers_koppelen", { p_toernooi: info.id, p_namen: st.players.map((p) => p.name), p_bezig: st.phase !== "register" });
-      if (error) { melding("Importeren mislukt: " + error.message); return; }
-      const ids = data as string[];
+      let ids: string[];
+      let deelnemers: { id: string; name: string; leden: string[] }[] | null = null;
+      if (info.type === "koppels") {
+        // offline app kent geen koppels: de naam van elke deelnemer is "Jan & Piet" (of een teamnaam met de spelers erin)
+        const koppels = st.players.map((p) => {
+          const n = namenSplitsen(p.name);
+          return n ? { naam1: n[0], naam2: n[1], team: null } : null;
+        });
+        const fout = st.players.filter((_, i) => !koppels[i]).map((p) => p.name);
+        if (fout.length) { melding("Dit is een koppeltoernooi: elke deelnemer in de back-up moet twee namen hebben, zoals \"Jan & Piet\". Niet gelukt bij: " + fout.slice(0, 5).join(", ") + (fout.length > 5 ? " …" : "")); return; }
+        const { data, error } = await browserClient().rpc("koppels_koppelen", { p_toernooi: info.id, p_koppels: koppels, p_bezig: st.phase !== "register" });
+        if (error) { melding("Importeren mislukt: " + error.message); return; }
+        deelnemers = data as { id: string; name: string; leden: string[] }[];
+        ids = deelnemers.map((d) => d.id);
+      } else {
+        const { data, error } = await browserClient().rpc("spelers_koppelen", { p_toernooi: info.id, p_namen: st.players.map((p) => p.name), p_bezig: st.phase !== "register" });
+        if (error) { melding("Importeren mislukt: " + error.message); return; }
+        ids = data as string[];
+      }
       if (st.phase === "register") {
         if (heeftStand) await heropenen();
-        melding(st.players.length + " spelers ingeschreven en aanwezig gezet. Sluit de inschrijving om de poules te maken.");
+        melding(st.players.length + (deelnemers ? " koppels" : " spelers") + " ingeschreven en aanwezig gezet. Sluit de inschrijving om de poules te maken.");
       } else {
         const nieuw = spelersVervangen(st, Object.fromEntries(st.players.map((p, i) => [p.id, ids[i]])));
         nieuw.name = info.naam;
+        if (deelnemers) {
+          const per = new Map(deelnemers.map((d) => [d.id, d]));
+          nieuw.players = nieuw.players.map((p) => ({ ...p, name: per.get(p.id)?.name ?? p.name, leden: per.get(p.id)?.leden }));
+        }
         nieuw.seq = Math.max(nieuw.seq || 0, nieuw.players.length + 1);
-        await vervangen(nieuw, "Back-up geïmporteerd (" + st.players.length + " spelers)");
+        await vervangen(nieuw, "Back-up geïmporteerd (" + st.players.length + (deelnemers ? " koppels)" : " spelers)"));
       }
       klaar();
       router.refresh();

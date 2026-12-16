@@ -22,7 +22,7 @@ export default async function WedstrijdtafelPagina({ params }: PageProps<"/toern
   return (
     <Wedstrijdtafel
       key={id}
-      info={{ id, naam: t.naam, status: t.status, isEigenaar: t.eigenaar_id === p.id, inschrijvingenUrl: `/toernooien/${id}/inschrijvingen`, incheckenUrl: `/toernooien/${id}/inchecken` }}
+      info={{ id, naam: t.naam, status: t.status, isEigenaar: t.eigenaar_id === p.id, inschrijvingenUrl: `/toernooien/${id}/inschrijvingen`, incheckenUrl: `/toernooien/${id}/inchecken`, type: t.type }}
       begin={{ versie: rij?.versie ?? 0, stand }}
       beginStappen={(stappen ?? []) as Stap[]}
     />

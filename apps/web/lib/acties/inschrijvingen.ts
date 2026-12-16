@@ -19,12 +19,22 @@ export async function openbaarInschrijven(slug: string, fd: FormData) {
   if (String(fd.get("website") ?? "") !== "") redirect(terug); // honeypot tegen spambots
   if (fd.get("akkoord") !== "on") redirect(metMelding(terug, "fout", "Geef toestemming voor het gebruik van je gegevens voor dit toernooi."));
   const supabase = await maakServerClient();
-  const { data, error } = await supabase.rpc("inschrijven", {
-    p_slug: slug,
-    p_naam: String(fd.get("naam") ?? ""),
-    p_email: String(fd.get("email") ?? ""),
-    p_telefoon: String(fd.get("telefoon") ?? ""),
-  });
+  const koppel = fd.has("naam1");
+  const { data, error } = koppel
+    ? await supabase.rpc("inschrijven_koppel", {
+        p_slug: slug,
+        p_naam1: String(fd.get("naam1") ?? ""),
+        p_naam2: String(fd.get("naam2") ?? ""),
+        p_team: String(fd.get("team") ?? ""),
+        p_email: String(fd.get("email") ?? ""),
+        p_telefoon: String(fd.get("telefoon") ?? ""),
+      })
+    : await supabase.rpc("inschrijven", {
+        p_slug: slug,
+        p_naam: String(fd.get("naam") ?? ""),
+        p_email: String(fd.get("email") ?? ""),
+        p_telefoon: String(fd.get("telefoon") ?? ""),
+      });
   if (error) redirect(metMelding(terug, "fout", error.message));
   const r = (data as { inschrijving_id: string; status: string; wachtlijst_positie: number | null }[])[0];
   const gemaild = await mailBevestiging(r.inschrijving_id);
@@ -54,16 +64,13 @@ export async function spelerToevoegen(toernooiId: string, fd: FormData) {
   const terug = `/toernooien/${toernooiId}/inschrijvingen`;
   const methode = String(fd.get("methode") ?? "");
   const supabase = await maakServerClient();
-  const { data, error } = await supabase.rpc("inschrijving_toevoegen", {
-    p_toernooi: toernooiId,
-    p_naam: String(fd.get("naam") ?? ""),
-    p_email: String(fd.get("email") ?? ""),
-    p_telefoon: String(fd.get("telefoon") ?? ""),
-    p_ter_plekke: false,
-    p_betaald_methode: methode in METHODES ? methode : null,
-  });
+  const koppel = fd.has("naam1");
+  const gemeen = { p_toernooi: toernooiId, p_email: String(fd.get("email") ?? ""), p_telefoon: String(fd.get("telefoon") ?? ""), p_ter_plekke: false, p_betaald_methode: methode in METHODES ? methode : null };
+  const { data, error } = koppel
+    ? await supabase.rpc("koppel_toevoegen", { ...gemeen, p_naam1: String(fd.get("naam1") ?? ""), p_naam2: String(fd.get("naam2") ?? ""), p_team: String(fd.get("team") ?? "") })
+    : await supabase.rpc("inschrijving_toevoegen", { ...gemeen, p_naam: String(fd.get("naam") ?? "") });
   if (error) redirect(metMelding(terug, "fout", foutTekst(error.message)));
-  let melding = "Speler toegevoegd.";
+  let melding = koppel ? "Koppel toegevoegd." : "Speler toegevoegd.";
   if (fd.get("mailen") === "on" && String(fd.get("email") ?? "").trim()) {
     melding += (await mailBevestiging(data as string)) ? " Bevestigingsmail verstuurd." : " De bevestigingsmail kon niet worden verstuurd.";
   }
@@ -73,17 +80,19 @@ export async function spelerToevoegen(toernooiId: string, fd: FormData) {
 
 export type ActieResultaat = { ok: true; id?: string } | { ok: false; fout: string };
 
-export async function terPlekkeToevoegen(toernooiId: string, invoer: { naam: string; email?: string; telefoon?: string; methode?: string | null }): Promise<ActieResultaat> {
+export async function terPlekkeToevoegen(
+  toernooiId: string,
+  invoer: { naam?: string; naam1?: string; naam2?: string; team?: string; email?: string; telefoon?: string; methode?: string | null },
+): Promise<ActieResultaat> {
   await vereisProfiel();
   const supabase = await maakServerClient();
-  const { data, error } = await supabase.rpc("inschrijving_toevoegen", {
-    p_toernooi: toernooiId,
-    p_naam: invoer.naam,
-    p_email: invoer.email ?? "",
-    p_telefoon: invoer.telefoon ?? "",
-    p_ter_plekke: true,
+  const gemeen = {
+    p_toernooi: toernooiId, p_email: invoer.email ?? "", p_telefoon: invoer.telefoon ?? "", p_ter_plekke: true,
     p_betaald_methode: invoer.methode && invoer.methode in METHODES ? invoer.methode : null,
-  });
+  };
+  const { data, error } = invoer.naam1 !== undefined
+    ? await supabase.rpc("koppel_toevoegen", { ...gemeen, p_naam1: invoer.naam1, p_naam2: invoer.naam2 ?? "", p_team: invoer.team ?? "" })
+    : await supabase.rpc("inschrijving_toevoegen", { ...gemeen, p_naam: invoer.naam ?? "" });
   if (error) return { ok: false, fout: foutTekst(error.message) };
   ververs(toernooiId);
   return { ok: true, id: data as string };
@@ -93,6 +102,16 @@ export async function aanwezigZetten(toernooiId: string, id: string, aanwezig: b
   await vereisProfiel();
   const supabase = await maakServerClient();
   const { error } = await supabase.rpc("inschrijving_aanwezig", { p_id: id, p_aanwezig: aanwezig });
+  if (error) return { ok: false, fout: foutTekst(error.message) };
+  ververs(toernooiId);
+  return { ok: true };
+}
+
+/** Eén speler van een koppel in- of uitchecken (het koppel is aanwezig als beide spelers er zijn). */
+export async function lidAanwezigZetten(toernooiId: string, lidId: string, aanwezig: boolean): Promise<ActieResultaat> {
+  await vereisProfiel();
+  const supabase = await maakServerClient();
+  const { error } = await supabase.rpc("lid_aanwezig", { p_lid: lidId, p_aanwezig: aanwezig });
   if (error) return { ok: false, fout: foutTekst(error.message) };
   ververs(toernooiId);
   return { ok: true };
@@ -132,6 +151,37 @@ export async function inschrijvingBewerken(toernooiId: string, id: string, fd: F
   if (error) redirect(metMelding(terug, "fout", foutTekst(error.message)));
   ververs(toernooiId);
   redirect(metMelding(terug, "ok", "Gegevens bijgewerkt."));
+}
+
+export async function koppelBewerken(toernooiId: string, id: string, fd: FormData) {
+  await vereisProfiel();
+  const terug = `/toernooien/${toernooiId}/inschrijvingen`;
+  const supabase = await maakServerClient();
+  const { error } = await supabase.rpc("koppel_bewerken", {
+    p_id: id,
+    p_naam1: String(fd.get("naam1") ?? ""),
+    p_naam2: String(fd.get("naam2") ?? ""),
+    p_team: String(fd.get("team") ?? ""),
+    p_email: String(fd.get("email") ?? ""),
+    p_telefoon: String(fd.get("telefoon") ?? ""),
+  });
+  if (error) redirect(metMelding(terug, "fout", foutTekst(error.message)));
+  ververs(toernooiId);
+  redirect(metMelding(terug, "ok", "Koppel bijgewerkt."));
+}
+
+/** Speler binnen een koppel vervangen (vóór of tijdens het toernooi); de oude speler blijft in de historie. */
+export async function spelerVervangen(toernooiId: string, id: string, fd: FormData) {
+  await vereisProfiel();
+  const terug = `/toernooien/${toernooiId}/inschrijvingen`;
+  const positie = Number(fd.get("positie"));
+  const naam = String(fd.get("naam") ?? "").trim();
+  if (![1, 2].includes(positie) || !naam) redirect(metMelding(terug, "fout", "Kies welke speler je vervangt en vul de naam van de invaller in."));
+  const supabase = await maakServerClient();
+  const { error } = await supabase.rpc("koppel_speler_vervangen", { p_id: id, p_positie: positie, p_naam: naam });
+  if (error) redirect(metMelding(terug, "fout", foutTekst(error.message)));
+  ververs(toernooiId);
+  redirect(metMelding(terug, "ok", `Speler vervangen door ${naam}.`));
 }
 
 export async function inschrijvingVerwijderen(toernooiId: string, id: string) {

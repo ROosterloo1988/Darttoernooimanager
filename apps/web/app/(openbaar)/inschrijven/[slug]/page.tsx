@@ -17,6 +17,7 @@ export default async function Inschrijven({ params, searchParams }: PageProps<"/
   const i = await haalInschrijfInfo(slug);
   if (!i) notFound();
   const vrij = i.max_deelnemers ? Math.max(0, i.max_deelnemers - i.aangemeld) : null;
+  const koppels = i.type === "koppels";
   return (
     <>
       <ToernooiKop i={i} />
@@ -28,25 +29,42 @@ export default async function Inschrijven({ params, searchParams }: PageProps<"/
           </div>
         ) : (
           <>
-            <h2 className="mb-1 text-xl font-bold">Inschrijven</h2>
+            <h2 className="mb-1 text-xl font-bold">{koppels ? "Inschrijven als koppel" : "Inschrijven"}</h2>
             <p className="mb-4 text-gedempt">
               {i.vol
                 ? "Het toernooi is vol. Je kunt je inschrijven voor de wachtlijst; komt er een plek vrij, dan schuif je automatisch door."
                 : vrij !== null
                   ? `Nog ${vrij} plek${vrij === 1 ? "" : "ken"} vrij.`
-                  : `${i.aangemeld} speler${i.aangemeld === 1 ? "" : "s"} ingeschreven.`}
+                  : koppels ? `${i.aangemeld} koppel${i.aangemeld === 1 ? "" : "s"} ingeschreven.` : `${i.aangemeld} speler${i.aangemeld === 1 ? "" : "s"} ingeschreven.`}
               {i.inschrijving_sluit_op ? ` Inschrijven kan tot ${tijdstipKort(i.inschrijving_sluit_op)}.` : ""}
             </p>
             <Meldingen fout={sp.fout} />
             <form action={openbaarInschrijven.bind(null, slug)} className="space-y-4">
-              <div>
-                <label className="label" htmlFor="naam">Naam (voor- en achternaam)</label>
-                <input className="invoer text-lg" id="naam" name="naam" required maxLength={80} autoComplete="name" />
-              </div>
+              {koppels ? (
+                <div className="grid gap-4 sm:grid-cols-2" data-koppel-velden>
+                  <div>
+                    <label className="label" htmlFor="naam1">Speler 1 (voor- en achternaam)</label>
+                    <input className="invoer text-lg" id="naam1" name="naam1" required maxLength={80} autoComplete="name" />
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="naam2">Speler 2 (voor- en achternaam)</label>
+                    <input className="invoer text-lg" id="naam2" name="naam2" required maxLength={80} autoComplete="off" />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="label" htmlFor="team">Teamnaam (optioneel)</label>
+                    <input className="invoer" id="team" name="team" maxLength={60} autoComplete="off" placeholder="Leeg laten: jullie namen, bijv. Jan & Piet" />
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <label className="label" htmlFor="naam">Naam (voor- en achternaam)</label>
+                  <input className="invoer text-lg" id="naam" name="naam" required maxLength={80} autoComplete="name" />
+                </div>
+              )}
               <div>
                 <label className="label" htmlFor="email">E-mailadres</label>
                 <input className="invoer" id="email" name="email" type="email" required autoComplete="email" />
-                <p className="mt-1 text-sm text-gedempt">Je ontvangt een bevestiging met een link om je af te melden.</p>
+                <p className="mt-1 text-sm text-gedempt">{koppels ? "Eén e-mailadres per koppel. Je ontvangt een bevestiging met een link om af te melden." : "Je ontvangt een bevestiging met een link om je af te melden."}</p>
               </div>
               <div>
                 <label className="label" htmlFor="telefoon">Telefoonnummer (optioneel)</label>
@@ -59,7 +77,7 @@ export default async function Inschrijven({ params, searchParams }: PageProps<"/
               <label className="flex items-start gap-3">
                 <input type="checkbox" name="akkoord" required className="mt-1 size-5 shrink-0 accent-accent" />
                 <span className="text-sm text-gedempt">
-                  Ik geef {i.organisatie || "de organisatie"} toestemming om mijn naam en contactgegevens te gebruiken voor dit toernooi. Mijn naam kan zichtbaar zijn in schema&apos;s en uitslagen.
+                  {koppels ? <>Wij geven {i.organisatie || "de organisatie"} toestemming om onze namen en contactgegevens te gebruiken voor dit toernooi. Onze namen kunnen zichtbaar zijn in schema&apos;s en uitslagen.</> : <>Ik geef {i.organisatie || "de organisatie"} toestemming om mijn naam en contactgegevens te gebruiken voor dit toernooi. Mijn naam kan zichtbaar zijn in schema&apos;s en uitslagen.</>}
                 </span>
               </label>
               <button className="knop-primair w-full text-lg">{i.vol ? "Op de wachtlijst" : "Inschrijven"}</button>

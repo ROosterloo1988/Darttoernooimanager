@@ -1,7 +1,7 @@
 import { datumLang } from "@/lib/tijd";
-import { euro } from "@/lib/toernooi";
+import { inschrijfgeldTekst } from "@/lib/toernooi";
 
-export type MailToernooi = { naam: string; datum: string; starttijd: string | null; locatie: string; inschrijfgeld_centen: number; organisatie: string };
+export type MailToernooi = { naam: string; datum: string; starttijd: string | null; locatie: string; inschrijfgeld_centen: number; organisatie: string; type?: string; inschrijfgeld_per?: string };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -21,7 +21,7 @@ ${voet ? `<p style="font-size:13px;color:#667;line-height:1.5;margin:16px 4px">$
 
 function details(t: MailToernooi) {
   const datum = datumLang(t.datum) + (t.starttijd ? `, aanvang ${t.starttijd.slice(0, 5)} uur` : "");
-  return `<b>${esc(t.naam)}</b><br>${esc(datum)}${t.locatie ? `<br>${esc(t.locatie)}` : ""}${t.inschrijfgeld_centen ? `<br>Inschrijfgeld: ${esc(euro(t.inschrijfgeld_centen))}` : ""}`;
+  return `<b>${esc(t.naam)}</b><br>${esc(datum)}${t.locatie ? `<br>${esc(t.locatie)}` : ""}${t.inschrijfgeld_centen ? `<br>Inschrijfgeld: ${esc(inschrijfgeldTekst(t))}` : ""}`;
 }
 
 const AVG = "Je gegevens worden alleen gebruikt voor dit toernooi. Je kunt je afmelden via de link in deze mail.";

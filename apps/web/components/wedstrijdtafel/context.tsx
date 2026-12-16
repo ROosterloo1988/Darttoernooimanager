@@ -10,7 +10,8 @@ export type Ui = {
   modal: { t: "match" | "teller"; id: string } | null; preview: { doc: string; arg: string | null } | null;
 };
 export type Knop<T> = { label: string; value: T; cls?: string };
-export type ToernooiInfo = { id: string; naam: string; status: string; isEigenaar: boolean; inschrijvingenUrl: string; incheckenUrl: string };
+/** type: v2, enkel of koppels (ontbreekt = enkel). */
+export type ToernooiInfo = { id: string; naam: string; status: string; isEigenaar: boolean; inschrijvingenUrl: string; incheckenUrl: string; type?: "enkel" | "koppels" };
 
 export type Tafel = {
   st: Stand;
