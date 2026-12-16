@@ -151,6 +151,21 @@ Poulewedstrijden hebben geen uitslag, alleen een eindvolgorde.
   (`rankingBron !== "handmatig"`), dan vult `pouleAutoStand` de `ranking` (`rankingBron: "auto"`).
   Aantikken aan de tafel (`plaatsTikkenHandmatig`) wint altijd.
 
+## Versie 2: de tablet zonder verbinding (fase 6)
+
+- `public/sw.js` bewaart ook `/bord` (eerst het netwerk, anders de bewaarde pagina). Het laatst opgehaalde bord
+  staat in `localStorage` (`dt-bord-laatst`), dus de tablet start ook zonder verbinding met zijn wedstrijd.
+- Het scoren houdt per wedstrijd de hele lijst bij (`dt-bord-w-<id>`) met `vuil`, `open` (aantal niet verzonden
+  wijzigingen) en `bevestigen` (uitslag in de wachtrij). Verzenden is idempotent: steeds de hele lijst.
+  Een oudere serverstand overschrijft nooit nieuwere invoer op de tablet; een versiewijziging door de tafel wel.
+- Bij elke melding stuurt de tablet `scoorStatus` mee (stand, wachtrij, bevestigen, laatste sync). De server
+  schoont die op (`schoneStatus`) en bewaart hem in `bord_apparaten.status`; het bordenoverzicht toont hem.
+- Conflict met de tafel: `/beurten` en `/bevestigen` controleren eerst of de wedstrijd nog op het bord staat
+  (`nogOpBord`). Zo niet, dan vervalt hij (`geannuleerd`) en meldt de tablet dat. Een andere winnaar in de stand
+  wordt nooit stil overschreven.
+- Waarom `localStorage` en geen IndexedDB: de gegevens zijn klein (één wedstrijd), het moet synchroon bij elke
+  tik bewaard zijn, en het overleeft herladen. Zo werkt de wedstrijdtafel ook al.
+
 ## Hoe opslaan, realtime en offline werken
 
 1. **Opslaan met versiecontrole.**
@@ -184,6 +199,7 @@ Poulewedstrijden hebben geen uitslag, alleen een eindvolgorde.
 | `node tests/bord-api.test.mjs`, `node tests/e2e/borden.e2e.mjs` | Tablets (v2-fase 3): API en browser, met de app op :3000 |
 | `node tests/x01.test.mjs`, `node tests/scoren-api.test.mjs`, `node tests/e2e/scoren.e2e.mjs` | Scoren (v2-fase 4): logica, API en een staande tablet |
 | `node tests/poulestand.test.mjs`, `node tests/poules-api.test.mjs`, `node tests/e2e/poules.e2e.mjs` | Poules scoren (v2-fase 5) |
+| `node tests/offline-api.test.mjs`, `node tests/e2e/offline.e2e.mjs` | Tablet zonder verbinding (v2-fase 6): dubbel verzenden, status, conflict met de tafel |
 | `npm run test:offline` | Offline app |
 
 De e2e-tests van fase 1–6 vormen samen de regressieset voor 0.99.
