@@ -95,7 +95,7 @@ ok(await zie(kaart.locator('[data-nu]', { hasText: `${A} – ${B}` })), 'admin: 
 console.log('Netwerk uit midden in de leg');
 await c1.setOffline(true);
 await t1.click('[data-snel="0"]');
-await typ(121); await t1.click('[data-vraag="finish"] [data-dubbel="1"]');
+await typ(121);
 ok(await wacht(async () => (await t1.locator(`[data-paneel="${B}"]`).getAttribute('data-actief')) === 'ja' && (await rest(A)) === 301), 'offline uitgegooid: leg 2, ' + B + ' begint');
 ok(await zie(t1.locator('[data-sync="fout"][data-wachtrij="2"]'), 8000), 'tablet: "Geen verbinding: 2 wijzigingen nog niet verzonden"');
 ok(await zie(t1.locator('[data-verbinding="geen"]')), 'kopbalk: geen verbinding');
@@ -123,7 +123,7 @@ ok(await zie(kaart.locator('[data-tablet-stand-tekst]', { hasText: 'Laatst gemel
 await shot(org, '02-admin-offline');
 
 console.log('Offline uitspelen en bevestigen');
-await typ(121); await t1.click('[data-vraag="finish"] [data-dubbel="1"]');
+await typ(121);
 ok(await zie(t1.locator(`[data-scherm="samenvatting"] [data-winnaar="${A}"]`)), 'samenvatting: ' + A + ' wint 2–0');
 await t1.click('[data-bevestig]');
 ok(await zie(t1.locator('[data-bevestig-wacht]'), 8000), '"Uitslag wordt verzonden zodra er verbinding is"');

@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatTekst, type BordDeelnemer, type BordWedstrijd } from "@dart/logica/bord";
 import {
-  beoordeel, corrigeer, laatsteOngedaan, minDarts, nieuweBeurt, vraagDubbel, x01Toestand,
+  beoordeel, corrigeer, laatsteOngedaan, minDarts, nieuweBeurt, x01Toestand,
   type Beurt, type BeurtUitkomst, type LegStart, type X01Invoer, type X01Toestand,
 } from "@dart/logica/x01";
 import type { BeurtenAntwoord, BordAntwoord, BordWedstrijdRij } from "@/lib/bord/types";
@@ -83,7 +83,8 @@ function uuid(): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
-type Vraag = { soort: "dubbel"; score: number } | { soort: "finish"; score: number; min: number; darts: number | null };
+/** Zoals DartConnect: alleen bij uitgooien vragen met hoeveel darts (en alleen als dat minder dan 3 kan zijn). */
+type Vraag = { soort: "finish"; score: number; min: number };
 
 export function Scoren({ w, rij, data, post, ververs, tellerKeuze, meld }: {
   w: BordWedstrijd; rij: BordWedstrijdRij; data: BordAntwoord; post: Post; ververs: () => void; tellerKeuze: React.ReactNode;
@@ -261,11 +262,10 @@ export function Scoren({ w, rij, data, post, ververs, tellerKeuze, meld }: {
     if (o.fout) { setFout(o.fout); return; }
     if (o.uit) {
       const min = minDarts(rest, rij.format.uit) ?? 3;
-      // bij 3 darts nodig en 1 dart op dubbel is er niets te vragen... maar darts op dubbel wél: 1, 2 of 3
-      setVraag({ soort: "finish", score, min, darts: min === 3 ? 3 : null });
+      if (min === 3) { gooi(score, { darts: 3 }); return; }
+      setVraag({ soort: "finish", score, min });
       return;
     }
-    if (vraagDubbel(rest, rij.format)) { setVraag({ soort: "dubbel", score }); return; }
     gooi(score);
   };
 
@@ -410,7 +410,7 @@ export function Scoren({ w, rij, data, post, ververs, tellerKeuze, meld }: {
       {legMelding && (
         <div className="pointer-events-none absolute inset-x-4 top-1/3 rounded-2xl bg-accent p-6 text-center text-4xl font-black text-black shadow-2xl" data-legmelding>{legMelding}</div>
       )}
-      {vraag && <VraagVenster vraag={vraag} sluit={() => setVraag(null)} gooi={gooi} zetDarts={(d) => setVraag((v) => (v && v.soort === "finish" ? { ...v, darts: d } : v))} />}
+      {vraag && <VraagVenster vraag={vraag} sluit={() => setVraag(null)} gooi={gooi} />}
     </div>
   );
 }
@@ -471,39 +471,18 @@ function Scoreblad({ leg, w, corr, kies }: { leg: X01Toestand["legs"][number] | 
   );
 }
 
-function VraagVenster({ vraag, sluit, gooi, zetDarts }: {
-  vraag: Vraag; sluit: () => void; gooi: (score: number, extra: { darts?: number; dubbel?: number | null }) => void; zetDarts: (d: number) => void;
+function VraagVenster({ vraag, sluit, gooi }: {
+  vraag: Vraag; sluit: () => void; gooi: (score: number, extra: { darts?: number; dubbel?: number | null }) => void;
 }) {
   const knop = "knop min-h-20 flex-1 text-4xl font-black";
   return (
     <div className="absolute inset-0 z-30 flex items-end justify-center bg-black/70 p-4 landscape:items-center" data-vraag={vraag.soort}>
       <div className="w-full max-w-xl rounded-2xl border border-rand bg-vlak2 p-5 shadow-2xl">
-        {vraag.soort === "dubbel" ? (
-          <>
-            <p className="text-center text-2xl font-bold">{vraag.score} gegooid · <span className="text-let-op">hoeveel darts op de dubbel?</span></p>
-            <div className="mt-4 flex gap-3">
-              {[0, 1, 2, 3].map((n) => <button key={n} className={knop} onClick={() => gooi(vraag.score, { dubbel: n })} data-dubbel={n}>{n}</button>)}
-            </div>
-          </>
-        ) : vraag.darts == null ? (
-          <>
-            <p className="text-center text-3xl font-black text-accent">Uitgegooid! {vraag.score}</p>
-            <p className="mt-1 text-center text-xl">Met hoeveel darts?</p>
-            <div className="mt-4 flex gap-3">
-              {[1, 2, 3].map((n) => <button key={n} className={knop} disabled={n < vraag.min} onClick={() => (n === 1 ? gooi(vraag.score, { darts: 1, dubbel: 1 }) : zetDarts(n))} data-darts={n}>{n}</button>)}
-            </div>
-          </>
-        ) : (
-          <>
-            <p className="text-center text-3xl font-black text-accent">Uitgegooid! {vraag.score} in {vraag.darts} darts</p>
-            <p className="mt-1 text-center text-xl">Hoeveel darts op de dubbel (inclusief de laatste)?</p>
-            <div className="mt-4 flex gap-3">
-              {Array.from({ length: vraag.darts }, (_, i) => i + 1).map((n) => (
-                <button key={n} className={knop} onClick={() => gooi(vraag.score, { darts: vraag.darts as number, dubbel: n })} data-dubbel={n}>{n}</button>
-              ))}
-            </div>
-          </>
-        )}
+        <p className="text-center text-3xl font-black text-accent">Uitgegooid! {vraag.score}</p>
+        <p className="mt-1 text-center text-xl">Met hoeveel darts?</p>
+        <div className="mt-4 flex gap-3">
+          {[1, 2, 3].map((n) => <button key={n} className={knop} disabled={n < vraag.min} onClick={() => gooi(vraag.score, { darts: n })} data-darts={n}>{n}</button>)}
+        </div>
         <button className="knop mt-4 w-full" onClick={sluit}>Terug</button>
       </div>
     </div>
@@ -583,7 +562,6 @@ function Samenvatting({ t, w, rij, persoon, balk, ongedaan, verzend, wacht, inWa
         <td className="text-right tabular-nums">{s?.gemiddelde.toFixed(1)}</td>
         <td className="text-right tabular-nums">{s?.n180 ?? 0}</td>
         <td className="text-right tabular-nums">{s?.hoogsteFinish ?? "–"}</td>
-        <td className="text-right tabular-nums">{s && s.dartsOpDubbel ? Math.round((s.checkouts / s.dartsOpDubbel) * 100) + "%" : "–"}</td>
       </tr>
     );
   };
@@ -594,7 +572,7 @@ function Samenvatting({ t, w, rij, persoon, balk, ongedaan, verzend, wacht, inWa
       <p className="mt-3 text-center text-[clamp(2.5rem,8vw,5rem)] font-black leading-tight" data-winnaar={winnaar.naam}>{winnaar.naam}</p>
       <p className="text-center text-3xl">wint <b data-uitslag>{stand}</b> van {verliezer.naam}</p>
       <table className="mx-auto mt-6 w-full max-w-xl text-lg">
-        <thead><tr className="text-sm text-gedempt"><th className="text-left">Speler</th><th className="text-right">Gem.</th><th className="text-right">180</th><th className="text-right">Hoogste uit</th><th className="text-right">Uitgooi-%</th></tr></thead>
+        <thead><tr className="text-sm text-gedempt"><th className="text-left">Speler</th><th className="text-right">Gem.</th><th className="text-right">180</th><th className="text-right">Hoogste uit</th></tr></thead>
         <tbody>
           {[w.a, w.b].flatMap((p) => p.leden.length === 2
             ? [rijStat(p.id, p.naam), ...p.leden.map((l) => rijStat(l, "· " + persoon(l)))]

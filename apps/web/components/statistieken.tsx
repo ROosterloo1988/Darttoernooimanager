@@ -23,7 +23,6 @@ export function StatTabel({ rijen, kortsteLeg = true, wedstrijden = true, label 
             <th className="px-2 py-2 text-right">140+</th>
             <th className="px-2 py-2 text-right">100+</th>
             <th className="px-2 py-2 text-right" title="Hoogste finish">Hoogste uit</th>
-            <th className="px-2 py-2 text-right" title="Uitgegooid / darts op dubbel">Checkout</th>
             {kortsteLeg && <th className="px-3 py-2 text-right" title="Minste darts in een gewonnen leg">Kortste leg</th>}
           </tr>
         </thead>
@@ -41,10 +40,6 @@ export function StatTabel({ rijen, kortsteLeg = true, wedstrijden = true, label 
               <td className="px-2 text-right">{r.totaal.n140}</td>
               <td className="px-2 text-right">{r.totaal.n100}</td>
               <td className="px-2 text-right" data-hf>{statTekst(r.totaal.hoogsteFinish)}</td>
-              <td className="px-2 text-right" data-co>
-                {statTekst(r.totaal.checkoutPct, "pct")}
-                {r.totaal.dartsOpDubbel > 0 && <span className="block text-xs text-gedempt">{r.totaal.checkouts}/{r.totaal.dartsOpDubbel}</span>}
-              </td>
               {kortsteLeg && <td className="px-3 text-right" data-kl>{statTekst(r.totaal.kortsteLeg)}</td>}
             </tr>
           ))}

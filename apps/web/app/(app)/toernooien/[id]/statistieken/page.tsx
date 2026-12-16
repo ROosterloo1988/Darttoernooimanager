@@ -9,7 +9,7 @@ import { ranglijst, totaal, type Ranglijst } from "@dart/logica/statistieken";
 
 export const metadata = { title: "Statistieken" };
 
-const LIJSTEN: Ranglijst[] = ["gemiddelde", "first9", "n180", "hoogsteFinish", "checkoutPct", "kortsteLeg"];
+const LIJSTEN: Ranglijst[] = ["gemiddelde", "first9", "n180", "hoogsteFinish", "kortsteLeg"];
 
 /** Statistieken van een toernooi (v2 fase 7): ranglijsten, totalen per speler/team en per wedstrijd. */
 export default async function StatistiekenPagina({ params }: PageProps<"/toernooien/[id]/statistieken">) {

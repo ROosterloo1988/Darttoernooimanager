@@ -77,11 +77,11 @@ const rest = async (n) => Number(await t1.locator(`[data-paneel="${n}"] [data-re
 const typ = async (getal) => { for (const c of String(getal)) await t1.click(`[data-toets="${c}"]`); await t1.click('[data-toets="ok"]'); };
 // leg 1: W begint
 await t1.click('[data-snel="180"]'); await t1.click('[data-snel="0"]');
-await typ(121); await t1.click('[data-vraag="finish"] [data-dubbel="1"]');
+await typ(121);
 ok(await wacht(async () => (await t1.locator(`[data-paneel="${V}"]`).getAttribute('data-actief')) === 'ja' && (await rest(W)) === 301), 'leg 1 voor ' + W + ', leg 2 begint ' + V);
 await shot(t1, '02-poule-scoren');
 await t1.click('[data-snel="0"]'); await t1.click('[data-snel="180"]'); await t1.click('[data-snel="0"]');
-await typ(121); await t1.click('[data-vraag="finish"] [data-dubbel="1"]');
+await typ(121);
 ok(await zie(t1.locator(`[data-scherm="samenvatting"] [data-winnaar="${W}"]`)), W + ' wint 2–0: samenvatting');
 await t1.click('[data-bevestig]');
 ok(await zie(t1.locator('[data-ronde]', { hasText: `Poule ${poule.name} · wedstrijd 2 van 6` }), 8000), 'bevestigd: wedstrijd 2 verschijnt vanzelf');
