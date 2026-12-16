@@ -135,7 +135,7 @@ function Bord({ token, ontkoppeld }: { token: string; ontkoppeld: (melding: stri
       const status = {
         online: navigator.onLine,
         scherm: d0?.weergave.soort ?? null,
-        sleutel: d0?.weergave.soort === "wedstrijd" ? d0.weergave.wedstrijd.sleutel : null,
+        sleutel: huidigeSleutel(d0),
         zichtbaar: document.visibilityState === "visible",
       };
       const r = await fetch("/api/bord", {
@@ -151,7 +151,7 @@ function Bord({ token, ontkoppeld }: { token: string; ontkoppeld: (melding: stri
       setVerbinding("verbonden");
       dataRef.current = d;
       setData(d);
-      const sleutel = d.weergave.soort === "wedstrijd" ? d.weergave.wedstrijd.sleutel : null;
+      const sleutel = huidigeSleutel(d);
       if (vorigeSleutel.current !== undefined && sleutel && sleutel !== vorigeSleutel.current) {
         setNieuw(true);
         navigator.vibrate?.([200, 100, 200]);
@@ -288,6 +288,14 @@ function Kopbalk({ data, verbinding, ontkoppelen }: { data: BordAntwoord | null;
       </div>
     </header>
   );
+}
+
+/** Sleutel van de wedstrijd die nu op het bord gespeeld wordt (knock-out of poule). */
+function huidigeSleutel(d: BordAntwoord | null): string | null {
+  if (!d) return null;
+  if (d.weergave.soort === "wedstrijd") return d.weergave.wedstrijd.sleutel;
+  if (d.weergave.soort === "poules") return d.weergave.huidig?.sleutel ?? null;
+  return null;
 }
 
 async function schermvullend() {

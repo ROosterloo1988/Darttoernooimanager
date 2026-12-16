@@ -30,6 +30,10 @@ export function BordInhoud({ data, nieuw, tellerKiezen, post, ververs }: Props) 
     case "indeling":
       return <div data-scherm="indeling" className="h-full"><Midden titel="De poules worden gemaakt…" tekst="Zo meteen verschijnt hier het speelschema van dit bord." /></div>;
     case "poules":
+      // tablet: de poulewedstrijd die nu aan de beurt is scoren; anders (of als alles gespeeld is) het schema
+      if (w.huidig && data.wedstrijd?.sleutel === w.huidig.sleutel) {
+        return <Wedstrijd w={w.huidig} data={data} nieuw={nieuw} tellerKiezen={tellerKiezen} post={post} ververs={ververs} />;
+      }
       return <Poules poules={w.poules} />;
     case "bord-uit":
       return <div data-scherm="bord-uit" className="h-full"><Midden titel="Dit bord staat uit" tekst="De wedstrijdtafel gebruikt dit bord nu niet." /></div>;
@@ -46,11 +50,16 @@ export function BordInhoud({ data, nieuw, tellerKiezen, post, ververs }: Props) 
   }
 }
 
-function Poules({ poules }: { poules: { naam: string; klaar: boolean; schema: { nr: number; a: string; b: string; teller: string | null }[] }[] }) {
+function Poules({ poules }: { poules: Extract<BordAntwoord["weergave"], { soort: "poules" }>["poules"] }) {
   if (poules.length === 0) return <Midden titel="Geen poule op dit bord" tekst="Op dit bord wordt in de poulefase niet gespeeld." />;
+  const metUitslagen = poules.some((p) => p.schema.some((g) => g.uitslag));
+  const alles = poules.every((p) => p.klaar || p.schema.every((g) => g.uitslag));
   return (
     <div className="h-full overflow-y-auto p-5" data-scherm="poules">
-      <p className="mb-4 text-center text-xl text-gedempt">Speel de wedstrijden in deze volgorde. De eindstand van de poule geef je door aan de wedstrijdtafel.</p>
+      <p className="mb-4 text-center text-xl text-gedempt">
+        {alles && metUitslagen ? "Alle poulewedstrijden op dit bord zijn gespeeld. De knock-out verschijnt hier vanzelf."
+          : "Speel de wedstrijden in deze volgorde. De eindstand van de poule geef je door aan de wedstrijdtafel."}
+      </p>
       <div className={`grid gap-5 ${poules.length > 1 ? "lg:grid-cols-2" : ""}`}>
         {poules.map((p) => (
           <section key={p.naam} className="kaart" data-poule={p.naam}>
@@ -60,10 +69,13 @@ function Poules({ poules }: { poules: { naam: string; klaar: boolean; schema: { 
             </h2>
             <ol className="space-y-1">
               {p.schema.map((g) => (
-                <li key={g.nr} className="grid grid-cols-[2.5rem_1fr_auto] items-baseline gap-3 rounded-lg px-2 py-1 text-xl odd:bg-vlak2">
+                <li key={g.nr} className="grid grid-cols-[2.5rem_1fr_auto] items-baseline gap-3 rounded-lg px-2 py-1 text-xl odd:bg-vlak2" data-schema-regel={g.sleutel}>
                   <span className="text-gedempt tabular-nums">{g.nr}.</span>
-                  <span className="font-semibold">{g.a} <span className="text-gedempt">–</span> {g.b}</span>
-                  <span className="text-base text-gedempt">{g.teller ? `teller: ${g.teller}` : ""}</span>
+                  <span className="font-semibold">
+                    <span className={g.winnaar === g.a ? "text-accent" : ""}>{g.a}</span> <span className="text-gedempt">–</span> <span className={g.winnaar === g.b ? "text-accent" : ""}>{g.b}</span>
+                  </span>
+                  {g.uitslag ? <b className="tabular-nums" data-uitslag={g.uitslag}>{g.uitslag}</b>
+                    : <span className="text-base text-gedempt">{g.teller ? `teller: ${g.teller}` : ""}</span>}
                 </li>
               ))}
             </ol>

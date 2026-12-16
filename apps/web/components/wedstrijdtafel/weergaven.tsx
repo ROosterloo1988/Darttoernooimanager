@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import * as D from "@dart/logica";
+import * as P from "@dart/logica/poulestand";
 import type { Stand, Bord, Afgeleid } from "@dart/logica";
 import { useTafel } from "./context";
 
@@ -211,7 +212,9 @@ export function Schema({ ingeklapt }: { ingeklapt: boolean }) {
       <div className="grid">
         {st.pools.map((p) => (
           <div key={p.name} className="sched"><h4>Poule {p.name} — Bord {p.board}{D.pouleAf(p) && <> <span className="pill ok">afgerond</span></>}</h4>
-            <ol>{D.poolSchedule(p.players).map((m, k) => <li key={k}><b>{D.spelerNaam(st, m.a)}</b> – <b>{D.spelerNaam(st, m.b)}</b> <span className="tl">· Teller: {m.t ? D.spelerNaam(st, m.t) : "iemand van buiten de poule"}</span></li>)}</ol>
+            <ol>{P.pouleWedstrijden(p).map((m) => <li key={m.nr} data-schema-uitslag={m.uitslag ? P.uitslagTekst(m.uitslag, m.a) : undefined}><b>{D.spelerNaam(st, m.a)}</b> – <b>{D.spelerNaam(st, m.b)}</b> {m.uitslag
+              ? <span className="pill ok">{P.uitslagTekst(m.uitslag, m.a)}</span>
+              : <span className="tl">· Teller: {m.teller ? D.spelerNaam(st, m.teller) : "iemand van buiten de poule"}</span>}</li>)}</ol>
           </div>
         ))}
       </div>
@@ -390,15 +393,16 @@ export function Poules() {
 export function Eindstanden() {
   const { st, doe, ga } = useTafel();
   const s = st, locked = s.phase === "knockout", af = s.pools.filter(D.pouleAf).length, open = s.pools.filter((p) => !D.pouleAf(p));
+  const heeftUitslagen = s.pools.some((p) => p.uitslagen && Object.keys(p.uitslagen).length > 0);
   const naam = (id: string) => D.spelerNaam(s, id);
   const tik = (i: number, pid: string) => {
     const p = s.pools[i]; if (s.phase !== "poolplay") return;
     const k = p.ranking.indexOf(pid);
-    if (k >= 0) { doe(naam(pid) + " teruggezet (poule " + p.name + ")", (x) => D.plaatsTikken(x, i, pid)); return; }
+    if (k >= 0) { doe(naam(pid) + " teruggezet (poule " + p.name + ")", (x) => D.plaatsTikkenHandmatig(x, i, pid)); return; }
     const na = structuredClone(p); na.ranking.push(pid);
     if (na.ranking.length === na.players.length - 1) na.ranking.push(na.players.find((x) => !na.ranking.includes(x))!);
     const klaar = D.pouleAf(na);
-    doe((p.ranking.length + 1) + "e plaats poule " + p.name + ": " + naam(pid), (x) => D.plaatsTikken(x, i, pid),
+    doe((p.ranking.length + 1) + "e plaats poule " + p.name + ": " + naam(pid), (x) => D.plaatsTikkenHandmatig(x, i, pid),
       klaar ? { ok: "Poule " + p.name + " afgerond: " + na.ranking.map((x, n) => (n + 1) + ". " + naam(x)).join(", "), metOngedaan: true } : undefined);
   };
   return (
@@ -408,7 +412,9 @@ export function Eindstanden() {
         <div className="progress"><div style={{ width: (s.pools.length ? 100 * af / s.pools.length : 0) + "%" }} /></div>
         {open.length ? <p>Nog open: {open.map((p) => <span key={p.name} className="pill open" style={{ marginRight: ".3rem" }}>Poule {p.name}</span>)}</p> : <p className="ok">Alle poules zijn afgerond.</p>}
         {locked ? <p className="warn">De eindstanden zijn vergrendeld omdat het knock-outschema al gemaakt is. Verwijder eerst het schema (tab Knock-out) om iets te wijzigen.</p>
-          : <p className="hint">Tik de spelers per poule aan in volgorde van eindstand: eerst de 1e, dan de 2e, enz. De laatste plek wordt automatisch ingevuld. Verkeerd getikt? Tik de speler nogmaals aan om hem terug te zetten.</p>}
+          : <p className="hint">Tik de spelers per poule aan in volgorde van eindstand: eerst de 1e, dan de 2e, enz. De laatste plek wordt automatisch ingevuld. Verkeerd getikt? Tik de speler nogmaals aan om hem terug te zetten.
+            {heeftUitslagen && " Poules die op de tablet gespeeld worden, krijgen hun eindstand vanzelf zodra alle wedstrijden bevestigd zijn. Aantikken gaat daar altijd voor."}</p>}
+        {heeftUitslagen && <Tiebreakers />}
       </div>
       <div className="grid">
         {s.pools.map((p, i) => {
@@ -425,12 +431,73 @@ export function Eindstanden() {
                 ); })}
               </div>
               {p.ranking.length > 0 && <div className="rankline">{p.ranking.map((pid, k) => (k + 1) + ". " + naam(pid)).join(" · ")}</div>}
-              {!locked && p.ranking.length > 0 && <div className="row" style={{ marginTop: ".6rem" }}><button onClick={() => doe("Eindstand poule " + p.name + " gewist", (x) => { x.pools[i].ranking = []; })}>Wissen</button></div>}
+              {!locked && p.ranking.length > 0 && <div className="row" style={{ marginTop: ".6rem" }}><button onClick={() => doe("Eindstand poule " + p.name + " gewist", (x) => { x.pools[i].ranking = []; x.pools[i].rankingBron = "handmatig"; })}>Wissen</button></div>}
+              <PouleUitslagen st={s} i={i} locked={locked} />
             </div>
           );
         })}
       </div>
       {!open.length && s.phase === "poolplay" && <div className="card"><button className="pri big" onClick={() => ga("ko")}>Naar knock-out indeling →</button></div>}
     </>
+  );
+}
+
+/* ---------- POULES MET UITSLAGEN (v2: scoren op de tablet) ---------- */
+function PouleUitslagen({ st, i, locked }: { st: Stand; i: number; locked: boolean }) {
+  const { doe } = useTafel();
+  const p = st.pools[i];
+  if (!p.uitslagen || Object.keys(p.uitslagen).length === 0) return null;
+  const ps = P.pouleStand(p, P.tiebreakersVan(st));
+  const naam = (id: string) => D.spelerNaam(st, id);
+  const handmatig = p.rankingBron === "handmatig";
+  return (
+    <div className="poulestand" data-poulestand={p.name}>
+      <p className="muted" style={{ margin: ".8rem 0 .3rem" }}>
+        Stand uit de tablet: {ps.gespeeld} van {ps.totaal} wedstrijden gespeeld
+        {D.pouleAf(p) && <> · eindstand <span className={"pill " + (handmatig ? "blue" : "ok")} data-bron={handmatig ? "handmatig" : "auto"}>{handmatig ? "handmatig" : "automatisch"}</span></>}
+      </p>
+      <table className="pstand">
+        <thead><tr><th>#</th><th>Speler</th><th>W</th><th>V</th><th>Legs</th><th>Saldo</th><th>Gem.</th></tr></thead>
+        <tbody>
+          {ps.rijen.map((r) => (
+            <tr key={r.id}><td>{r.plek}</td><td>{naam(r.id)}</td><td>{r.gewonnen}</td><td>{r.verloren}</td>
+              <td>{r.legsVoor}–{r.legsTegen}</td><td>{r.saldo > 0 ? "+" + r.saldo : r.saldo}</td><td>{r.gemiddelde?.toFixed(1) ?? "–"}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      {ps.compleet && ps.gelijk.length > 0 && !D.pouleAf(p) && (
+        <p className="warn" data-gelijk>Gelijke stand tussen {ps.gelijk.map((g) => g.map(naam).join(" en ")).join("; ")}. Tik de eindstand hierboven aan.</p>
+      )}
+      {!locked && handmatig && ps.compleet && ps.gelijk.length === 0 && (
+        <div className="row" style={{ marginTop: ".6rem" }}>
+          <button data-auto-stand onClick={() => doe("Automatische eindstand poule " + p.name, (x) => P.pouleAutoStand(x, i, true))}>Automatische stand gebruiken</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Tiebreakers() {
+  const { st, doe } = useTafel();
+  const huidig = P.tiebreakersVan(st);
+  const opties: P.Tiebreaker[] = ["saldo", "onderling", "gemiddelde", "legs"];
+  const zet = (k: number, v: P.Tiebreaker) => {
+    const nieuw = [...huidig];
+    const oud = nieuw.indexOf(v);
+    if (oud >= 0) nieuw[oud] = nieuw[k];
+    nieuw[k] = v;
+    doe("Volgorde bij gelijke punten: " + nieuw.map((x) => P.TIEBREAKER_LABEL[x].toLowerCase()).join(", "), (x) => P.tiebreakersZetten(x, nieuw));
+  };
+  return (
+    <div style={{ marginTop: ".8rem" }} data-tiebreakers>
+      <p className="muted" style={{ margin: "0 0 .3rem" }}>Bij gelijke punten (gewonnen wedstrijden) beslist:</p>
+      <div className="row">
+        {huidig.map((t, k) => (
+          <select key={k} value={t} aria-label={`Tiebreaker ${k + 1}`} onChange={(e) => zet(k, e.target.value as P.Tiebreaker)} data-tiebreaker={k + 1}>
+            {opties.map((o) => <option key={o} value={o}>{k + 1}. {P.TIEBREAKER_LABEL[o]}</option>)}
+          </select>
+        ))}
+      </div>
+    </div>
   );
 }
