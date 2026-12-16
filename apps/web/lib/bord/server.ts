@@ -6,6 +6,7 @@ import { koResolve, koSetWinner, normaliseer, spelerNaam, type Stand } from "@da
 import { ledenVan } from "@dart/logica/deelnemers";
 import { x01Toestand, type X01Invoer } from "@dart/logica/x01";
 import { leesPouleSleutel, pouleUitslagZetten } from "@dart/logica/poulestand";
+import { wedstrijdRegels } from "@dart/logica/statistieken";
 import { maakAdminClient } from "@/lib/supabase/admin";
 import type { BeurtenAntwoord, BeurtenVerzoek, BordAntwoord, BordFout, BordWedstrijdRij } from "./types";
 
@@ -188,7 +189,14 @@ export async function beurtenOpslaan(token: string, v: BeurtenVerzoek): Promise<
     p_legs: legs, p_beurten: beurten, p_uitkomst: uitkomst,
   });
   if (error) throw new BordApiFout(error.code === "42501" ? 403 : 400, error.message);
-  return data as BeurtenAntwoord;
+  const antwoord = data as BeurtenAntwoord;
+  if (antwoord.ok) {
+    // statistieken volgen de beurten (ook na ongedaan maken en correcties); een fout hier houdt het scoren niet op
+    const regels = wedstrijdRegels(t, w.format, { [inv.a.id]: inv.a.leden, [inv.b.id]: inv.b.leden });
+    const { error: e2 } = await sb.rpc("bord_api_statistieken", { p_token_hash: hash, p_wedstrijd: v.wedstrijd, p_regels: regels });
+    if (e2) console.error("statistieken opslaan:", e2.message);
+  }
+  return antwoord;
 }
 
 /** Uitslag bevestigen: winnaar in de toernooistand (knock-out: koSetWinner; poule: de uitslag in de poule),

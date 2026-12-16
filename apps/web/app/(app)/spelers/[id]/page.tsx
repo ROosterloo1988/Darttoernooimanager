@@ -7,6 +7,9 @@ import { Meldingen } from "@/components/meldingen";
 import { BevestigKnop } from "@/components/bevestig-knop";
 import { datumKort } from "@/lib/tijd";
 import { resultaatTekst, type Resultaat } from "@/lib/historie";
+import { spelerStatistieken } from "@/lib/statistieken";
+import { GEEN_STATISTIEKEN, StatTabel, type StatRij } from "@/components/statistieken";
+import { statTekst, totaal } from "@dart/logica/statistieken";
 
 export const metadata = { title: "Speler" };
 
@@ -33,6 +36,25 @@ export default async function Speler({ params, searchParams }: PageProps<"/spele
   for (const r of (partnerRijen ?? []) as unknown as { inschrijving_id: string; persoon_id: string; personen: { naam: string } | null }[])
     partners.set(r.inschrijving_id, [...(partners.get(r.inschrijving_id) ?? []), { id: r.persoon_id, naam: r.personen?.naam ?? "?" }]);
   const eigen = s.eigenaar_id === p.id && !s.verwijderd_op;
+
+  // v2: statistieken van tabletwedstrijden (bevestigd), per toernooi en in totaal, met hetzelfde filter
+  const statAlle = await spelerStatistieken(supabase, id);
+  const statToernooiIds = [...new Set(statAlle.map((r) => r.toernooi_id))];
+  const { data: statToernooien } = statToernooiIds.length
+    ? await supabase.from("toernooien").select("id, naam, datum, type").in("id", statToernooiIds)
+    : { data: [] as { id: string; naam: string; datum: string; type: string }[] };
+  const tInfo = new Map((statToernooien ?? []).map((x) => [x.id, x]));
+  const stat = soort ? statAlle.filter((r) => (tInfo.get(r.toernooi_id)?.type ?? "enkel") === soort) : statAlle;
+  const perToernooi = new Map<string, typeof stat>();
+  for (const r of stat) perToernooi.set(r.toernooi_id, [...(perToernooi.get(r.toernooi_id) ?? []), r]);
+  const statRijen: StatRij[] = [...perToernooi.entries()]
+    .sort(([a], [b]) => (tInfo.get(b)?.datum ?? "").localeCompare(tInfo.get(a)?.datum ?? ""))
+    .map(([tid, rs]) => ({
+      id: tid, naam: tInfo.get(tid)?.naam ?? "?", href: `/toernooien/${tid}/statistieken`,
+      sub: tInfo.get(tid) ? `${datumKort(tInfo.get(tid)!.datum)} · ${tInfo.get(tid)!.type === "koppels" ? "koppels" : "enkel"}` : undefined,
+      totaal: totaal(rs, new Set(rs.map((x) => x.wedstrijd_id)).size),
+    }));
+  const statTotaal = stat.length ? totaal(stat, new Set(stat.map((x) => x.wedstrijd_id)).size) : null;
   const wr = rijen.filter((r) => r.ronde === "WR" && r.eindplaats === 1).length;
   const vr = rijen.filter((r) => r.ronde === "VR" && r.eindplaats === 1).length;
 
@@ -51,6 +73,16 @@ export default async function Speler({ params, searchParams }: PageProps<"/spele
           ))}
         </nav>
       )}
+      <section className="kaart mb-6 p-0 md:p-0" data-speler-statistieken>
+        <h2 className="px-4 pt-4 text-lg font-bold">Statistieken</h2>
+        {statTotaal ? (
+          <StatTabel label="Toernooi" rijen={[...statRijen, { id: "totaal", naam: "Totaal", totaal: statTotaal }]} />
+        ) : (
+          <p className="px-4 pb-4 text-gedempt" data-geen-statistieken>
+            Nog geen statistieken. Die komen alleen van wedstrijden die op een tablet gescoord zijn; handmatig gespeelde wedstrijden hebben er geen.
+          </p>
+        )}
+      </section>
       <section className="kaart mb-6 overflow-x-auto p-0 md:p-0">
         <table className="w-full min-w-[560px] text-left">
           <thead className="text-sm text-gedempt">
@@ -60,6 +92,7 @@ export default async function Speler({ params, searchParams }: PageProps<"/spele
               {metKoppels && <th className="px-4 py-3">Koppel</th>}
               <th className="px-4 py-3">Poule</th>
               <th className="px-4 py-3">Resultaat</th>
+              <th className="px-4 py-3">Gem.</th>
             </tr>
           </thead>
           <tbody>
@@ -74,6 +107,11 @@ export default async function Speler({ params, searchParams }: PageProps<"/spele
                 )}
                 <td className="px-4">{r.poule ? `${r.poule} (${r.poule_plek ?? "–"}e)` : "—"}</td>
                 <td className={`px-4 ${r.eindplaats === 1 ? "font-bold text-[#ffd58a]" : ""}`}>{r.eindplaats === 1 ? "🏆 " : ""}{resultaatTekst(r)}</td>
+                <td className="px-4 text-sm" data-gem-toernooi>
+                  {perToernooi.get(r.toernooi_id)
+                    ? statTekst(totaal(perToernooi.get(r.toernooi_id)!).gemiddelde, "gem")
+                    : <span className="text-gedempt">{GEEN_STATISTIEKEN}</span>}
+                </td>
               </tr>
             ))}
           </tbody>

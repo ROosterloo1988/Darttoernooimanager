@@ -4,12 +4,15 @@ import { vereisProfiel } from "@/lib/auth";
 import { haalToernooi } from "@/lib/toernooi-data";
 import { StatusPil } from "@/components/status-pil";
 import { Tabbalk } from "@/components/tabbalk";
+import { maakServerClient } from "@/lib/supabase/server";
 
 export default async function ToernooiLayout({ children, params }: LayoutProps<"/toernooien/[id]">) {
   const p = await vereisProfiel();
   const { id } = await params;
   const t = await haalToernooi(id);
   if (!t) notFound();
+  // v2: statistieken zijn er alleen voor tabletwedstrijden (modus tablet, of losse tabletborden)
+  const metTablets = t.modus === "tablet" || ((await (await maakServerClient()).from("wedstrijden").select("id", { count: "exact", head: true }).eq("toernooi_id", id)).count ?? 0) > 0;
   return (
     <>
       <p className="mb-2 print:hidden"><Link className="link" href="/dashboard">← Toernooien</Link></p>
@@ -27,6 +30,7 @@ export default async function ToernooiLayout({ children, params }: LayoutProps<"
           { pad: "/wedstrijdtafel", label: "Wedstrijdtafel" },
           // v2: borden met tablets (alleen in de modus "Tablet per bord"; handmatig blijft zoals 0.99)
           ...(t.modus === "tablet" ? [{ pad: "/borden", label: "Borden" }] : []),
+          ...(metTablets ? [{ pad: "/statistieken", label: "Statistieken" }] : []),
           { pad: "/scherm", label: "Publieksscherm" },
         ]}
       />

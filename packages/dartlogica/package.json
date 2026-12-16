@@ -12,6 +12,7 @@
     "./deelnemers": "./src/deelnemers.ts",
     "./bord": "./src/bord.ts",
     "./x01": "./src/x01.ts",
-    "./poulestand": "./src/poulestand.ts"
+    "./poulestand": "./src/poulestand.ts",
+    "./statistieken": "./src/statistieken.ts"
   }
 }
