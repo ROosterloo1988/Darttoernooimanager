@@ -90,6 +90,21 @@ Stand { v:1, name, phase: register|pools|poolplay|knockout, players:[{id,name}],
 Er zijn **geen losse wedstrijd-records**: een knock-outwedstrijd bestaat alleen als afgeleide van de stand.
 Poulewedstrijden hebben geen uitslag, alleen een eindvolgorde.
 
+## Versie 2: deelnemers en koppels (fase 2)
+
+- **Deelnemer.** `toernooien.type` is `enkel` of `koppels`. Een inschrijving is één deelnemer.
+  - Bij koppels is `inschrijvingen.persoon_id` speler 1 en staan beide spelers in `inschrijving_leden`.
+  - Daar staan ook vervangen spelers, met `actief_tot`/`vervangen_door`.
+- **In de stand.** Bij koppels is de deelnemer de inschrijving: `players: [{ id: inschrijving_id, name, leden: [persoonA, persoonB] }]`.
+  - De naam is de teamnaam of "Jan & Piet" (`koppelNaam` in `deelnemers.ts`; in SQL `_koppel_naam`).
+  - Alle toernooilogica blijft ongewijzigd, want die werkt op het deelnemer-id.
+- **Aanwezig.** Een koppel is aanwezig als beide actieve spelers zijn ingecheckt (`lid_aanwezig`).
+  `inschrijvingen.aanwezig_op` volgt automatisch, zodat `toernooi_starten`, het incheckscherm en het
+  publieksscherm net zo blijven werken.
+- **Historie.** `toernooi_afronden` geeft bij koppels elke speler een eigen rij met dezelfde plek, met
+  `inschrijving_id` en `team_naam`. Invallers en vervangen spelers krijgen ook een rij.
+- **Modus.** `toernooien.modus` is `handmatig` (gedrag van 0.99) of `tablet`. Die laatste wordt vanaf v2-fase 3 gebruikt.
+
 ## Hoe opslaan, realtime en offline werken
 
 1. **Opslaan met versiecontrole.**
