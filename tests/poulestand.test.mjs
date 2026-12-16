@@ -125,6 +125,14 @@ speel(st, 1, pouleWedstrijden(st.pools[0])[0].a, 2, 1);
 bw = bordWeergave(st, 1);
 ok(bw.huidig.sleutel === 'P:A:2' && bw.poules[0].schema[0].uitslag === '2–1' && bw.poules[0].schema[0].winnaar, 'na de uitslag: wedstrijd 2; schema toont 2–1 en de winnaar');
 ok(bordWeergave(st, 2).soort === 'poules' && bordWeergave(st, 2).huidig === null, 'bord 2 zonder poule: niets te spelen');
+// de tafel maakt uitslag 1 ongedaan terwijl wedstrijd 2 al bezig is: wedstrijd 2 blijft staan
+delete st.pools[0].uitslagen['1'];
+ok(bordWeergave(st, 1).huidig.sleutel === 'P:A:1', 'zonder lopende wedstrijd: de eerste open wedstrijd (1)');
+ok(bordWeergave(st, 1, 501, null, 'P:A:2').huidig.sleutel === 'P:A:2', 'wedstrijd 2 al begonnen: die blijft staan');
+ok(bordWeergave(st, 1, 501, null, 'P:B:9').huidig.sleutel === 'P:A:1', 'onbekende lopende wedstrijd: gewoon de eerste open');
+speel(st, 2, pouleWedstrijden(st.pools[0])[1].a, 2, 0);
+ok(bordWeergave(st, 1, 501, null, 'P:A:2').huidig.sleutel === 'P:A:1', 'wedstrijd 2 gespeeld: wedstrijd 1 komt terug');
+speel(st, 1, pouleWedstrijden(st.pools[0])[0].a, 2, 1);
 st.pools[0].ranking = ['a', 'b', 'c', 'd'];
 ok(bordWeergave(st, 1).huidig === null, 'eindstand al aangetikt: niets meer te spelen');
 ok(uitslagTekst({ a: 'a', b: 'b', w: 'b', la: 1, lb: 2 }, 'b') === '2–1', 'uitslagtekst vanuit een speler');

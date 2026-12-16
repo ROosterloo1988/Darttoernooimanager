@@ -226,9 +226,10 @@ async function scenario({ naam, koppels, aantal, borden, poules, wCount, lCount 
     ` storingen: ${som((t) => t.net.tel.uitvallen)}× offline (${som((t) => t.net.tel.offline)} verzoeken niet verstuurd),` +
     ` ${som((t) => t.net.tel.verloren)} antwoorden verloren, ${som((t) => t.net.tel.dubbel)} dubbel verstuurd, ${som((t) => t.tel.herstarts)} herstarts;` +
     ` tafel: ${ongedaan} bevestigingen ongedaan, ${aangetikt} poules aangetikt;` +
-    ` ${som((t) => t.tel.vervallen)} beurten vervielen doordat de tafel een wedstrijd afhandelde`);
+    ` ${som((t) => t.tel.vervallen) + som((t) => t.tel.vervallenKo)} beurten vervielen doordat de tafel een wedstrijd afhandelde`);
   const meldingen = tablets.flatMap((t) => t.meldingen);
   if (meldingen.length) console.log('  Meldingen van tablets:\n    ' + [...new Set(meldingen)].slice(0, 15).join('\n    '));
+  ok(som((t) => t.tel.vervallen) === 0, `poules: ongedaan aan de tafel laat lopende wedstrijden staan (${som((t) => t.tel.vervallen)} beurten vervallen; knock-out: ${som((t) => t.tel.vervallenKo)})`);
   ok(tablets.every((t) => t.tel.geweigerd === 0), `geen bevestiging geweigerd (${som((t) => t.tel.bevestigd)} bevestigd)`);
 
   await org.from('toernooien').delete().eq('id', T);

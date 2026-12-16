@@ -81,7 +81,7 @@ export class VirtueleTablet {
     this.lok = null;               // zoals localStorage: overleeft een herstart
     this.bevestigen = null;        // wedstrijd-id in de wachtrij
     this.gespeeld = new Map();     // wedstrijd-id → laatst bekende lokale lijst (voor de controle achteraf)
-    this.tel = { wedstrijden: 0, beurten: 0, ongedaan: 0, conflicten: 0, kwijt: 0, vervallen: 0, herstarts: 0, bevestigd: 0, geweigerd: 0 };
+    this.tel = { wedstrijden: 0, beurten: 0, ongedaan: 0, conflicten: 0, kwijt: 0, vervallen: 0, vervallenKo: 0, herstarts: 0, bevestigd: 0, geweigerd: 0 };
     this.klaar = false;
     this.meldingen = [];
   }
@@ -105,7 +105,10 @@ export class VirtueleTablet {
       const weg = l.beurten.filter((b) => !op.has(b.id)).length;
       // "versie": de tablet neemt de server over en raakt invoer kwijt; dat mag alleen als de tafel iets wijzigde.
       // "vervallen"/"bevestigd": de tafel heeft de wedstrijd afgehandeld (verwacht na ingrijpen van de tafel).
-      if (d.reden === 'versie') this.tel.kwijt += weg; else this.tel.vervallen += weg;
+      // bij "vervallen" telt de hele wedstrijd: alle beurten (ook die al op de server stonden) gelden niet meer
+      const alles = l.beurten.filter((b) => !b.ongedaan).length;
+      if (d.reden === 'versie') this.tel.kwijt += weg;
+      else if (this.sleutel?.startsWith('P:')) this.tel.vervallen += alles; else this.tel.vervallenKo += alles;
       this.meldingen.push(`${this.naam}: ${d.reden} (lokaal ${l.beurten.length} beurten, server ${d.wedstrijd?.beurten?.length ?? '?'})`);
       this.lok = uitServer(d.wedstrijd);
       return d.reden === 'versie' ? false : null;     // null: wedstrijd is weg (bevestigd/vervallen)
@@ -127,6 +130,7 @@ export class VirtueleTablet {
 
   /** Eén wedstrijd spelen tot hij bevestigd is (of verdwijnt). */
   async speel(rij, w) {
+    this.sleutel = rij.sleutel;
     if (!this.lok || this.lok.id !== rij.id) this.lok = uitServer(rij);
     else if (!this.lok.vuil && (rij.versie !== this.lok.versie || voortgang(uitServer(rij)) >= voortgang(this.lok))) this.lok = uitServer(rij);
     this.tel.wedstrijden++;

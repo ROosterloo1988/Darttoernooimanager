@@ -107,8 +107,26 @@ a = await bord(tok1);
 ok(a.data.weergave.huidig?.sleutel === `P:${naam1}:1` && a.data.wedstrijd?.status === 'uitgespeeld', 'wedstrijd 1 terug op de tablet, opnieuw te bevestigen');
 ok((await api('/bevestigen', tok1, { wedstrijd: a.data.wedstrijd.id })).status === 200, 'opnieuw bevestigd');
 
+console.log('Ongedaan aan de tafel terwijl de volgende wedstrijd al bezig is');
+a = await bord(tok1);
+const w2 = a.data.wedstrijd;
+ok(w2?.sleutel === `P:${naam1}:2`, 'wedstrijd 2 op het bord');
+r = await api('/beurten', tok1, { wedstrijd: w2.id, versie: w2.versie, begint: a.data.weergave.huidig.a.id, legStarts: [], beurten: [] });
+ok(r.data?.wedstrijd?.status === 'bezig', 'wedstrijd 2 begonnen (wie begint gekozen)');
+r = await org.rpc('stand_ongedaan', { p_toernooi: T });
+ok(!r.error, 'wedstrijdtafel: bevestiging van wedstrijd 1 ongedaan');
+a = await bord(tok1);
+ok(a.data.weergave.huidig?.sleutel === `P:${naam1}:2` && a.data.wedstrijd?.id === w2.id && a.data.wedstrijd.status === 'bezig', 'wedstrijd 2 blijft op het bord (vervalt niet)');
+u = await speelUit(tok1, 'a');
+ok(u?.bevestigd && u.w.sleutel === `P:${naam1}:2`, 'wedstrijd 2 uitgespeeld en bevestigd');
+a = await bord(tok1);
+ok(a.data.weergave.huidig?.sleutel === `P:${naam1}:1` && a.data.wedstrijd?.status === 'uitgespeeld', 'daarna komt wedstrijd 1 terug, opnieuw te bevestigen');
+ok((await api('/bevestigen', tok1, { wedstrijd: a.data.wedstrijd.id })).status === 200, 'wedstrijd 1 opnieuw bevestigd');
+a = await bord(tok1);
+ok(a.data.weergave.huidig?.sleutel === `P:${naam1}:3`, 'en dan wedstrijd 3');
+
 console.log('Rest van poule 1: automatische eindstand');
-for (let i = 2; i <= 6; i++) {
+for (let i = 3; i <= 6; i++) {
   u = await speelUit(tok1, i % 2 ? 'a' : 'b');
   if (!u?.bevestigd) { ok(false, `wedstrijd ${i} bevestigen: ${JSON.stringify(u?.b?.data)}`); break; }
 }

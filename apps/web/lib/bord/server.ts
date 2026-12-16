@@ -94,7 +94,15 @@ export async function bordVoorTablet(token: string, status: unknown): Promise<Bo
   const startscore = Number(r.toernooi.speelformat?.startscore) || 501;
   const afgerond = r.toernooi.status === "afgerond";
   const stand = r.toernooi.status === "bezig" || afgerond ? r.stand : null;
-  const weergave = afgerond ? ({ soort: "klaar" } as const) : bordWeergave(stand, r.apparaat.bord, startscore, r.toernooi.formats);
+  // poules: een wedstrijd die op dit bord al begonnen is, blijft staan (ook na "ongedaan" aan de tafel)
+  let actief: string | null = null;
+  if (stand?.phase === "poolplay" && r.apparaat.bord != null && !afgerond) {
+    const { data: lopend } = await sb.from("wedstrijden").select("sleutel")
+      .eq("toernooi_id", r.toernooi.id).eq("bord", r.apparaat.bord).in("status", ["bezig", "uitgespeeld"]).like("sleutel", "P:%")
+      .order("aangemaakt_op", { ascending: false }).limit(1);
+    actief = lopend?.[0]?.sleutel ?? null;
+  }
+  const weergave = afgerond ? ({ soort: "klaar" } as const) : bordWeergave(stand, r.apparaat.bord, startscore, r.toernooi.formats, actief);
 
   let wedstrijd: BordWedstrijdRij | null = null;
   if (r.apparaat.bord != null && r.bord_modus === "tablet" && !afgerond) {
@@ -149,7 +157,7 @@ function invoer(w: BordWedstrijdRij, st: Stand | null, v: Pick<BeurtenVerzoek, "
  */
 async function nogOpBord(token: string, w: BordWedstrijdRij, stand: Stand | null, bord: number): Promise<boolean> {
   if (!stand || !["klaar", "bezig", "uitgespeeld"].includes(w.status)) return true;
-  const g = bordWeergave(normaliseer(stand), bord);
+  const g = bordWeergave(normaliseer(stand), bord, 501, null, w.status === "bezig" || w.status === "uitgespeeld" ? w.sleutel : null);
   const nu = g.soort === "wedstrijd" ? g.wedstrijd.sleutel : g.soort === "poules" ? g.huidig?.sleutel ?? null : null;
   if (nu === w.sleutel) return true;
   await bordVoorTablet(token, null);

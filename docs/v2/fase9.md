@@ -51,15 +51,32 @@ Acht seeds, telkens beide scenario's: **30/30 controles geslaagd per run**. Per 
 Opnieuw versturen is veilig (beurten met een id), een verloren antwoord geeft geen conflict, en een dubbel
 verstuurde bevestiging wordt niet geweigerd.
 
-### Bevinding
+### Bevinding 1 (opgelost): ongedaan maken in de poules
 
-Als de wedstrijdtafel de bevestiging van een **poulewedstrijd** ongedaan maakt, staat die wedstrijd weer op het
-bord (de eerste open wedstrijd in het schema). Een volgende wedstrijd die op dat bord al bezig was, **vervalt**.
-De beurten daarvan zijn weg; de tablet meldt dat de tafel de wedstrijd heeft afgehandeld. In de simulator ging het
-om 1 tot 17 beurten per keer.
+Maakte de wedstrijdtafel de bevestiging van een **poulewedstrijd** ongedaan, dan kwam die wedstrijd weer op het
+bord als eerste open wedstrijd in het schema. De volgende wedstrijd die daar al bezig was, **verviel** met al zijn
+beurten.
 
-Dit is gedrag van fase 5 en geen storing. Een mogelijke verbetering: een wedstrijd die al begonnen is, op het bord
-laten staan en de ongedaan gemaakte wedstrijd daarna opnieuw laten bevestigen.
+**Oplossing:**
+- `bordWeergave` krijgt de sleutel van de poulewedstrijd die op het bord al begonnen is (`actief`: status `bezig` of
+  `uitgespeeld`). Zolang die open is, blijft hij staan.
+- De ongedaan gemaakte wedstrijd komt daarna weer aan de beurt, als "uitgespeeld". De tablet bevestigt hem opnieuw.
+- Dit geldt voor de tablet (`bordVoorTablet`, `nogOpBord`) en voor het overzicht Borden.
+
+Getest:
+- `poulestand.test.mjs` en `poules-api.test.mjs`: ongedaan terwijl wedstrijd 2 bezig is. Wedstrijd 2 blijft staan,
+  daarna komt wedstrijd 1 terug en wordt opnieuw bevestigd.
+- De simulator controleert dat er in de poules geen beurten meer vervallen.
+
+### Bevinding 2 (open): ongedaan maken in de knock-out
+
+In de knock-out bepaalt de toernooistand welke wedstrijd op welk bord staat. "Ongedaan" zet de vorige stand terug,
+dus ook de oude bordtoewijzing. Een knock-outwedstrijd die op dat bord al begonnen was, vervalt dan. De simulator
+meldt dit apart (bijvoorbeeld 36 beurten in één run) en telt het niet als fout.
+
+Hangt de begonnen wedstrijd af van de ongedaan gemaakte uitslag, dan is vervallen terecht: de spelers kunnen
+veranderen. Is hij onafhankelijk, dan kan hij blijven staan. Dat vraagt een keuze over de bordtoewijzing in de
+stand (zie de samenvatting).
 
 ## Testen
 

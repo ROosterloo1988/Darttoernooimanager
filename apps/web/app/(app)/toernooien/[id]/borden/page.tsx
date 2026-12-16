@@ -15,17 +15,19 @@ export default async function BordenPagina({ params }: PageProps<"/toernooien/[i
   const t = await haalToernooi(id);
   if (!t) notFound();
   const supabase = await maakServerClient();
-  const [{ data: standRij }, { data: borden }, { data: apparaten }] = await Promise.all([
+  const [{ data: standRij }, { data: borden }, { data: apparaten }, { data: lopend }] = await Promise.all([
     supabase.from("toernooi_stand").select("stand").eq("toernooi_id", id).maybeSingle<{ stand: Stand }>(),
     supabase.from("toernooi_borden").select("nummer, modus").eq("toernooi_id", id),
     supabase.from("bord_apparaten").select("id, bord, naam, gekoppeld_op, laatst_gezien, status").eq("toernooi_id", id).is("ontkoppeld_op", null).order("gekoppeld_op"),
+    // poulewedstrijden die al begonnen zijn: die blijven op hun bord staan (zoals op de tablet)
+    supabase.from("wedstrijden").select("bord, sleutel").eq("toernooi_id", id).in("status", ["bezig", "uitgespeeld"]).like("sleutel", "P:%"),
   ]);
   const stand = t.status === "bezig" ? standRij?.stand ?? null : null;
   const aantal = stand?.settings?.boards ?? t.borden;
   const startscore = Number(t.speelformat?.startscore) || 501;
   const regels: BordRegel[] = Array.from({ length: aantal }, (_, i) => {
     const n = i + 1;
-    const w = bordWeergave(stand, n, startscore);
+    const w = bordWeergave(stand, n, startscore, null, lopend?.find((x) => x.bord === n)?.sleutel ?? null);
     return {
       nummer: n,
       modus: (borden?.find((b) => b.nummer === n)?.modus as "tablet" | "handmatig" | undefined) ?? t.modus,

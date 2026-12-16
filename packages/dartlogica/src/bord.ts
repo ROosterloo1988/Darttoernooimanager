@@ -83,18 +83,22 @@ export function formatTekst(f: X01Format): string {
   return delen.join(" · ");
 }
 
-/** Wat bord `n` nu moet tonen. `stand` null = het toernooi is nog niet gestart. */
-export function bordWeergave(st: Stand | null | undefined, n: number | null, startscore = 501, formats?: Formats | null): BordWeergave {
+/** Wat bord `n` nu moet tonen. `stand` null = het toernooi is nog niet gestart.
+ *  `actief`: sleutel van de poulewedstrijd die op dit bord al begonnen is. Die blijft staan zolang hij open is,
+ *  ook als de wedstrijdtafel intussen een eerdere uitslag ongedaan maakt (die komt daarna weer aan de beurt). */
+export function bordWeergave(st: Stand | null | undefined, n: number | null, startscore = 501, formats?: Formats | null, actief?: string | null): BordWeergave {
   if (!st || !Array.isArray(st.players) || st.phase === "register") return { soort: "voor-start" };
   if (n == null || n < 1 || n > st.settings.boards) return { soort: "geen-bord" };
   if (st.phase === "pools") return { soort: "indeling" };
   if (st.phase === "poolplay") {
     const mijn = st.pools.filter((p) => p.board === n);
     let huidig: BordWedstrijd | null = null;
+    const pouleKlaar = (p: (typeof mijn)[number]) => p.players.length > 0 && p.ranking.length === p.players.length;
+    const metActief = !!actief && mijn.some((p) => !pouleKlaar(p) && pouleWedstrijden(p).some((w) => !w.uitslag && w.sleutel === actief));
     const poules = mijn.map((p) => {
       const klaar = p.players.length > 0 && p.ranking.length === p.players.length;
       const ws = pouleWedstrijden(p);
-      const open = klaar ? undefined : ws.find((w) => !w.uitslag);
+      const open = klaar ? undefined : metActief ? ws.find((w) => !w.uitslag && w.sleutel === actief) : ws.find((w) => !w.uitslag);
       if (!huidig && open) {
         huidig = {
           sleutel: open.sleutel,
