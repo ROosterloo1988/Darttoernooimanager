@@ -51,23 +51,37 @@ const deelnemer = (st: Stand, id: string): BordDeelnemer => {
 /** Is dit de finale (van de winnaars- of verliezersronde)? Dan geldt "best of" van de finale. */
 export const isFinale = (d: Wedstrijd): boolean => !d.third && d.r === d.R - 1;
 
-/** Standaardformat uit de instellingen van 0.99: startscore + best of; double out, geen sets.
- *  (Formats per fase met double in, master out en sets volgen in v2-fase 4.) */
-export function standaardFormat(st: Stand, startscore: number, d: Wedstrijd | null): X01Format {
-  const legs = d == null ? st.settings.bestOfPool : isFinale(d) ? st.settings.bestOfFinal : st.settings.bestOfKO;
-  return { start: startscore, in: "single", uit: "double", legs, sets: 1 };
+/** Instellingen per fase (toernooien.formats): startscore, in, uit en sets. "Best of" (legs) blijft in de stand
+ *  (`settings.bestOfPool/KO/Final`), zodat de wedstrijdtafel en de briefjes van 0.99 hetzelfde getal gebruiken. */
+export type FaseFormat = { start?: number; in?: X01Format["in"]; uit?: X01Format["uit"]; sets?: number };
+export type Formats = { poule?: FaseFormat; ko?: FaseFormat; finale?: FaseFormat };
+export type FormatFase = keyof Formats;
+
+/** Format van een wedstrijd: knock-out of finale (`d`), of poule (`d` null). */
+export function formatVoor(st: Stand, startscore: number, d: Wedstrijd | null, formats?: Formats | null): X01Format {
+  const fase: FormatFase = d == null ? "poule" : isFinale(d) ? "finale" : "ko";
+  const legs = fase === "poule" ? st.settings.bestOfPool : fase === "finale" ? st.settings.bestOfFinal : st.settings.bestOfKO;
+  const f = formats?.[fase] ?? {};
+  const start = [101, 170, 301, 501, 701, 901, 1001].includes(Number(f.start)) ? Number(f.start) : startscore;
+  return {
+    start,
+    in: f.in === "double" ? "double" : "single",
+    uit: f.uit === "master" || f.uit === "single" ? f.uit : "double",
+    legs: Math.max(1, legs | 0),
+    sets: Math.max(1, Math.min(13, Number(f.sets) | 0 || 1)),
+  };
 }
 
 export function formatTekst(f: X01Format): string {
   const delen = [String(f.start)];
   if (f.in === "double") delen.push("double in");
   delen.push(f.uit === "master" ? "master out" : f.uit === "single" ? "single out" : "double out");
-  delen.push(f.sets > 1 ? `best of ${f.sets} sets (best of ${f.legs} legs)` : `best of ${f.legs} legs`);
+  delen.push(f.sets > 1 ? `best of ${f.sets} sets (per set best of ${f.legs} legs)` : `best of ${f.legs} legs`);
   return delen.join(" · ");
 }
 
 /** Wat bord `n` nu moet tonen. `stand` null = het toernooi is nog niet gestart. */
-export function bordWeergave(st: Stand | null | undefined, n: number | null, startscore = 501): BordWeergave {
+export function bordWeergave(st: Stand | null | undefined, n: number | null, startscore = 501, formats?: Formats | null): BordWeergave {
   if (!st || !Array.isArray(st.players) || st.phase === "register") return { soort: "voor-start" };
   if (n == null || n < 1 || n > st.settings.boards) return { soort: "geen-bord" };
   if (st.phase === "pools") return { soort: "indeling" };
@@ -106,7 +120,7 @@ export function bordWeergave(st: Stand | null | undefined, n: number | null, sta
         b: deelnemer(st, d.players[1]),
         teller: m.teller ? deelnemer(st, m.teller) : null,
         tellerWaarom: m.tellerWhy ?? "",
-        format: standaardFormat(st, startscore, d),
+        format: formatVoor(st, startscore, d, formats),
       },
     };
   }

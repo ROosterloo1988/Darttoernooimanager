@@ -10,6 +10,7 @@
     "./scherm": "./src/scherm.ts",
     "./sync": "./src/sync.ts",
     "./deelnemers": "./src/deelnemers.ts",
-    "./bord": "./src/bord.ts"
+    "./bord": "./src/bord.ts",
+    "./x01": "./src/x01.ts"
   }
 }
