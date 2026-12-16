@@ -84,23 +84,28 @@ async function scenario({ naam, koppels, aantal, borden, poules, wCount, lCount 
   const tablets = tokens.map((token, i) => new VirtueleTablet({
     naam: 'Bord ' + (i + 1), token, rnd, niveau: 35 + rnd() * 45, net: new Netwerk(APP, rnd, kans),
     ongedaanKans: RUSTIG ? 0 : 0.02, herstartKans: RUSTIG ? 0 : 0.003,
+    nogGeldig: async (sleutel, a, b) => {
+      const d = koResolve(normaliseer((await stand(T)).stand)).map[sleutel];
+      return !!d && d.ready && !d.winner && d.players.includes(a) && d.players.includes(b);
+    },
   }));
   const stop = { nu: false };
   const lopend = tablets.map((t) => t.draai(stop).catch((e) => { t.meldingen.push('fout: ' + e.message); }));
 
   // wedstrijdtafel
   let fase = 'poules', afgerond = false, aangetikt = 0, ongedaan = 0, volgendeIngreep = Date.now() + 2000;
-  const ingrepen = RUSTIG ? 0 : 3;
+  const ongedaanPer = { poules: 0, 'knock-out': 0 };
+  const ingrepen = RUSTIG ? 0 : 2;     // per fase
   const einde = Date.now() + MAX_DUUR;
   while (Date.now() < einde) {
     await wacht(250);
     // de tafel maakt af en toe de laatste bevestiging van een tablet ongedaan; die tablet bevestigt opnieuw
-    if (ongedaan < ingrepen && Date.now() > volgendeIngreep) {
+    if (ongedaanPer[fase] < ingrepen && Date.now() > volgendeIngreep) {
       volgendeIngreep = Date.now() + 2500;
       const laatste = (await org.from('toernooi_stappen').select('label').eq('toernooi_id', T).order('id', { ascending: false }).limit(1)).data?.[0];
       if (laatste?.label?.startsWith('Bord ')) {
         const u = await org.rpc('stand_ongedaan', { p_toernooi: T });
-        if (!u.error) { ongedaan++; console.log(`  … tafel: "${laatste.label.slice(0, 70)}" ongedaan gemaakt`); }
+        if (!u.error) { ongedaan++; ongedaanPer[fase]++; console.log(`  … tafel: "${laatste.label.slice(0, 70)}" ongedaan gemaakt`); }
       }
     }
     const st = normaliseer((await stand(T)).stand);
@@ -125,7 +130,7 @@ async function scenario({ naam, koppels, aantal, borden, poules, wCount, lCount 
           if (g !== true) throw new Error('knock-out: ' + g);
           s.phase = 'knockout';
         });
-        fase = 'knock-out';
+        fase = 'knock-out'; volgendeIngreep = Date.now() + 4000;
         console.log(`  … poules klaar na ${((Date.now() - t0) / 1000).toFixed(0)} s, knock-out gemaakt`);
       }
     } else if (st.phase === 'knockout' && koKlaar(st)) {
@@ -225,11 +230,13 @@ async function scenario({ naam, koppels, aantal, borden, poules, wCount, lCount 
   console.log(`  Verslag: ${som((t) => t.tel.beurten)} beurten, ${som((t) => t.tel.ongedaan)} ongedaan, ${som((t) => t.net.tel.verzoeken)} verzoeken;` +
     ` storingen: ${som((t) => t.net.tel.uitvallen)}× offline (${som((t) => t.net.tel.offline)} verzoeken niet verstuurd),` +
     ` ${som((t) => t.net.tel.verloren)} antwoorden verloren, ${som((t) => t.net.tel.dubbel)} dubbel verstuurd, ${som((t) => t.tel.herstarts)} herstarts;` +
-    ` tafel: ${ongedaan} bevestigingen ongedaan, ${aangetikt} poules aangetikt;` +
-    ` ${som((t) => t.tel.vervallen) + som((t) => t.tel.vervallenKo)} beurten vervielen doordat de tafel een wedstrijd afhandelde`);
+    ` tafel: ${ongedaan} bevestigingen ongedaan (poules ${ongedaanPer.poules}, knock-out ${ongedaanPer['knock-out']}), ${aangetikt} poules aangetikt;` +
+    ` ${som((t) => t.tel.vervallen) + som((t) => t.tel.vervallenKo) + som((t) => t.tel.vervallenAfhankelijk)} beurten vervielen doordat de tafel een wedstrijd afhandelde`);
   const meldingen = tablets.flatMap((t) => t.meldingen);
   if (meldingen.length) console.log('  Meldingen van tablets:\n    ' + [...new Set(meldingen)].slice(0, 15).join('\n    '));
-  ok(som((t) => t.tel.vervallen) === 0, `poules: ongedaan aan de tafel laat lopende wedstrijden staan (${som((t) => t.tel.vervallen)} beurten vervallen; knock-out: ${som((t) => t.tel.vervallenKo)})`);
+  ok(som((t) => t.tel.vervallen) === 0, `poules: ongedaan aan de tafel laat lopende wedstrijden staan (${som((t) => t.tel.vervallen)} beurten vervallen)`);
+  ok(som((t) => t.tel.vervallenKo) === 0, `knock-out: ongedaan aan de tafel laat lopende wedstrijden staan (${som((t) => t.tel.vervallenKo)} beurten vervallen;` +
+    ` ${som((t) => t.tel.vervallenAfhankelijk)} terecht, want afhankelijk van de ongedane uitslag)`);
   ok(tablets.every((t) => t.tel.geweigerd === 0), `geen bevestiging geweigerd (${som((t) => t.tel.bevestigd)} bevestigd)`);
 
   await org.from('toernooien').delete().eq('id', T);

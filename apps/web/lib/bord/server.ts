@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
-import { bordWeergave, type Formats, type X01Format } from "@dart/logica/bord";
+import { bordWeergave, koLopendTerugzetten, type Formats, type X01Format } from "@dart/logica/bord";
 import { koResolve, koSetWinner, normaliseer, spelerNaam, type Stand } from "@dart/logica";
 import { ledenVan } from "@dart/logica/deelnemers";
 import { x01Toestand, type X01Invoer } from "@dart/logica/x01";
@@ -93,7 +93,11 @@ export async function bordVoorTablet(token: string, status: unknown): Promise<Bo
   const r = data as Ruw;
   const startscore = Number(r.toernooi.speelformat?.startscore) || 501;
   const afgerond = r.toernooi.status === "afgerond";
-  const stand = r.toernooi.status === "bezig" || afgerond ? r.stand : null;
+  let stand = r.toernooi.status === "bezig" || afgerond ? r.stand : null;
+  // knock-out: een wedstrijd die op dit bord al loopt, blijft staan (ook na "ongedaan" aan de tafel)
+  if (stand?.phase === "knockout" && r.apparaat.bord != null && r.bord_modus === "tablet" && !afgerond) {
+    stand = (await koLopendBewaren(sb, hash, r.toernooi.id, r.apparaat.bord)) ?? stand;
+  }
   // poules: een wedstrijd die op dit bord al begonnen is, blijft staan (ook na "ongedaan" aan de tafel)
   let actief: string | null = null;
   if (stand?.phase === "poolplay" && r.apparaat.bord != null && !afgerond) {
@@ -130,6 +134,26 @@ export async function bordVoorTablet(token: string, status: unknown): Promise<Bo
   };
 }
 
+/** Zie koLopendTerugzetten. Geeft de aangepaste stand terug, of null als er niets veranderd is. */
+async function koLopendBewaren(sb: NonNullable<ReturnType<typeof maakAdminClient>>, hash: string, toernooi: string, bord: number): Promise<Stand | null> {
+  const { data: lopend } = await sb.from("wedstrijden").select("id, sleutel, deelnemer_a, deelnemer_b")
+    .eq("toernooi_id", toernooi).eq("bord", bord).in("status", ["bezig", "uitgespeeld"]).not("sleutel", "like", "P:%")
+    .order("aangemaakt_op", { ascending: false }).limit(1);
+  const w = lopend?.[0];
+  if (!w) return null;
+  for (let poging = 0; poging < 3; poging++) {
+    const { data: rij } = await sb.from("toernooi_stand").select("stand, versie").eq("toernooi_id", toernooi).maybeSingle();
+    if (!rij?.stand) return null;
+    const st = normaliseer(rij.stand as Stand);
+    if (!koLopendTerugzetten(st, bord, w.sleutel, w.deelnemer_a, w.deelnemer_b)) return null;
+    const { data, error } = await sb.rpc("bord_api_ko_terugzetten", { p_token_hash: hash, p_wedstrijd: w.id, p_versie: rij.versie, p_stand: st });
+    if (error) { console.error("knock-out terugzetten:", error.message); return null; }
+    if ((data as { ok: boolean }).ok) return st;
+    if ((data as { reden?: string }).reden !== "versie") return null;
+  }
+  return null;
+}
+
 /* ---------------- fase 4: beurten en bevestigen ---------------- */
 
 type Info = { wedstrijd: BordWedstrijdRij; stand: Stand | null; versie: number; bord: number };
@@ -160,8 +184,9 @@ async function nogOpBord(token: string, w: BordWedstrijdRij, stand: Stand | null
   const g = bordWeergave(normaliseer(stand), bord, 501, null, w.status === "bezig" || w.status === "uitgespeeld" ? w.sleutel : null);
   const nu = g.soort === "wedstrijd" ? g.wedstrijd.sleutel : g.soort === "poules" ? g.huidig?.sleutel ?? null : null;
   if (nu === w.sleutel) return true;
-  await bordVoorTablet(token, null);
-  return false;
+  // klaarzetten annuleert de wedstrijd als hij er niet meer hoort; een lopende knock-outwedstrijd kan ook terugkomen
+  const na = await bordVoorTablet(token, null);
+  return na?.wedstrijd?.id === w.id && na.wedstrijd.status !== "geannuleerd";
 }
 
 /** Beurten van de tablet narekenen en opslaan. */

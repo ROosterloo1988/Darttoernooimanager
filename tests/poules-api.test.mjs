@@ -155,14 +155,66 @@ a = await api('/bevestigen', tok2, { wedstrijd: (await org.from('wedstrijden').s
 ok(a.status === 403, 'bord 2 kan een wedstrijd van bord 1 niet bevestigen');
 
 console.log('Door naar de knock-out');
-for (const pid of [...st.pools[p2].players].filter((x) => !st.pools[p2].ranking.includes(x)).slice(0, 2)) plaatsTikkenHandmatig(st, p2, pid);
-if (st.pools[p1].ranking.length < 4) for (const pid of st.pools[p1].players.slice(0, 3)) plaatsTikkenHandmatig(st, p1, pid);
-st.settings.wCount = 2; st.settings.lCount = 0;
-ok(koGenerate(st, () => 0.3) === true || st.ko != null, 'knock-out te maken uit de eindstanden');
+for (const p of [p1, p2]) for (const pid of [...st.pools[p].players]) if (!st.pools[p].ranking.includes(pid)) plaatsTikkenHandmatig(st, p, pid);
+st.settings.wCount = 2; st.settings.lCount = 2;
+st.settings.bestOfRonden = { 1: 1 };     // halve finales best of 1, de finale volgt bestOfFinal
+ok(koGenerate(st, () => 0.3) === true || st.ko != null, 'knock-out te maken uit de eindstanden (winnaars- en verliezersronde)');
 st.phase = 'knockout';
 await opslaan(T, (await huidig(T)).versie, st, 'knock-out');
 a = await bord(tok1);
 ok(a.data.weergave.soort === 'wedstrijd' && a.data.wedstrijd?.format.start === 501, 'tablet 1 krijgt een knock-outwedstrijd (501)');
+ok(a.data.wedstrijd?.format.legs === 1, 'best of per ronde: halve finale best of 1 (knock-out staat op ' + st.settings.bestOfKO + ')');
+
+/** Knock-out op de tablet: beurten tot de winnaar (501: 180, 180, 141) en bevestigen. */
+async function speelKo(token, { bevestig = true, beurtenMax = 99 } = {}) {
+  const d = (await bord(token)).data;
+  const w = d.weergave.wedstrijd, rij = d.wedstrijd;
+  if (!w || !rij || rij.sleutel !== w.sleutel) return null;
+  const s = { versie: rij.versie, begint: w.a.id, beurten: [] };
+  const partij = (x) => ({ id: x.id, leden: x.leden.length ? x.leden : [x.id] });
+  const inv = () => ({ format: w.format, a: partij(w.a), b: partij(w.b), begint: s.begint, legStarts: [], beurten: s.beurten });
+  for (let i = 0; i < 60 && s.beurten.length < beurtenMax; i++) {
+    const t = x01Toestand(inv());
+    if (t.klaar || !t.aan) break;
+    const rest = t.aan.rest[t.aan.deelnemer];
+    const nb = t.aan.deelnemer !== w.a.id ? nieuweBeurt(t, 0, t.aan.uitMogelijk ? { dubbel: 0 } : {})
+      : rest > 170 ? nieuweBeurt(t, 180) : nieuweBeurt(t, rest, { darts: 3, dubbel: 1 });
+    s.beurten.push({ id: randomUUID(), ...nb });
+  }
+  const r = await api('/beurten', token, { wedstrijd: rij.id, versie: s.versie, begint: s.begint, legStarts: [], beurten: s.beurten });
+  if (!bevestig) return { w, rij: r.data?.wedstrijd };
+  if (r.data?.wedstrijd?.status !== 'uitgespeeld') throw new Error('niet uitgespeeld: ' + JSON.stringify(r.data).slice(0, 200));
+  const b = await api('/bevestigen', token, { wedstrijd: rij.id });
+  return { w, rij: r.data.wedstrijd, bevestigd: b.status === 200, b };
+}
+
+console.log('Knock-out: ongedaan aan de tafel terwijl de volgende wedstrijd al bezig is');
+await bord(tok2);
+const ko1 = await speelKo(tok1);
+ok(ko1?.bevestigd, 'bord 1: eerste halve finale bevestigd (' + ko1?.w.sleutel + ')');
+a = await bord(tok1);
+const ko2 = a.data.weergave.wedstrijd;
+ok(ko2 && ko2.sleutel !== ko1.w.sleutel, 'bord 1: volgende wedstrijd ' + ko2?.sleutel);
+const half = await speelKo(tok1, { bevestig: false, beurtenMax: 3 });
+ok(half?.rij?.status === 'bezig' && half.rij.beurten.length === 3, 'die wedstrijd is begonnen (3 beurten)');
+r = await org.rpc('stand_ongedaan', { p_toernooi: T });
+ok(!r.error && r.data.ok, 'wedstrijdtafel: bevestiging van ' + ko1.w.sleutel + ' ongedaan');
+a = await bord(tok1);
+ok(a.data.weergave.wedstrijd?.sleutel === ko2.sleutel && a.data.wedstrijd?.id === half.rij.id && a.data.wedstrijd.status === 'bezig' && a.data.wedstrijd.beurten.length === 3,
+  'de lopende wedstrijd blijft op bord 1, met zijn beurten');
+h = await huidig(T); st = normaliseer(h.stand);
+const kb = (n) => st.ko.boards.find((b) => b.n === n).matchId;
+ok(kb(1) === ko2.sleutel, 'ook in de stand van de tafel staat hij op bord 1');
+ok(!st.ko.m[ko1.w.sleutel]?.winner && kb(2) !== ko1.w.sleutel, 'de ongedane wedstrijd wacht (geen winnaar, bord 2 is bezet)');
+const stappen = (await org.from('toernooi_stappen').select('label').eq('toernooi_id', T).eq('ongedaan', false).order('id', { ascending: false }).limit(1)).data;
+ok(stappen[0]?.label === 'knock-out', 'geen extra stap in het logboek: ' + stappen[0]?.label);
+const ko2af = await speelKo(tok1);
+ok(ko2af?.bevestigd, 'de lopende wedstrijd uitgespeeld en bevestigd');
+a = await bord(tok1);
+ok(a.data.weergave.wedstrijd?.sleutel === ko1.w.sleutel && a.data.wedstrijd?.status === 'uitgespeeld', 'daarna komt de ongedane wedstrijd terug op bord 1, opnieuw te bevestigen');
+ok((await api('/bevestigen', tok1, { wedstrijd: a.data.wedstrijd.id })).status === 200, 'opnieuw bevestigd');
+h = await huidig(T); st = normaliseer(h.stand);
+ok(st.ko.m[ko1.w.sleutel]?.winner && st.ko.m[ko2.sleutel]?.winner, 'beide uitslagen in de stand');
 
 console.log('Opruimen');
 const d = await org.rpc('toernooi_verwijderen', { p_toernooi: T });

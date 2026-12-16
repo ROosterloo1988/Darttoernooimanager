@@ -85,6 +85,13 @@ Stand { v:1, name, phase: register|pools|poolplay|knockout, players:[{id,name}],
   - `koSetWinner` legt de winnaar vast.
   - `koRefresh` doet de bordtoewijzing en de tellers, met de **teller-regel** (`suggestTeller`): de verliezer
     van de vorige wedstrijd op dat bord, anders een uitgeschakelde speler die het minst vaak geteld heeft.
+  - **Best of** (v2): `bestOfVoor(settings, d)`. De finale volgt `bestOfFinal`. Een andere ronde volgt
+    `settings.bestOfRonden[rondeSleutel(d)]` als die er is (optioneel; `"1"` = halve finale, `"2"` = kwartfinale, …,
+    `"derde"` = 3e/4e plaats), anders `bestOfKO`. Instellen kan in het toernooiformulier (`speelformat.ronden`,
+    gaat bij `toernooi_starten` mee in de stand) en aan de wedstrijdtafel (tab Afdrukken).
+  - **Ongedaan met tablets** (v2): loopt er op een bord al een knock-outwedstrijd die door "ongedaan" van dat bord
+    verdwijnt, dan zet `koLopendTerugzetten` (in `bord.ts`) hem terug, als hij nog precies zo speelbaar is.
+    De server slaat dat op met `bord_api_ko_terugzetten` (zonder stap in het logboek).
 - **Afronden.** `eindresultaten(st)` gaat via de RPC `toernooi_afronden` naar `toernooi_resultaten`.
 
 Er zijn **geen losse wedstrijd-records**: een knock-outwedstrijd bestaat alleen als afgeleide van de stand.
@@ -230,6 +237,7 @@ Poulewedstrijden hebben geen uitslag, alleen een eindvolgorde.
 | `node tests/wedstrijdstatistieken.test.mjs`, `node tests/statistieken-api.test.mjs`, `node tests/e2e/statistieken.e2e.mjs` | Statistieken (v2-fase 7): logica, opslaan + RLS, pagina's |
 | `node tests/live.test.mjs`, `node tests/live-api.test.mjs`, `node tests/e2e/live.e2e.mjs` | Live meekijken (v2-fase 8): logica, DB + realtime, telefoon en publieksscherm |
 | `node tests/live-belasting.mjs` | Belastingtest: 16 borden, 300 kijkers (verhoog eerst de realtime-limieten, zie `docs/v2/fase8.md`) |
+| `node tests/knockout.test.mjs`, `node tests/e2e/best-of.e2e.mjs` | Knock-out: best of per ronde en ongedaan met tablets (v2-fase 9) |
 | `node tests/simulator/simulator.mjs [enkel\|koppels] [--seed=N] [--rustig]` | Simulator (v2-fase 9): virtuele tablets spelen een heel toernooi met storingen, daarna alles nagerekend |
 | `npm run test:offline` | Offline app |
 

@@ -76,12 +76,13 @@ const uitServer = (r) => ({
 });
 
 export class VirtueleTablet {
-  constructor({ naam, token, net, rnd, niveau, log, ongedaanKans = 0.02, herstartKans = 0.002 }) {
-    Object.assign(this, { naam, token, net, rnd, niveau, log, ongedaanKans, herstartKans });
+  constructor({ naam, token, net, rnd, niveau, log, ongedaanKans = 0.02, herstartKans = 0.002, nogGeldig = null }) {
+    // nogGeldig(sleutel, a, b): staat de knock-outwedstrijd nog zo in de stand? (alleen voor de telling)
+    Object.assign(this, { naam, token, net, rnd, niveau, log, ongedaanKans, herstartKans, nogGeldig });
     this.lok = null;               // zoals localStorage: overleeft een herstart
     this.bevestigen = null;        // wedstrijd-id in de wachtrij
     this.gespeeld = new Map();     // wedstrijd-id → laatst bekende lokale lijst (voor de controle achteraf)
-    this.tel = { wedstrijden: 0, beurten: 0, ongedaan: 0, conflicten: 0, kwijt: 0, vervallen: 0, vervallenKo: 0, herstarts: 0, bevestigd: 0, geweigerd: 0 };
+    this.tel = { wedstrijden: 0, beurten: 0, ongedaan: 0, conflicten: 0, kwijt: 0, vervallen: 0, vervallenKo: 0, vervallenAfhankelijk: 0, herstarts: 0, bevestigd: 0, geweigerd: 0 };
     this.klaar = false;
     this.meldingen = [];
   }
@@ -108,7 +109,10 @@ export class VirtueleTablet {
       // bij "vervallen" telt de hele wedstrijd: alle beurten (ook die al op de server stonden) gelden niet meer
       const alles = l.beurten.filter((b) => !b.ongedaan).length;
       if (d.reden === 'versie') this.tel.kwijt += weg;
-      else if (this.sleutel?.startsWith('P:')) this.tel.vervallen += alles; else this.tel.vervallenKo += alles;
+      else if (this.sleutel?.startsWith('P:')) this.tel.vervallen += alles;
+      // knock-out: hangt de wedstrijd af van een ongedane uitslag, dan is vervallen terecht
+      else if (this.nogGeldig && d.wedstrijd && !(await this.nogGeldig(d.wedstrijd.sleutel, d.wedstrijd.deelnemer_a, d.wedstrijd.deelnemer_b))) this.tel.vervallenAfhankelijk += alles;
+      else this.tel.vervallenKo += alles;
       this.meldingen.push(`${this.naam}: ${d.reden} (lokaal ${l.beurten.length} beurten, server ${d.wedstrijd?.beurten?.length ?? '?'})`);
       this.lok = uitServer(d.wedstrijd);
       return d.reden === 'versie' ? false : null;     // null: wedstrijd is weg (bevestigd/vervallen)

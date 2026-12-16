@@ -6,7 +6,7 @@
  * teller-regel). Er is dus geen aparte "pushlogica": de server zet de wedstrijd die de stand op het bord
  * zet klaar voor de tablet (tabel `wedstrijden`) en stuurt een seintje.
  */
-import { bestOfVoor, koKlaar, koResolve, poolSchedule, wedstrijdLabel, type Stand, type Wedstrijd } from "./index.ts";
+import { bestOfVoor, koKlaar, koRefresh, koResolve, poolSchedule, wedstrijdLabel, type Stand, type Wedstrijd } from "./index.ts";
 import { ledenVan } from "./deelnemers.ts";
 import { pouleStand, pouleWedstrijden, tiebreakersVan, uitslagTekst } from "./poulestand.ts";
 
@@ -81,6 +81,41 @@ export function formatTekst(f: X01Format): string {
   delen.push(f.uit === "master" ? "master out" : f.uit === "single" ? "single out" : "double out");
   delen.push(f.sets > 1 ? `best of ${f.sets} sets (per set best of ${f.legs} legs)` : `best of ${f.legs} legs`);
   return delen.join(" · ");
+}
+
+/**
+ * Knock-out na "ongedaan" aan de wedstrijdtafel: de wedstrijd `sleutel` (deelnemers `a` en `b`) loopt al op bord `n`,
+ * maar de stand zet daar iets anders neer, of niets. Staat die wedstrijd in de stand nog precies zo (speelbaar, geen
+ * winnaar, dezelfde deelnemers) en op geen enkel bord, dan zet deze functie hem terug op bord `n`. Een wedstrijd die
+ * daar stond, gaat terug in de wachtrij (koRefresh zet hem op het eerstvolgende vrije bord).
+ * Hangt de lopende wedstrijd af van de ongedane uitslag, dan klopt hij niet meer en verandert er niets.
+ * Geeft true als de stand is aangepast. Puur: de aanroeper slaat de stand op.
+ */
+export function koLopendTerugzetten(st: Stand, n: number, sleutel: string, a: string, b: string): boolean {
+  const ko = st.ko;
+  if (st.phase !== "knockout" || !ko) return false;
+  const bord = ko.boards.find((x) => x.n === n);
+  if (!bord || bord.off || bord.matchId === sleutel) return false;
+  const d = koResolve(st).map[sleutel];
+  if (!d || !d.ready || d.bye || d.winner) return false;
+  const [p, q] = d.players;
+  if (!((p === a && q === b) || (p === b && q === a))) return false;
+  if (ko.boards.some((x) => x.matchId === sleutel)) return false;
+  // de deelnemers mogen niet al ergens anders op een bord staan
+  const res = koResolve(st);
+  for (const x of ko.boards) {
+    if (x.n === n || !x.matchId) continue;
+    if (res.map[x.matchId]?.players.some((pid) => pid === a || pid === b)) return false;
+  }
+  if (bord.matchId) {
+    const m = ko.m[bord.matchId];
+    if (m) { m.board = null; m.slip = false; m.playing = false; if (!m.winner && m.tellerAuto !== false) m.teller = null; }
+  }
+  const m = (ko.m[sleutel] = ko.m[sleutel] || {});
+  bord.matchId = sleutel; m.board = n; m.slip = false; m.playing = false;
+  if (m.tellerAuto !== false) { m.teller = null; m.tellerRule = false; }
+  koRefresh(st);
+  return bord.matchId === sleutel;
 }
 
 /** Wat bord `n` nu moet tonen. `stand` null = het toernooi is nog niet gestart.
