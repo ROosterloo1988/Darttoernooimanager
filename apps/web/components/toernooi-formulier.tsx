@@ -1,5 +1,5 @@
 import { isoNaarLokaal } from "@/lib/tijd";
-import { FASEN, MODUS_LABEL, mobielTekst, STARTSCORES, STATUS_LABEL, TYPE_LABEL, type ToernooiInvoer, type ToernooiModus, type ToernooiStatus, type ToernooiType } from "@/lib/toernooi";
+import { FASEN, KO_RONDEN, MODUS_LABEL, mobielTekst, STARTSCORES, STATUS_LABEL, TYPE_LABEL, type ToernooiInvoer, type ToernooiModus, type ToernooiStatus, type ToernooiType } from "@/lib/toernooi";
 
 function Getal({ naam, label, waarde, min, max, hint }: { naam: string; label: string; waarde: number | string; min: number; max: number; hint?: string }) {
   return (
@@ -168,6 +168,24 @@ export function ToernooiFormulier({
           <BestOf naam="ko_best_of" label="Knock-out" waarde={f.ko_best_of} />
           <BestOf naam="finale_best_of" label="Finale" waarde={f.finale_best_of} />
         </div>
+        <details className="rounded-xl border border-rand p-3" open={Object.keys(f.ronden ?? {}).length > 0} data-bo-rondes>
+          <summary className="cursor-pointer font-semibold">Best of per knock-outronde (optioneel)</summary>
+          <p className="mt-2 text-sm text-gedempt">
+            Bijvoorbeeld de kwartfinales best of 5 en de halve finales best of 7. Een ronde zonder eigen keuze volgt de knock-out hierboven.
+            Aan de wedstrijdtafel kun je dit tijdens het toernooi nog aanpassen.
+          </p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-5">
+            {KO_RONDEN.map(({ sleutel, label }) => (
+              <div key={sleutel}>
+                <label className="label" htmlFor={`bo_ronde_${sleutel}`}>{label}</label>
+                <select className="invoer" id={`bo_ronde_${sleutel}`} name={`bo_ronde_${sleutel}`} defaultValue={f.ronden?.[sleutel] ?? ""}>
+                  <option value="">Zoals knock-out</option>
+                  {[1, 3, 5, 7, 9, 11, 13].map((n) => <option key={n} value={n}>Best of {n}</option>)}
+                </select>
+              </div>
+            ))}
+          </div>
+        </details>
         <details className="rounded-xl border border-rand p-3" open={Object.keys(waarden.formats ?? {}).length > 0} data-formats>
           <summary className="cursor-pointer font-semibold">Scoren op de tablet: per fase (optioneel)</summary>
           <p className="mt-2 text-sm text-gedempt">

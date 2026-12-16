@@ -57,6 +57,26 @@ export function Afdrukken({ leeg = false, naam = "Darttoernooi" }: { leeg?: bool
       </select>
     </div>
   );
+  const grootte = Math.max(s.ko?.brackets.W?.size ?? 0, s.ko?.brackets.L?.size ?? 0) || 16;
+  const metDerde = s.ko ? !!(s.ko.brackets.W?.third || s.ko.brackets.L?.third) : !!(s.settings.thirdW || s.settings.thirdL);
+  const rondeKeuze = ([sleutel, naam]: [string, string]) => {
+    const eigen = s.settings.bestOfRonden?.[sleutel];
+    return (
+      <div className="set" key={sleutel}><label htmlFor={"bo-" + sleutel}>{naam}</label>
+        <select id={"bo-" + sleutel} data-bo-ronde={sleutel} value={eigen ?? 0} disabled={!tafel || leeg} onChange={(e) => {
+          const v = +e.target.value;
+          tafel?.doe(naam + ": " + (v ? boTxt(v) : "zoals knock-out"), (x) => {
+            const m = { ...(x.settings.bestOfRonden || {}) };
+            if (v) m[sleutel] = v; else delete m[sleutel];
+            if (Object.keys(m).length) x.settings.bestOfRonden = m; else delete x.settings.bestOfRonden;
+          });
+        }}>
+          <option value={0}>Zoals knock-out ({boTxt(s.settings.bestOfKO)})</option>
+          {BEST_OF.map((n) => <option key={n} value={n}>{boTxt(n)}</option>)}
+        </select>
+      </div>
+    );
+  };
   return (
     <>
       {!leeg && (
@@ -68,6 +88,11 @@ export function Afdrukken({ leeg = false, naam = "Darttoernooi" }: { leeg?: bool
               <button className={s.settings.slipStats !== false ? "on" : ""} onClick={() => tafel?.doe("Kolommen 180/HF " + (s.settings.slipStats !== false ? "uit" : "aan"), (x) => { x.settings.slipStats = x.settings.slipStats === false; })}>{s.settings.slipStats !== false ? "Aan" : "Uit"}</button>
             </div>
           </div>
+          <details className="mt-2" data-bo-rondes open={!!s.settings.bestOfRonden}>
+            <summary className="cursor-pointer font-semibold">Best of per knock-outronde</summary>
+            <p className="hint">Een ronde zonder eigen keuze volgt de knock-outwedstrijden. De finale volgt Finales. Geldt voor de briefjes, het schema en de tablets.</p>
+            <div className="sets">{D.koRondes(grootte, metDerde).map(rondeKeuze)}</div>
+          </details>
         </div>
       )}
       {!leeg && (

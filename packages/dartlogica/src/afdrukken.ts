@@ -103,7 +103,7 @@ export function maakAfdrukken(state: Stand) {
     const q = withQueue ? res.list.filter((d) => d.status === "gereed").sort(L.koPrio) : [];
     return on.concat(q);
   }
-  const koBestOf = (d: Wedstrijd) => ((!d.third && d.r === d.R - 1) ? state.settings.bestOfFinal : state.settings.bestOfKO);
+  const koBestOf = (d: Wedstrijd) => L.bestOfVoor(state.settings, d);
   const koSlipList = (withQueue: boolean) => koSlipMatches(withQueue).map((d) => slipHTML({ kop: L.wedstrijdLabel(d), sub: d.meta.board ? "" : "Bord en teller volgen", bord: d.meta.board, bestOf: koBestOf(d), a: d.players[0], b: d.players[1], tags: [tag(d.players[0]), tag(d.players[1])], teller: d.meta.board ? d.meta.teller : null }));
   function bracketPrint(k: SchemaKey): string {
     const br = state.ko && state.ko.brackets[k]; if (!br || br.size < 2) return "";
@@ -122,7 +122,8 @@ export function maakAfdrukken(state: Stand) {
     let h = '<section class="pr-page pr-land pr-s' + br.size + '"><div class="pr-head"><div><div class="pr-small">' + esc(state.name) + "</div><h1>" + L.schemaTitel(k) + '</h1></div><div class="pr-meta">' + br.ent.length + " spelers · " + br.size + "-schema<br>" + boTxt(state.settings.bestOfKO) + " · finale " + boTxt(state.settings.bestOfFinal) + '</div></div><div class="pr-br">';
     for (let r = 0; r < R; r++) {
       const ms = res.list.filter((d) => d.br === k && d.r === r && !d.third);
-      h += '<div class="pr-col"><div class="pr-rh">' + L.roundName(br.size, r) + '</div><div class="pr-ms">' + ms.map(box).join("") + "</div></div>";
+      const perRonde = Object.keys(state.settings.bestOfRonden || {}).length > 0;
+      h += '<div class="pr-col"><div class="pr-rh">' + L.roundName(br.size, r) + (perRonde ? " · bo" + L.bestOfVoor(state.settings, { r, R, third: false }) : "") + '</div><div class="pr-ms">' + ms.map(box).join("") + "</div></div>";
     }
     const bs = L.koBracketState(state, res, k), th = res.map[k + ":T"];
     h += '<div class="pr-col"><div class="pr-rh">Winnaar</div><div class="pr-ms"><div class="pr-champ">' + (bs && bs.champion ? "🏆 " + esc(pname(bs.champion)) : "&nbsp;") + "</div>" + (th ? '<div><div class="pr-rh" style="height:auto;margin-bottom:1mm">3e/4e plaats</div>' + box(th) + "</div>" : "") + "</div></div>";

@@ -27,6 +27,7 @@ export type Instellingen = {
   boards: number; minutes: number; wCount: number; lCount: number; thirdW: boolean; thirdL: boolean;
   bestOfPool: number; bestOfKO: number; bestOfFinal: number; slipStats: boolean;
   tiebreakers?: Tiebreaker[];                  // v2, optioneel; standaard saldo, onderling, gemiddelde, legs
+  bestOfRonden?: Record<string, number>;       // v2, optioneel: best of per knock-outronde, zie bestOfVoor
 };
 export type Deelname = { pid: string; pool: number; place: number };
 export type SchemaKey = "W" | "L";
@@ -74,6 +75,25 @@ export function roundName(S: number, r: number): string {
   const left = S >> r;
   const names: Record<number, string> = { 2: "Finale", 4: "Halve finale", 8: "Kwartfinale", 16: "Achtste finale", 32: "Zestiende finale", 64: "1/32 finale", 128: "1/64 finale" };
   return names[left] || ("Ronde " + (r + 1));
+}
+/** Sleutel van een knock-outronde voor settings.bestOfRonden: het aantal rondes vóór de finale
+ *  ("1" = halve finale, "2" = kwartfinale, "3" = achtste finale, …), of "derde" voor de strijd om plek 3. */
+export function rondeSleutel(d: { r: number; R: number; third: boolean }): string {
+  return d.third ? "derde" : String(d.R - 1 - d.r);
+}
+/** Best of (legs) van een knock-outwedstrijd. De finale volgt bestOfFinal; een ronde zonder eigen keuze volgt bestOfKO. */
+export function bestOfVoor(s: Instellingen, d: { r: number; R: number; third: boolean }): number {
+  if (!d.third && d.r === d.R - 1) return s.bestOfFinal;
+  const v = s.bestOfRonden?.[rondeSleutel(d)];
+  return typeof v === "number" && v >= 1 && v % 2 === 1 ? v : s.bestOfKO;
+}
+/** De rondes van een schema met grootte S (zonder finale), voor de keuze per ronde: [sleutel, naam]. */
+export function koRondes(S: number, metDerde: boolean): [string, string][] {
+  const uit: [string, string][] = [];
+  const R = Math.round(Math.log2(Math.max(2, S)));
+  for (let r = 0; r < R - 1; r++) uit.push([String(R - 1 - r), roundName(S, r)]);
+  if (metDerde) uit.push(["derde", "3e/4e plaats"]);
+  return uit;
 }
 export const roundNameByNum = (S: number, roundNum: number): string => roundName(S, roundNum - 1);
 export const poolName = (i: number): string => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? String(Math.floor(i / 26) + 1) : "");

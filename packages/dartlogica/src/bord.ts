@@ -6,7 +6,7 @@
  * teller-regel). Er is dus geen aparte "pushlogica": de server zet de wedstrijd die de stand op het bord
  * zet klaar voor de tablet (tabel `wedstrijden`) en stuurt een seintje.
  */
-import { koKlaar, koResolve, poolSchedule, wedstrijdLabel, type Stand, type Wedstrijd } from "./index.ts";
+import { bestOfVoor, koKlaar, koResolve, poolSchedule, wedstrijdLabel, type Stand, type Wedstrijd } from "./index.ts";
 import { ledenVan } from "./deelnemers.ts";
 import { pouleStand, pouleWedstrijden, tiebreakersVan, uitslagTekst } from "./poulestand.ts";
 
@@ -63,7 +63,7 @@ export type FormatFase = keyof Formats;
 /** Format van een wedstrijd: knock-out of finale (`d`), of poule (`d` null). */
 export function formatVoor(st: Stand, startscore: number, d: Wedstrijd | null, formats?: Formats | null): X01Format {
   const fase: FormatFase = d == null ? "poule" : isFinale(d) ? "finale" : "ko";
-  const legs = fase === "poule" ? st.settings.bestOfPool : fase === "finale" ? st.settings.bestOfFinal : st.settings.bestOfKO;
+  const legs = d == null ? st.settings.bestOfPool : bestOfVoor(st.settings, d);
   const f = formats?.[fase] ?? {};
   const start = [101, 170, 301, 501, 701, 901, 1001].includes(Number(f.start)) ? Number(f.start) : startscore;
   return {

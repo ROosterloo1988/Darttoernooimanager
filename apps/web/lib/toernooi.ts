@@ -3,7 +3,11 @@ import type { SchermInstellingen } from "@dart/logica/scherm";
 import type { FaseFormat, Formats, FormatFase } from "@dart/logica/bord";
 export type { SchermInstellingen, FaseFormat, Formats, FormatFase };
 
-export type Speelformat = { startscore: number; poule_best_of: number; ko_best_of: number; finale_best_of: number };
+export type Speelformat = {
+  startscore: number; poule_best_of: number; ko_best_of: number; finale_best_of: number;
+  /** v2, optioneel: best of per knock-outronde (sleutels als settings.bestOfRonden: "1" = halve finale, …, "derde"). */
+  ronden?: Record<string, number>;
+};
 export type Doorgang = { winnaars: number; verliezers: number; derde_plaats_wr: boolean; derde_plaats_vr: boolean };
 export type ToernooiStatus = "concept" | "inschrijving" | "bezig" | "afgerond";
 export type ToernooiType = "enkel" | "koppels";
@@ -93,7 +97,10 @@ export function inschrijfgeldTekst(t: Geld, kort = false): string {
 }
 
 export function formatTekst(f: Speelformat): string {
-  return `${f.startscore}, best of ${f.poule_best_of} legs (poule), best of ${f.ko_best_of} (knock-out), finale best of ${f.finale_best_of}`;
+  const ronden = Object.entries(f.ronden ?? {}).filter(([k]) => KO_RONDEN.some((r) => r.sleutel === k))
+    .sort(([a], [b]) => (a === "derde" ? 99 : +a) - (b === "derde" ? 99 : +b))
+    .map(([k, n]) => `${KO_RONDEN.find((r) => r.sleutel === k)!.label.toLowerCase()} best of ${n}`);
+  return `${f.startscore}, best of ${f.poule_best_of} legs (poule), best of ${f.ko_best_of} (knock-out)` + (ronden.length ? `, ${ronden.join(", ")}` : "") + `, finale best of ${f.finale_best_of}`;
 }
 
 export function doorgangTekst(d: Doorgang): string {
@@ -181,6 +188,7 @@ export function leesToernooiFormulier(fd: FormData): { fout: string } | { gegeve
         poule_best_of: geheel(fd.get("poule_best_of"), 1, 21, 3),
         ko_best_of: geheel(fd.get("ko_best_of"), 1, 21, 3),
         finale_best_of: geheel(fd.get("finale_best_of"), 1, 21, 5),
+        ...leesRonden(fd),
       },
       formats: leesFormats(fd),
       doorgang: {
@@ -193,6 +201,21 @@ export function leesToernooiFormulier(fd: FormData): { fout: string } | { gegeve
       ...(korte ? { korte_naam: korte.naam } : {}),
     },
   };
+}
+
+/** Knock-outrondes met een eigen best of (de finale heeft er al een). Sleutel = rondes vóór de finale. */
+export const KO_RONDEN: { sleutel: string; label: string }[] = [
+  { sleutel: "1", label: "Halve finale" }, { sleutel: "2", label: "Kwartfinale" }, { sleutel: "3", label: "Achtste finale" },
+  { sleutel: "4", label: "Zestiende finale" }, { sleutel: "derde", label: "3e/4e plaats" },
+];
+
+function leesRonden(fd: FormData): { ronden?: Record<string, number> } {
+  const ronden: Record<string, number> = {};
+  for (const { sleutel } of KO_RONDEN) {
+    const n = Number(fd.get(`bo_ronde_${sleutel}`));
+    if (Number.isInteger(n) && n >= 1 && n <= 21 && n % 2 === 1) ronden[sleutel] = n;
+  }
+  return Object.keys(ronden).length ? { ronden } : {};
 }
 
 export const FASEN: { fase: FormatFase; label: string }[] = [
