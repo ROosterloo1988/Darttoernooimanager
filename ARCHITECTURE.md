@@ -230,6 +230,7 @@ Poulewedstrijden hebben geen uitslag, alleen een eindvolgorde.
 | `node tests/wedstrijdstatistieken.test.mjs`, `node tests/statistieken-api.test.mjs`, `node tests/e2e/statistieken.e2e.mjs` | Statistieken (v2-fase 7): logica, opslaan + RLS, pagina's |
 | `node tests/live.test.mjs`, `node tests/live-api.test.mjs`, `node tests/e2e/live.e2e.mjs` | Live meekijken (v2-fase 8): logica, DB + realtime, telefoon en publieksscherm |
 | `node tests/live-belasting.mjs` | Belastingtest: 16 borden, 300 kijkers (verhoog eerst de realtime-limieten, zie `docs/v2/fase8.md`) |
+| `node tests/simulator/simulator.mjs [enkel\|koppels] [--seed=N] [--rustig]` | Simulator (v2-fase 9): virtuele tablets spelen een heel toernooi met storingen, daarna alles nagerekend |
 | `npm run test:offline` | Offline app |
 
 De e2e-tests van fase 1–6 vormen samen de regressieset voor 0.99.
