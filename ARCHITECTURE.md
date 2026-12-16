@@ -124,6 +124,23 @@ Poulewedstrijden hebben geen uitslag, alleen een eindvolgorde.
   sturen een seintje zonder inhoud op `bord:<kanaal>` (`_bord_seintje`). De tablet haalt dan zijn bord op, en peilt
   elke 20 s als terugval.
 
+## Versie 2: scoren op de tablet (fase 4)
+
+- **X01-logica** staat in `@dart/logica/x01` (`x01Toestand`): rest per deelnemer, bust, onmogelijke scores,
+  checkout-advies, legs en sets, wie begint (wisselt per leg), bij koppels de werpvolgorde vanaf de gekozen
+  startspelers, en de statistiek per deelnemer en per persoon. Tablet en server rekenen met dezelfde functie.
+- **Format per fase.** `toernooien.formats` (`{poule?, ko?, finale?}` met start, in, uit, sets) vult de best of
+  uit `speelformat` aan (`formatVoor` in `@dart/logica/bord`). `{}` = 501, single in, double out, geen sets.
+- **Opslaan.** De tablet bewaart de hele beurtenlijst (met `ongedaan`) in `localStorage` en stuurt na elke wijziging
+  alles naar `/api/bord/beurten`. Dat is idempotent: de server rekent na met `x01Toestand`, werkt `beurten` en
+  `wedstrijd_legs` bij en zet de status van `wedstrijden` (klaar → bezig → uitgespeeld). Zonder verbinding
+  probeert de tablet het elke 5 s en bij `online` opnieuw.
+- **Versie.** `wedstrijden.versie` verandert alleen als de wedstrijdtafel/server de wedstrijd aanpast (niet door
+  beurten of de tellerkeuze). Een oude versie geeft `{ok:false, reden:'versie'}` met de stand van de server.
+- **Bevestigen.** `/api/bord/bevestigen` zet met `koSetWinner` de winnaar in de stand (`bord_api_uitslag`, met
+  versiecontrole en een stap "Bord N (tablet): X wint 2–1 van Y"). `koRefresh` zet daarna de volgende wedstrijd
+  klaar. Draait de tafel de uitslag terug, dan gaat de wedstrijd terug naar `uitgespeeld`.
+
 ## Hoe opslaan, realtime en offline werken
 
 1. **Opslaan met versiecontrole.**
@@ -155,6 +172,7 @@ Poulewedstrijden hebben geen uitslag, alleen een eindvolgorde.
 | `node tests/rls.test.mjs`, `inschrijvingen`, `sponsoren`, `statistieken`, `import` | Tegen lokale Supabase (`npx supabase start` + `db reset`) |
 | `node tests/e2e/faseN.e2e.mjs` e.a. | Browser (Playwright) tegen `next start -p 3000` |
 | `node tests/bord-api.test.mjs`, `node tests/e2e/borden.e2e.mjs` | Tablets (v2-fase 3): API en browser, met de app op :3000 |
+| `node tests/x01.test.mjs`, `node tests/scoren-api.test.mjs`, `node tests/e2e/scoren.e2e.mjs` | Scoren (v2-fase 4): logica, API en een staande tablet |
 | `npm run test:offline` | Offline app |
 
 De e2e-tests van fase 1–6 vormen samen de regressieset voor 0.99.
