@@ -25,6 +25,8 @@ export default async function ToernooiLayout({ children, params }: LayoutProps<"
           { pad: "/inschrijvingen", label: "Inschrijvingen" },
           { pad: "/inchecken", label: "Inchecken" },
           { pad: "/wedstrijdtafel", label: "Wedstrijdtafel" },
+          // v2: borden met tablets (alleen in de modus "Tablet per bord"; handmatig blijft zoals 0.99)
+          ...(t.modus === "tablet" ? [{ pad: "/borden", label: "Borden" }] : []),
           { pad: "/scherm", label: "Publieksscherm" },
         ]}
       />
