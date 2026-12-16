@@ -208,8 +208,9 @@ begin
         teller_persoon = case when teller_deelnemer is distinct from p_teller then null else teller_persoon end
     where id = w.id returning * into w;
   elsif w.status in ('bezig', 'uitgespeeld') and w.teller_deelnemer is distinct from p_teller then
-    -- alleen de teller mag nog wijzigen (het format ligt vast zodra er gegooid is)
-    update public.wedstrijden set teller_deelnemer = p_teller, teller_persoon = null, versie = versie + 1
+    -- alleen de teller mag nog wijzigen (het format ligt vast zodra er gegooid is). Geen nieuwe versie:
+    -- de teller botst niet met de beurten die de tablet intussen invoert
+    update public.wedstrijden set teller_deelnemer = p_teller, teller_persoon = null
     where id = w.id returning * into w;
   end if;
   return public._wedstrijd_json(w.id);
@@ -227,7 +228,8 @@ begin
        where l.inschrijving_id::text = w.teller_deelnemer and l.persoon_id = p_persoon and l.actief_tot is null) then
     raise exception 'Deze speler hoort niet bij het tellende koppel.';
   end if;
-  update public.wedstrijden set teller_persoon = p_persoon, versie = versie + 1 where id = w.id;
+  -- geen nieuwe versie: de tellerkeuze botst niet met beurten die nog onderweg zijn
+  update public.wedstrijden set teller_persoon = p_persoon where id = w.id;
   return public._wedstrijd_json(w.id);
 end $$;
 
