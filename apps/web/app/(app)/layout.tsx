@@ -16,27 +16,32 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ];
   return (
     <>
-      <header className="sticky top-0 z-10 border-b border-rand bg-achtergrond/95 backdrop-blur print:hidden">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2">
-          <Link href="/dashboard" className="flex min-h-12 items-center gap-2 text-lg font-bold">
+      <header className="sticky top-0 z-20 border-b border-white/[0.06] bg-achtergrond/70 backdrop-blur-xl backdrop-saturate-150 print:hidden">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 md:px-5">
+          <Link href="/dashboard" className="group flex min-h-12 items-center gap-2.5 text-lg font-bold tracking-tight">
             {p.logo_pad ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={logoUrl(p.logo_pad)!} alt="" className="h-9 w-auto max-w-24 object-contain" />
-            ) : <span aria-hidden>🎯</span>}
+              <img src={logoUrl(p.logo_pad)!} alt="" className="h-9 w-auto max-w-24 rounded-lg object-contain" />
+            ) : (
+              <span aria-hidden className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-accent/30 to-info/20 text-lg ring-1 ring-white/10 transition-transform duration-300 ease-zacht group-hover:rotate-12">🎯</span>
+            )}
             <span>{p.organisatie_naam || "Darttoernooi"}</span>
           </Link>
           <div className="order-3 w-full md:order-none md:w-auto md:flex-1">
             <Navigatie items={items} />
           </div>
           <div className="ml-auto flex items-center gap-2">
-            <span className="hidden text-sm text-gedempt sm:inline">{p.naam || p.email}</span>
+            <span className="hidden items-center gap-2 text-sm text-gedempt sm:flex">
+              <span aria-hidden className="grid size-8 place-items-center rounded-full bg-white/[0.06] text-xs font-bold text-tekst ring-1 ring-white/10">{(p.naam || p.email).trim().charAt(0).toUpperCase()}</span>
+              {p.naam || p.email}
+            </span>
             <form action={uitloggen}>
               <button className="knop-klein">Uitloggen</button>
             </form>
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-5 md:px-5">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 animate-verschijn px-3 py-6 md:px-5 md:py-8">{children}</main>
     </>
   );
 }

@@ -139,6 +139,7 @@ Na elke fase draait de **regressieset van 0.99** (alle e2e- en DB-tests) mee.
 | **10. Generale repetitie** | Oefentoernooi met verzonnen, ingecheckte spelers (modus tablet, niet in de historie, verwijderen ruimt op). Draaiboek met controlelijst en storingen (`/draaiboek`, af te drukken) | e2e `oefenen.e2e`; oefenen met echte tablets op de server |
 | **11. Eerlijke vrijlotingen** | Bij dezelfde plek in de poule gaan vrijlotingen naar de beste poule-uitslag (winst%, legsaldo, gemiddelde, legs per wedstrijd), als alle poules met uitslagen gespeeld zijn; anders het lot zoals altijd | `knockout.test` |
 | **12. Doorgang per poulegrootte en aanvullen** | Per poulegrootte een eigen aantal naar de winnaarsronde; winnaarsronde aanvullen tot 4/8/16/32 met de beste volgende nummers (uitslagen, anders kiest de tafel) | `knockout.test`, e2e `doorgang.e2e` |
+| **13. Nieuw uiterlijk** | Huisstijl 2027: Inter, nieuw palet, glazen kopbalk, pil-navigatie, kaarten met gloed, vloeiende animaties; werking ongewijzigd | volledige regressieset |
 
 ## 5. Beslissingen waar ik je akkoord of keuze voor nodig heb
 

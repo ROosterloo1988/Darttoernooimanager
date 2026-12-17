@@ -1,61 +1,113 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
 
-/* Donker thema, goed leesbaar in een zaal; grote aanraakvlakken (min. 48px) */
+/*
+ * Huisstijl (v2, 2027): donker en rustig, goed leesbaar in een zaal; grote aanraakvlakken (min. 48px).
+ * Diepte met licht doorschijnende vlakken en een zachte gloed op de achtergrond; groen is de merkkleur.
+ * De kleurnamen zijn dezelfde als voorheen, zodat alle pagina's meegaan.
+ */
 @theme {
-  --color-achtergrond: #0e141b;
-  --color-vlak: #17202a;
-  --color-vlak2: #1f2b38;
-  --color-rand: #2e3d4d;
-  --color-tekst: #eef3f8;
-  --color-gedempt: #9fb0c2;
-  --color-accent: #2fbf71;
-  --color-accent-donker: #1f8f52;
-  --color-gevaar: #e5484d;
-  --color-let-op: #f5a524;
-  --color-info: #4ea1ff;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --color-achtergrond: #07090d;
+  --color-vlak: #10151d;
+  --color-vlak2: #18202b;
+  --color-rand: #253041;
+  --color-tekst: #f1f5f9;
+  --color-gedempt: #94a3b8;
+  --color-accent: #34d399;
+  --color-accent-donker: #059669;
+  --color-gevaar: #f43f5e;
+  --color-let-op: #fbbf24;
+  --color-info: #60a5fa;
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --ease-zacht: cubic-bezier(.2, .8, .2, 1);
+  --animate-verschijn: verschijn .35s var(--ease-zacht) both;
+  @keyframes verschijn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
 }
 
-html { font-size: 17px; }
+html { font-size: 17px; color-scheme: dark; }
 @media (min-width: 768px) { html { font-size: 18px; } }
-body { background: var(--color-achtergrond); color: var(--color-tekst); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
+body {
+  color: var(--color-tekst);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01", "ss03";
+  -webkit-tap-highlight-color: transparent;
+  background: var(--color-achtergrond);
+}
+/* zachte gloed als vaste laag achter alles (ook op iOS, waar background-attachment: fixed niet werkt) */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(1100px 520px at 8% -8%, rgb(52 211 153 / .11), transparent 62%),
+    radial-gradient(900px 480px at 100% -4%, rgb(96 165 250 / .09), transparent 60%),
+    radial-gradient(800px 600px at 50% 110%, rgb(52 211 153 / .05), transparent 60%);
+}
+h1, h2, h3 { letter-spacing: -.02em; text-wrap: balance; }
+p { text-wrap: pretty; }
+::selection { background: rgb(52 211 153 / .35); color: #fff; }
+:focus-visible { outline: 2px solid rgb(52 211 153 / .8); outline-offset: 2px; border-radius: 10px; }
+* { scrollbar-width: thin; scrollbar-color: #2a3546 transparent; }
+
+/* vloeiend wisselen tussen pagina's (browsers die het kennen) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
 
 @utility knop {
-  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-rand bg-vlak2 px-4 py-2 font-semibold text-tekst transition select-none hover:border-gedempt active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-2 font-semibold text-tekst select-none;
+  @apply transition-[background-color,border-color,box-shadow,transform,color] duration-200 ease-zacht;
+  @apply hover:border-white/20 hover:bg-white/[0.09] active:scale-[.97];
+  @apply disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white/[0.05] disabled:active:scale-100;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .05);
   touch-action: manipulation;
 }
 @utility knop-primair {
-  @apply knop border-accent bg-accent text-[#04140b] hover:border-accent hover:bg-[#3fd583];
+  @apply knop border-transparent text-[#03130b] hover:border-transparent hover:brightness-110;
+  background: linear-gradient(180deg, #5eead4 -40%, #34d399 30%, #10b981 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 10px 28px -12px rgb(52 211 153 / .7);
+  &:hover { background: linear-gradient(180deg, #5eead4 -40%, #34d399 30%, #10b981 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 14px 34px -12px rgb(52 211 153 / .85); }
 }
 @utility knop-gevaar {
-  @apply knop border-gevaar bg-transparent text-[#ff8b8e] hover:bg-gevaar hover:text-white;
+  @apply knop border-gevaar/50 bg-gevaar/10 text-[#fda4af] hover:border-gevaar hover:bg-gevaar hover:text-white;
 }
 @utility knop-klein {
-  @apply knop min-h-10 px-3 py-1 text-sm;
+  @apply knop min-h-10 rounded-xl px-3 py-1 text-sm;
 }
 @utility invoer {
-  @apply min-h-12 w-full rounded-xl border-2 border-rand bg-[#0b1117] px-3 py-2 text-tekst placeholder:text-gedempt focus:border-accent focus:outline-none;
+  @apply min-h-12 w-full rounded-2xl border border-white/10 bg-black/30 px-3.5 py-2 text-tekst placeholder:text-gedempt/70;
+  @apply transition-[border-color,box-shadow,background-color] duration-200 ease-zacht;
+  @apply hover:border-white/20 focus:border-accent/70 focus:bg-black/40 focus:outline-none focus:ring-4 focus:ring-accent/15;
 }
 @utility label {
-  @apply mb-1 block text-sm font-semibold text-gedempt;
+  @apply mb-1.5 block text-sm font-semibold text-gedempt;
 }
 @utility kaart {
-  @apply rounded-2xl border border-rand bg-vlak p-4 md:p-5;
+  @apply rounded-3xl border border-white/[0.07] p-5 md:p-6;
+  background: linear-gradient(180deg, rgb(255 255 255 / .045), rgb(255 255 255 / .018));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .05), 0 24px 48px -32px rgb(0 0 0 / .8);
 }
 @utility pil {
-  @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-sm font-semibold;
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-semibold ring-1 ring-inset ring-white/10;
 }
 @utility link {
-  @apply text-info underline-offset-2 hover:underline;
+  @apply text-info underline-offset-4 transition-colors hover:text-[#93c5fd] hover:underline;
 }
 @utility melding-fout {
-  @apply rounded-xl border border-gevaar bg-[#3a1416] px-4 py-3 text-[#ffb3b5];
+  @apply rounded-2xl border border-gevaar/40 bg-gevaar/10 px-4 py-3 text-[#fecdd3];
 }
 @utility melding-ok {
-  @apply rounded-xl border border-accent bg-[#0f2f1e] px-4 py-3 text-[#a8f0c6];
+  @apply rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3 text-[#bbf7d0];
+}
+/* koptekst boven een pagina: groot en strak */
+@utility paginakop {
+  @apply text-3xl font-extrabold tracking-tight md:text-4xl;
 }
 
 @media print {
   html, body { background: #fff !important; color: #000; }
+  body::before { display: none; }
+  .kaart { box-shadow: none !important; background: #fff !important; }
   @page { size: A4 portrait; margin: 12mm; }
 }

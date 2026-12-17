@@ -7,11 +7,17 @@ import { Meldingen } from "@/components/meldingen";
 
 export const metadata = { title: "Toernooien" };
 
+/** Begroeting naar het uur (Nederlandse tijd). */
+function groet(): string {
+  const u = Number(new Intl.DateTimeFormat("nl-NL", { hour: "numeric", hour12: false, timeZone: "Europe/Amsterdam" }).format(new Date()));
+  return u < 6 ? "Goedenacht" : u < 12 ? "Goedemorgen" : u < 18 ? "Goedemiddag" : "Goedenavond";
+}
+
 function Sectie({ titel, lijst, leeg, mijnId, meer }: { titel: string; lijst: Toernooi[]; leeg: string; mijnId: string; meer?: React.ReactNode }) {
   return (
     <section className="mb-8">
       <h2 className="mb-3 text-xl font-bold">
-        {titel} <span className="text-gedempt">({lijst.length})</span>
+        {titel} <span className="font-semibold text-gedempt">({lijst.length})</span>
       </h2>
       {lijst.length === 0 ? (
         <p className="text-gedempt">{leeg}</p>
@@ -40,8 +46,12 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold">Toernooien</h1>
+      <div className="mb-8 flex flex-wrap items-end gap-3">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-widest text-accent">{groet()}{p.naam ? `, ${p.naam.split(" ")[0]}` : ""}</p>
+          <h1 className="paginakop">Toernooien</h1>
+          <p className="mt-1 text-gedempt">{lopend.length ? `${lopend.length} bezig` : "Niets bezig"} · {komend.length} gepland · {afgelopen.length} gespeeld</p>
+        </div>
         <div className="flex-1" />
         <Link href="/draaiboek" className="knop" data-draaiboek-link>Draaiboek</Link>
         <Link href="/toernooien/oefenen" className="knop" data-oefen-link>Oefentoernooi</Link>

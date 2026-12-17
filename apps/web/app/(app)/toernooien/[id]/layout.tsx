@@ -15,9 +15,9 @@ export default async function ToernooiLayout({ children, params }: LayoutProps<"
   const metTablets = t.modus === "tablet" || ((await (await maakServerClient()).from("wedstrijden").select("id", { count: "exact", head: true }).eq("toernooi_id", id)).count ?? 0) > 0;
   return (
     <>
-      <p className="mb-2 print:hidden"><Link className="link" href="/dashboard">← Toernooien</Link></p>
-      <div className="mb-3 flex flex-wrap items-center gap-3 print:hidden">
-        <h1 className="text-2xl font-bold md:text-3xl">{t.naam}</h1>
+      <p className="mb-2 print:hidden"><Link className="text-sm font-semibold text-gedempt transition-colors hover:text-tekst" href="/dashboard">← Toernooien</Link></p>
+      <div className="mb-5 flex flex-wrap items-center gap-3 print:hidden">
+        <h1 className="paginakop">{t.naam}</h1>
         <StatusPil status={t.status} />
         {t.oefen && <span className="pil bg-[#1d2f4a] text-[#9cc7ff]" data-oefen>Oefentoernooi</span>}
         {t.eigenaar_id !== p.id && <span className="pil bg-[#3a2d10] text-[#ffd58a]">Je bent medewerker</span>}
