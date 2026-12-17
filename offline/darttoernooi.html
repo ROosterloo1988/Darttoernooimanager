@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Darttoernooi</title>
+<title>Flightboard</title>
 <style>
 :root{
   --bg:#f2f5f9;--card:#ffffff;--card2:#eaf0f6;--line:#c3cdd8;--text:#101820;--muted:#55626f;
@@ -1783,9 +1783,9 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instal
 window.addEventListener('appinstalled', () => { installPrompt = null; toast('App geïnstalleerd'); if (ui.view === 'menu') render(); });
 function appCard() {
   let h = '<div class="card"><h2>App installeren</h2>';
-  if (isStandalone()) h += '<p class="ok">✓ Je gebruikt Darttoernooi als geïnstalleerde app.</p>';
-  else if (installPrompt) h += '<p>Zet Darttoernooi als app op je tablet: eigen icoon, volledig scherm en ook zonder internet te openen.</p><button class="pri big" data-a="install">📲 Installeren als app</button>';
-  else if (isWeb) h += '<p>Zet Darttoernooi als app op het beginscherm:</p><ul><li><b>iPad / iPhone (Safari):</b> tik op Deel <span class="pill">⬆</span> en kies <b>Zet op beginscherm</b>.</li><li><b>Android (Chrome):</b> menu <span class="pill">⋮</span> → <b>App installeren</b> of <b>Toevoegen aan startscherm</b>.</li></ul>';
+  if (isStandalone()) h += '<p class="ok">✓ Je gebruikt Flightboard als geïnstalleerde app.</p>';
+  else if (installPrompt) h += '<p>Zet Flightboard als app op je tablet: eigen icoon, volledig scherm en ook zonder internet te openen.</p><button class="pri big" data-a="install">📲 Installeren als app</button>';
+  else if (isWeb) h += '<p>Zet Flightboard als app op het beginscherm:</p><ul><li><b>iPad / iPhone (Safari):</b> tik op Deel <span class="pill">⬆</span> en kies <b>Zet op beginscherm</b>.</li><li><b>Android (Chrome):</b> menu <span class="pill">⋮</span> → <b>App installeren</b> of <b>Toevoegen aan startscherm</b>.</li></ul>';
   else h += '<p>Je hebt de app nu als los bestand geopend. Dat werkt prima offline. Wil je een app-icoon op het beginscherm? Open dan de online versie (website) één keer en installeer hem van daaruit.</p>';
   if (isWeb) h += '<p class="hint">Na de eerste keer openen werkt de app ook zonder internet. Je gegevens blijven op dit apparaat. Let op: de online versie en het losse bestand hebben elk hun eigen opslag; zet gegevens over met Back-up exporteren/importeren.</p>';
   return h + '</div>';

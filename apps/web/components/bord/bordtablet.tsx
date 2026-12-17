@@ -8,6 +8,7 @@
  * (`dt-bord-laatst`). Zo start de tablet ook zonder verbinding op met de wedstrijd waar hij mee bezig was. Bij elke
  * melding gaan de stand en de wachtrij van het scoren mee (`scoorStatus`), voor het bordenoverzicht van de admin.
  */
+import { FlightboardIcoon } from "@/components/merk";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase/client";
 import type { BordAntwoord, BordFout } from "@/lib/bord/types";
@@ -102,7 +103,7 @@ function Koppelscherm({ code, melding, klaar }: { code: string | null; melding: 
         className="kaart w-full max-w-xl text-center"
         onSubmit={(e) => { e.preventDefault(); if (/^[0-9]{6}$/.test(cijfers)) void koppelen(cijfers); else setFout("Vul de 6 cijfers van de koppelcode in."); }}
       >
-        <p className="text-5xl" aria-hidden>🎯</p>
+        <FlightboardIcoon className="mx-auto size-16" />
         <h1 className="mt-2 text-3xl font-bold">Tablet koppelen aan een bord</h1>
         <p className="mt-2 text-gedempt">
           Kies aan de wedstrijdtafel <b>Borden</b> → <b>Tablet koppelen</b>. Scan de QR-code met deze tablet, of typ de code hieronder.

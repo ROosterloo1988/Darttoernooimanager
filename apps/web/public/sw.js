@@ -1,5 +1,5 @@
 /*
- * Service worker van Darttoernooi: de wedstrijdtafel blijft werken als het internet in de zaal wegvalt.
+ * Service worker van Flightboard: de wedstrijdtafel blijft werken als het internet in de zaal wegvalt.
  *
  * - /_next/static (scripts, stijlen, lettertypen; bestandsnamen veranderen bij elke versie): uit de cache.
  * - Wedstrijdtafel-pagina's: eerst het netwerk, zonder verbinding de laatst bewaarde versie. De stand zelf
@@ -10,11 +10,11 @@
  * Alleen GET-verzoeken naar deze site; de database (Supabase) en serveracties gaan nooit via de cache.
  * Bij uitloggen worden de bewaarde pagina's gewist (bericht "wissen").
  */
-const VERSIE = "v1";
+const VERSIE = "v2"; // v2: Flightboard (nieuwe naam en iconen)
 const STATISCH = "dt-statisch-" + VERSIE;
 const PAGINAS = "dt-paginas-" + VERSIE;
 const OFFLINE = "/offline.html";
-const VOORAF = [OFFLINE, "/icoon-192.png", "/icoon.svg"];
+const VOORAF = [OFFLINE, "/icoon-192.png", "/icoon.svg", "/merk/flightboard-icoon.svg"];
 // pagina's die zonder verbinding moeten openen: de wedstrijdtafel en de bordtablet
 const TAFEL = /^(\/toernooien\/[0-9a-f-]{36}\/wedstrijdtafel|\/bord)\/?$/;
 

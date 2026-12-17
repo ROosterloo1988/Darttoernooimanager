@@ -80,6 +80,10 @@ export default async function SchermBeheer({ params, searchParams }: PageProps<"
                     <input type="checkbox" name="live_borden" defaultChecked={inst.live_borden} className="mt-1 h-6 w-6 shrink-0" />
                     <span><b>Pagina &quot;Live borden&quot;</b><br /><span className="text-sm text-gedempt">Bij scoren op de tablet: per bord de stand, wie gooit en de laatste beurt. Staat live meekijken aan, dan ook de QR-code naar de livepagina.</span></span>
                   </label>
+                  <label className="flex items-start gap-3">
+                    <input type="checkbox" name="flightboard_logo" defaultChecked={inst.flightboard_logo} className="mt-1 h-6 w-6 shrink-0" />
+                    <span><b>Flightboard-logo</b><br /><span className="text-sm text-gedempt">Klein logo rechtsboven in beeld.</span></span>
+                  </label>
                 </div>
               </div>
 

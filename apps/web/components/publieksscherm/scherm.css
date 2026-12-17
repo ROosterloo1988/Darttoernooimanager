@@ -201,3 +201,7 @@
 .ps-live-qr-code svg { display: block; width: 100%; height: auto; }
 .ps-live-qr p { margin: 0.5em 0 0.1em; }
 .ps-live-qr b { color: var(--ps-tekst); word-break: break-all; font-size: 0.85em; }
+
+/* Flightboard-merk: klein en gedempt rechtsboven, ondergeschikt aan toernooinaam en sponsoren (aan/uit per toernooi) */
+.ps-merk { display: inline-flex; align-items: center; gap: .45em; font-size: .62em; font-weight: 700; letter-spacing: -.02em; opacity: .5; white-space: nowrap; }
+.ps-merk img { height: 1.5em; width: 1.5em; }

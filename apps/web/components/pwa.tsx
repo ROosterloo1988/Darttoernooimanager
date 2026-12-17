@@ -33,7 +33,7 @@ export function Pwa() {
 export function OfflineWissen() {
   useEffect(() => {
     if ("serviceWorker" in navigator) navigator.serviceWorker.ready.then((r) => r.active?.postMessage({ type: "wissen" })).catch(() => {});
-    if ("caches" in window) caches.delete("dt-paginas-v1").catch(() => {});
+    if ("caches" in window) caches.keys().then((ks) => ks.filter((k) => k.startsWith("dt-paginas-")).forEach((k) => caches.delete(k))).catch(() => {});
     try {
       for (const k of Object.keys(localStorage)) {
         if (!k.startsWith("wedstrijdtafel.")) continue;

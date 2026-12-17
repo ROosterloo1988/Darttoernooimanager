@@ -1,5 +1,5 @@
 /*
- * Toernooilogica van Darttoernooi: poule-indeling, speelvolgorde met tellers, knock-outschema's,
+ * Toernooilogica van Flightboard: poule-indeling, speelvolgorde met tellers, knock-outschema's,
  * bordtoewijzing en de teller-regel.
  *
  * Dit is een getrouwe TypeScript-versie van `DartLogic` uit offline/darttoernooi.html. De stand

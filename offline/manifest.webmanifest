@@ -1,7 +1,7 @@
 {
-  "name": "Darttoernooi",
-  "short_name": "Darttoernooi",
-  "description": "Darttoernooi beheren: inschrijven, poules, knock-out, borden, tellers en briefjes. Werkt offline.",
+  "name": "Flightboard",
+  "short_name": "Flightboard",
+  "description": "Flightboard – Elke pijl, elk bord, live. Darttoernooien organiseren: inschrijven, poules, knock-out, live scores. Deze versie werkt offline op één tablet.",
   "lang": "nl",
   "start_url": "./darttoernooi.html",
   "scope": "./",

@@ -80,7 +80,7 @@ console.log('Installeerbare app');
 {
   const m = await fetch(BASIS + '/manifest.webmanifest');
   const j = await m.json();
-  ok(m.ok && j.name === 'Darttoernooi' && j.display === 'standalone' && j.start_url === '/dashboard' && j.icons.length === 3, 'manifest: naam, standalone, start op het dashboard, 3 iconen');
+  ok(m.ok && j.name === 'Flightboard' && j.description?.includes('Elke pijl, elk bord, live.') && j.display === 'standalone' && j.start_url === '/dashboard' && j.icons.length === 3, 'manifest: naam, standalone, start op het dashboard, 3 iconen');
   const sw = await fetch(BASIS + '/sw.js');
   ok(sw.ok && /no-cache/.test(sw.headers.get('cache-control')) && (await sw.text()).includes('wedstrijdtafel'), 'service worker wordt altijd vers opgehaald');
   const off = await fetch(BASIS + '/offline.html', { redirect: 'manual' });
@@ -98,8 +98,8 @@ await A.goto(tafelUrl(CLUB)); await B.goto(tafelUrl(CLUB));
 console.log('Voorbereiden op offline werken');
 ok(await A.evaluate(async () => !!(await navigator.serviceWorker.ready).active), 'service worker actief');
 const tafelPad = `/toernooien/${CLUB}/wedstrijdtafel`;
-ok(await wacht(() => A.evaluate(async (p) => !!(await (await caches.open('dt-paginas-v1')).match(p)), tafelPad), 15000), 'wedstrijdtafel op dit apparaat bewaard voor gebruik zonder internet');
-ok(await wacht(() => A.evaluate(async () => (await (await caches.open('dt-statisch-v1')).keys()).filter((r) => r.url.includes('/_next/static/')).length >= 5), 15000), 'scripts en stijlen bewaard');
+ok(await wacht(() => A.evaluate(async (p) => !!(await (await caches.open('dt-paginas-v2')).match(p)), tafelPad), 15000), 'wedstrijdtafel op dit apparaat bewaard voor gebruik zonder internet');
+ok(await wacht(() => A.evaluate(async () => (await (await caches.open('dt-statisch-v2')).keys()).filter((r) => r.url.includes('/_next/static/')).length >= 5), 15000), 'scripts en stijlen bewaard');
 ok(await zie(A.locator('.tafel .live.aan')) && await zie(B.locator('.tafel .live.aan')), 'beide tablets live');
 await tab(A, 'Overzicht'); await tab(B, 'Overzicht');
 const borden = await A.locator('button.bcard[data-bord]').evaluateAll((els) => els.map((e) => e.dataset.bord));
@@ -243,7 +243,7 @@ ok(await zie(A.locator('button.bcard[data-bord]')), 'en opnieuw uitgevoerd');
 console.log('Uitloggen wist de bewaarde gegevens');
 await A.click('button:has-text("Uitloggen")');
 await A.waitForURL('**/inloggen');
-ok(await wacht(() => A.evaluate(async () => (await (await caches.open('dt-paginas-v1')).keys()).length === 0 && !Object.keys(localStorage).some((x) => x.startsWith('wedstrijdtafel.')))), 'bewaarde pagina\'s en standen van dit apparaat gewist');
+ok(await wacht(() => A.evaluate(async () => (await (await caches.open('dt-paginas-v2')).keys()).length === 0 && !Object.keys(localStorage).some((x) => x.startsWith('wedstrijdtafel.')))), 'bewaarde pagina\'s en standen van dit apparaat gewist');
 
 await browser.close();
 fs.rmSync(TMP, { recursive: true, force: true });

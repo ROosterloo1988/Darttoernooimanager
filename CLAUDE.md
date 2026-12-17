@@ -1,5 +1,10 @@
 # Werkafspraken
 
+Het product heet **Flightboard** (tagline "Elke pijl, elk bord, live."). Naam, tagline en omschrijving staan in
+`apps/web/lib/merk.ts`; het logo in `apps/web/public/merk/`. De oude naam "darttoernooi" blijft in het back-upformaat
+(`app: "darttoernooi"`), in `offline/darttoernooi.html` en in de serverconfiguratie (`sudo darttoernooi`).
+"Darttoernooi" als soort evenement (standaardnaam van een nieuw toernooi, poster) blijft ook.
+
 Lees eerst [`ARCHITECTURE.md`](ARCHITECTURE.md). Het plan voor versie 2 staat in [`docs/v2/PLAN.md`](docs/v2/PLAN.md).
 
 ## Taal en stijl

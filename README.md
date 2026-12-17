@@ -1,4 +1,15 @@
-# Darttoernooi – online platform
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/merk/flightboard-logo-wit.png">
+    <img src="apps/web/public/merk/flightboard-logo-licht.png" alt="Flightboard – Elke pijl, elk bord, live." width="420">
+  </picture>
+</p>
+
+<p align="center"><b>Elke pijl, elk bord, live.</b></p>
+
+# Flightboard
+
+Darttoernooien organiseren: inschrijven, poules, knock-out, live scores.
 
 Online uitbreiding van de offline tablet-app (`offline/`) voor het organiseren van darttoernooien.
 Next.js + Supabase (login, Postgres met Row Level Security, realtime, opslag).
@@ -191,7 +202,7 @@ Resend-sleutel voor e-mail. Zonder vragen kan ook (met een pijp naar `sudo bash`
 want de sudo van Ubuntu 26.04 geeft het toetsenbord dan niet door):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ROosterloo1988/Darttoernooimanager/HEAD/install.sh | sudo bash -s -- --adres https://darts.jouwclub.nl --resend-key re_xxx --afzender "Darttoernooi <noreply@jouwclub.nl>" -y
+curl -fsSL https://raw.githubusercontent.com/ROosterloo1988/Darttoernooimanager/HEAD/install.sh | sudo bash -s -- --adres https://darts.jouwclub.nl --resend-key re_xxx --afzender "Flightboard <noreply@jouwclub.nl>" -y
 ```
 
 Het script (`install.sh`):
@@ -207,7 +218,7 @@ Het script (`install.sh`):
 `http://<ip-van-deze-server>:8080`, met websockets (voor live bijwerken) en `proxy_set_header Host $http_host`.
 Het script schrijft een ingevulde configuratie naar `/opt/darttoernooi/nginx-darttoernooi.conf`
 (sjabloon: `deploy/nginx-voorbeeld.conf`); een certificaat maak je op de nginx-server met
-`certbot --nginx -d darts.jouwclub.nl`. Zet bij voorkeur een firewall op de Darttoernooi-server zodat poort 8080
+`certbot --nginx -d darts.jouwclub.nl`. Zet bij voorkeur een firewall op de Flightboard-server zodat poort 8080
 alleen vanaf de nginx-server bereikbaar is (`ufw allow from <ip-nginx> to any port 8080`).
 
 **Na de installatie**
@@ -225,7 +236,7 @@ sudo darttoernooi status                      # draaiende onderdelen; ook: logs 
 ```
 
 - Instellingen staan in `/opt/darttoernooi/darttoernooi.conf`; wijzigen kan ook met dezelfde opties, bijv.
-  `sudo darttoernooi --resend-key re_xxx --afzender "Darttoernooi <noreply@jouwclub.nl>"`.
+  `sudo darttoernooi --resend-key re_xxx --afzender "Flightboard <noreply@jouwclub.nl>"`.
 - Supabase Studio (database bekijken) is niet openbaar: `ssh -L 8000:localhost:8000 <server>` en dan
   `http://localhost:8000` (gebruiker en wachtwoord: `DASHBOARD_USERNAME`/`DASHBOARD_PASSWORD` in `/opt/darttoernooi/supabase/.env`).
 - Back-up terugzetten: `docker exec -i -e PGPASSWORD=<POSTGRES_PASSWORD> supabase-db pg_restore -h 127.0.0.1 -U supabase_admin -d postgres --clean --if-exists < database-….dump`
@@ -243,4 +254,4 @@ De losse `docker-compose.yml` in de root is alleen de web-app, voor wie Supabase
 3. Zet de site op Vercel (map `apps/web`) met de omgevingsvariabelen uit `.env.example`.
    `SUPABASE_SERVICE_ROLE_KEY` alleen als servervariabele; die is nodig voor blokkeren, account verwijderen en het versturen
    van mails bij openbare inschrijvingen.
-4. Maak bij Resend een domein aan en zet `RESEND_API_KEY` en `MAIL_AFZENDER` (bijv. `Darttoernooi <noreply@jouwdomein.nl>`).
+4. Maak bij Resend een domein aan en zet `RESEND_API_KEY` en `MAIL_AFZENDER` (bijv. `Flightboard <noreply@jouwdomein.nl>`).

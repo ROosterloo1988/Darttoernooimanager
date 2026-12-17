@@ -1,4 +1,8 @@
-# Architectuur – Darttoernooi
+# Architectuur – Flightboard
+
+Flightboard heette tot fase 14 "Darttoernooi". In de code, op de server en in het back-upformaat staat die oude naam
+nog op een paar plekken, bewust: de opdracht `sudo darttoernooi`, de map `/opt/darttoernooi`, de containers, het
+bestand `offline/darttoernooi.html` (start-URL van geïnstalleerde apps) en `app: "darttoernooi"` in back-ups.
 
 Stand van zaken: versie **0.99** (git-tag `0.99`). Wat er voor versie 2 bij komt staat in
 [`docs/v2/PLAN.md`](docs/v2/PLAN.md).

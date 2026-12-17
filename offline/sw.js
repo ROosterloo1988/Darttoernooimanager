@@ -1,7 +1,7 @@
 // Service worker: laat de app offline werken na het eerste bezoek.
 // Strategie: direct uit de cache laden en op de achtergrond een nieuwere versie ophalen
 // (die is bij de volgende keer openen actief).
-const CACHE = 'darttoernooi-v1';
+const CACHE = 'darttoernooi-v2'; // v2: Flightboard (nieuwe naam en iconen)
 const BESTANDEN = ['./', './index.html', './darttoernooi.html', './manifest.webmanifest', './icons/icoon.svg', './icons/icoon-180.png', './icons/icoon-192.png', './icons/icoon-512.png', './icons/icoon-512-maskable.png'];
 
 self.addEventListener('install', e => {

@@ -191,6 +191,12 @@ export function Publieksscherm({ code, begin, vast, voorbeeld }: Props) {
           {data.organisatie && <span>{data.organisatie}</span>}
           <span className="ps-klok">{klok}</span>
           <span className={"ps-live" + (live && online ? " aan" : "")} title={live && online ? "Live" : "Geen live verbinding"} />
+          {inst.flightboard_logo && (
+            <span className="ps-merk" data-flightboard>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/merk/flightboard-icoon.svg" alt="" />Flightboard
+            </span>
+          )}
         </div>
       </header>
       <div className="ps-titelbalk">

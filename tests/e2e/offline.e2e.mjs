@@ -79,7 +79,7 @@ const winnaarVan = async (m) => {
 
 ok(await zie(t1.locator('[data-stap="begint"]'), 10000), 'wedstrijd verschijnt: wie begint?');
 ok(await t1.evaluate(async () => !!(await navigator.serviceWorker.ready).active), 'service worker actief');
-ok(await wacht(() => t1.evaluate(async () => !!(await (await caches.open('dt-paginas-v1')).match('/bord'))), 15000), 'bordpagina bewaard voor gebruik zonder internet');
+ok(await wacht(() => t1.evaluate(async () => !!(await (await caches.open('dt-paginas-v2')).match('/bord'))), 15000), 'bordpagina bewaard voor gebruik zonder internet');
 ok(await wacht(() => t1.evaluate(() => !!localStorage.getItem('dt-bord-laatst'))), 'laatst opgehaalde bord bewaard op de tablet');
 
 console.log('Scoren met verbinding, stand naar de admin');

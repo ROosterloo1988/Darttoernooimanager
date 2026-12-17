@@ -1,4 +1,4 @@
-# Darttoernooi web-app. Bouwen vanaf de root van de repository:
+# Flightboard web-app. Bouwen vanaf de root van de repository:
 #   docker compose build   (of: docker build -f apps/web/Dockerfile .)
 # De NEXT_PUBLIC_-waarden worden tijdens het bouwen in de app gezet: na een wijziging opnieuw bouwen.
 

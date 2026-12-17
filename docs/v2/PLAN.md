@@ -140,6 +140,7 @@ Na elke fase draait de **regressieset van 0.99** (alle e2e- en DB-tests) mee.
 | **11. Eerlijke vrijlotingen** | Bij dezelfde plek in de poule gaan vrijlotingen naar de beste poule-uitslag (winst%, legsaldo, gemiddelde, legs per wedstrijd), als alle poules met uitslagen gespeeld zijn; anders het lot zoals altijd | `knockout.test` |
 | **12. Doorgang per poulegrootte en aanvullen** | Per poulegrootte een eigen aantal naar de winnaarsronde; winnaarsronde aanvullen tot 4/8/16/32 met de beste volgende nummers (uitslagen, anders kiest de tafel) | `knockout.test`, e2e `doorgang.e2e` |
 | **13. Nieuw uiterlijk** | Huisstijl 2027: Inter, nieuw palet, glazen kopbalk, pil-navigatie, kaarten met gloed, vloeiende animaties; werking ongewijzigd | volledige regressieset |
+| **14. Flightboard** | Nieuwe naam, logo en tagline ("Elke pijl, elk bord, live."); logo op inloggen, kopbalk, inschrijfpagina, publieksscherm (aan/uit), bordtablet en mails; manifests, meta en Open Graph; back-upformaat ongewijzigd | e2e `merk.e2e`, `fase2`, `fase6`, `offline`, offline `pwa.test` |
 
 ## 5. Beslissingen waar ik je akkoord of keuze voor nodig heb
 

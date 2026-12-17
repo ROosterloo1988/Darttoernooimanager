@@ -1,4 +1,6 @@
-# Darttoernooi
+# Flightboard (offline)
+
+*Elke pijl, elk bord, live.*
 
 Offline webapp voor het beheren van een darttoernooi op één tablet.
 

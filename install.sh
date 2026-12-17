@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Darttoernooi installeren of bijwerken op een eigen Ubuntu-server (getest met 24.04; bedoeld voor 26.04).
+# Flightboard installeren of bijwerken op een eigen Ubuntu-server (getest met 24.04; bedoeld voor 26.04).
 #
 #   curl -fsSL https://raw.githubusercontent.com/ROosterloo1988/Darttoernooimanager/HEAD/install.sh -o install.sh && sudo bash install.sh
 #
@@ -24,7 +24,7 @@
 #   --adres https://darts.jouwclub.nl   openbaar adres (zoals de bezoeker het ziet)
 #   --poort 8080                        HTTP-poort waar de reverse proxy naartoe stuurt
 #   --resend-key re_xxx                 Resend API-sleutel voor e-mail (optioneel)
-#   --afzender "Darttoernooi <noreply@jouwclub.nl>"
+#   --afzender "Flightboard <noreply@jouwclub.nl>"
 #   --beheerder jij@jouwclub.nl         dit (bestaande) account beheerder maken
 #   --demo                              demo-accounts en -toernooien laden (alleen om te proberen)
 #   -y                                  niets vragen
@@ -159,7 +159,7 @@ if [ -z "$DT_URL" ]; then
   if [ -z "$DT_RESEND_API_KEY" ]; then
     DT_RESEND_API_KEY=$(vraag "Resend API-sleutel voor e-mail (leeg = zonder e-mail): ")
     if [ -n "$DT_RESEND_API_KEY" ] && [ -z "$DT_MAIL_AFZENDER" ]; then
-      DT_MAIL_AFZENDER=$(vraag "Afzender (bijv. Darttoernooi <noreply@jouwclub.nl>): ")
+      DT_MAIL_AFZENDER=$(vraag "Afzender (bijv. Flightboard <noreply@jouwclub.nl>): ")
     fi
   fi
 fi
@@ -168,9 +168,9 @@ DT_URL="${DT_URL%/}"
 [[ "$DT_URL" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || fout "ongeldig adres '$DT_URL' (verwacht bijv. https://darts.jouwclub.nl, zonder pad)"
 [[ "$DT_URL" == https://* ]] || rood "Let op: zonder https werken inloggen in de app, installeren als app en offline werken niet (behalve op localhost)."
 [[ "$DT_POORT" =~ ^[0-9]+$ ]] || fout "ongeldige poort '$DT_POORT'"
-if [ -n "$DT_RESEND_API_KEY" ] && ! [[ "$DT_MAIL_AFZENDER" =~ \<.+@.+\>$ ]]; then fout "geef een afzender op met --afzender \"Darttoernooi <noreply@jouwclub.nl>\""; fi
+if [ -n "$DT_RESEND_API_KEY" ] && ! [[ "$DT_MAIL_AFZENDER" =~ \<.+@.+\>$ ]]; then fout "geef een afzender op met --afzender \"Flightboard <noreply@jouwclub.nl>\""; fi
 ( umask 077; cat > "$CONF" <<EOF
-# Instellingen van Darttoernooi (gebruikt door install.sh). Na een wijziging: sudo darttoernooi
+# Instellingen van Flightboard (gebruikt door install.sh). Na een wijziging: sudo darttoernooi
 DT_URL='$DT_URL'
 DT_POORT='$DT_POORT'
 DT_RESEND_API_KEY='$DT_RESEND_API_KEY'
@@ -222,7 +222,7 @@ if [ $((mem_mb + swap_mb)) -lt 3500 ] && [ ! -f /swapfile ]; then
 fi
 
 # ---------- 2. app ----------
-stap "Darttoernooi ophalen"
+stap "Flightboard ophalen"
 if [ -d "$APP/.git" ]; then
   [ -n "$DT_BRANCH" ] || DT_BRANCH=$(git -C "$APP" rev-parse --abbrev-ref HEAD)
   git -C "$APP" remote set-url origin "$DT_REPO"
@@ -285,7 +285,7 @@ if [ -n "$DT_RESEND_API_KEY" ]; then
   afz_mail=$(sed -E 's/.*<(.+)>.*/\1/' <<< "$DT_MAIL_AFZENDER"); afz_naam=$(sed -E 's/ *<.*//' <<< "$DT_MAIL_AFZENDER")
   zet ENABLE_EMAIL_AUTOCONFIRM false
   zet SMTP_HOST smtp.resend.com; zet SMTP_PORT 465; zet SMTP_USER resend; zet SMTP_PASS "$DT_RESEND_API_KEY"
-  zet SMTP_ADMIN_EMAIL "$afz_mail"; zet SMTP_SENDER_NAME "'${afz_naam:-Darttoernooi}'"
+  zet SMTP_ADMIN_EMAIL "$afz_mail"; zet SMTP_SENDER_NAME "'${afz_naam:-Flightboard}'"
 else
   # zonder e-mail: accounts direct actief (geen bevestigingsmail mogelijk)
   zet ENABLE_EMAIL_AUTOCONFIRM true
@@ -341,7 +341,7 @@ if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q "Status: active
   ufw allow "$DT_POORT/tcp" >/dev/null && echo "Firewall: poort $DT_POORT open (beperk die bij voorkeur tot je nginx-server: ufw allow from <ip> to any port $DT_POORT)."
 fi
 cat > /etc/cron.d/darttoernooi <<EOF
-# Darttoernooi: elke nacht een back-up (database en opgeslagen logo's), 14 dagen bewaard
+# Flightboard: elke nacht een back-up (database en opgeslagen logo's), 14 dagen bewaard
 30 3 * * * root /usr/local/bin/darttoernooi backup >> /var/log/darttoernooi-backup.log 2>&1
 EOF
 local host; host=$(sed -E 's#^https?://##; s#:.*##' <<< "$DT_URL")
@@ -357,7 +357,7 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -H "apikey: $(envwaarde ANON_KEY)"
 [ -n "$beheerder" ] && { maak_beheerder "$beheerder" || true; }
 
 groen "
-Darttoernooi draait op http://${ip:-deze-server}:$DT_POORT  →  openbaar: $DT_URL"
+Flightboard draait op http://${ip:-deze-server}:$DT_POORT  →  openbaar: $DT_URL"
 cat <<EOF
 
 Reverse proxy (nginx op je andere server):
@@ -373,7 +373,7 @@ Daarna:
 EOF
 [ -n "$DT_RESEND_API_KEY" ] || rood "
 Zonder Resend-sleutel worden geen e-mails verstuurd (bevestigen, wachtwoord vergeten, inschrijvingen).
-Later toevoegen: sudo darttoernooi --resend-key re_xxx --afzender \"Darttoernooi <noreply@jouwclub.nl>\""
+Later toevoegen: sudo darttoernooi --resend-key re_xxx --afzender \"Flightboard <noreply@jouwclub.nl>\""
 }
 
 main "$@"

@@ -34,6 +34,7 @@ export async function schermInstellingenOpslaan(id: string, fd: FormData) {
     thema: thema as SchermInstellingen["thema"],
     accent,
     live_borden: fd.get("live_borden") === "on",
+    flightboard_logo: fd.get("flightboard_logo") === "on",
   };
   const sponsoren = fd.getAll("sponsor").map(String).filter((x) => UUID.test(x));
   const hoofd = String(fd.get("hoofdsponsor") ?? "");

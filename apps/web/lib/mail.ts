@@ -16,7 +16,7 @@ export function afzenderMet(afzender: string, naam?: string | null): string {
  * Een mislukte mail mag een inschrijving nooit tegenhouden: geeft true/false terug.
  */
 export async function verstuurMail(m: Mail): Promise<boolean> {
-  const afzender = afzenderMet(process.env.MAIL_AFZENDER || "Darttoernooi <noreply@example.com>", m.afzenderNaam);
+  const afzender = afzenderMet(process.env.MAIL_AFZENDER || "Flightboard <noreply@example.com>", m.afzenderNaam);
   // Reply-To gelijk aan de ontvanger (de organisator schrijft zichzelf in) heeft geen zin en oogt verdacht voor spamfilters
   const antwoordAan = m.antwoordAan && m.antwoordAan.trim().toLowerCase() !== m.aan.trim().toLowerCase() ? m.antwoordAan.trim() : null;
   try {

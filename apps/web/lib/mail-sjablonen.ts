@@ -1,5 +1,6 @@
 import { datumLang } from "@/lib/tijd";
 import { inschrijfgeldTekst } from "@/lib/toernooi";
+import { MERK } from "@/lib/merk";
 
 export type MailToernooi = { naam: string; datum: string; starttijd: string | null; locatie: string; inschrijfgeld_centen: number; organisatie: string; type?: string; inschrijfgeld_per?: string };
 
@@ -17,12 +18,13 @@ function opmaak(titel: string, alineas: string[], knop?: { tekst: string; url: s
 <div style="background:#fff;border-radius:12px;padding:24px">
 <h1 style="font-size:22px;margin:0 0 16px">${esc(titel)}</h1>
 ${alineas.map((a) => `<p style="font-size:16px;line-height:1.5;margin:0 0 12px">${a}</p>`).join("\n")}
-${knop ? `<p style="margin:20px 0"><a href="${esc(knop.url)}" style="background:#1f8f52;color:#fff;text-decoration:none;padding:12px 18px;border-radius:8px;font-weight:bold;display:inline-block">${esc(knop.tekst)}</a></p>` : ""}
+${knop ? `<p style="margin:20px 0"><a href="${esc(knop.url)}" style="background:#059669;color:#fff;text-decoration:none;padding:12px 18px;border-radius:8px;font-weight:bold;display:inline-block">${esc(knop.tekst)}</a></p>` : ""}
 </div>
 ${voet ? `<p style="font-size:13px;color:#667;line-height:1.5;margin:16px 4px">${voet}</p>` : ""}
+<p style="font-size:12px;color:#8a94a6;margin:20px 4px 0;text-align:center"><b style="color:#0f766e">${MERK.naam}</b> · ${esc(MERK.tagline)}</p>
 </div></body></html>`;
   // platte tekst met witregels tussen de alinea's (een rommelige tekstversie telt mee bij spamfilters)
-  const tekst = [titel, ...alineas.map(naarTekst), ...(knop ? [`${knop.tekst}:\n${knop.url}`] : []), ...(voet ? [naarTekst(voet)] : [])].join("\n\n") + "\n";
+  const tekst = [titel, ...alineas.map(naarTekst), ...(knop ? [`${knop.tekst}:\n${knop.url}`] : []), ...(voet ? [naarTekst(voet)] : []), `--\n${MERK.naam} · ${MERK.tagline}`].join("\n\n") + "\n";
   return { html, tekst };
 }
 

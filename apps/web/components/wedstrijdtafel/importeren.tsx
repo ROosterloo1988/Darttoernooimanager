@@ -31,7 +31,7 @@ export function ImportKnop({ info, heeftStand, offline, vervangen, heropenen, vr
     if (!f) return;
     if (offline) { melding("Importeren kan alleen met verbinding."); return; }
     const st = backupLezen(await f.text());
-    if (!st) { melding("Dit is geen geldig back-upbestand van Darttoernooi."); return; }
+    if (!st) { melding("Dit is geen geldig back-upbestand van Flightboard of de offline app."); return; }
     if (!st.players.length) { melding("De back-up bevat geen spelers."); return; }
     const dubbel = dubbeleNamen(st);
     if (dubbel.length) { melding("De back-up bevat spelers met dezelfde naam (" + dubbel.join(", ") + "). Pas de namen eerst aan in de offline app."); return; }

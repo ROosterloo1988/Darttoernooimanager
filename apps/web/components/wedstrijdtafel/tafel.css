@@ -286,7 +286,7 @@
 .tafel button{border-width:1px;border-color:rgb(255 255 255 / .1);background:rgb(255 255 255 / .05);border-radius:16px;
   box-shadow:inset 0 1px 0 rgb(255 255 255 / .05);transition:background-color .2s,border-color .2s,box-shadow .2s,transform .15s}
 .tafel button:hover:not(:disabled){background:rgb(255 255 255 / .09);border-color:rgb(255 255 255 / .2)}
-.tafel button.pri,.tafel button.pri:hover:not(:disabled){background:linear-gradient(180deg,#5eead4 -40%,#34d399 30%,#10b981 100%);border-color:transparent;color:#03130b;
+.tafel button.pri,.tafel button.pri:hover:not(:disabled){background:linear-gradient(115deg,#34d399 0%,#2dd4bf 60%,#22d3ee 100%);border-color:transparent;color:#03130b;
   box-shadow:inset 0 1px 0 rgb(255 255 255 / .35),0 10px 28px -12px rgb(52 211 153 / .7)}
 .tafel button.pri:hover:not(:disabled){filter:brightness(1.08)}
 .tafel button.on{background:rgb(96 165 250 / .16);border-color:rgb(96 165 250 / .6)}

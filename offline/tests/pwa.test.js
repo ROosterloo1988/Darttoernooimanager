@@ -24,7 +24,7 @@ const srv = http.createServer((req, res) => {
   await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
   ok(await page.evaluate(() => !!navigator.serviceWorker.controller), 'service worker actief');
   const man = await page.evaluate(async () => { const l = document.querySelector('link[rel=manifest]'); const r = await fetch(l.href); return r.json(); });
-  ok(man.name === 'Darttoernooi' && man.display === 'standalone' && man.icons.length >= 3, 'manifest geldig');
+  ok(man.name === 'Flightboard' && man.display === 'standalone' && man.icons.length >= 3, 'manifest geldig');
   for (const ic of man.icons) { const st = await page.evaluate(async s => (await fetch(s)).status, ic.src); ok(st === 200, 'icoon ' + ic.src); }
   // gegevens invoeren
   await page.click('[data-a="go"][data-v="reg"]');

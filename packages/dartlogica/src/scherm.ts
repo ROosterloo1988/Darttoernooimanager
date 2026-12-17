@@ -12,6 +12,7 @@ export type SchermInstellingen = {
   sponsorscherm: boolean; sponsorscherm_elke: number; sponsorscherm_duur: number;
   thema: Thema; accent: string;
   live_borden: boolean;                      // v2: pagina "Live borden" (alleen als er op tablets gespeeld wordt)
+  flightboard_logo: boolean;                 // klein Flightboard-logo rechtsboven
 };
 export const STANDAARD_SCHERM: SchermInstellingen = {
   wisseltijd: 20, nu_en_straks: true,
@@ -19,6 +20,7 @@ export const STANDAARD_SCHERM: SchermInstellingen = {
   sponsorscherm: true, sponsorscherm_elke: 3, sponsorscherm_duur: 10,
   thema: "donker", accent: "#ffffff",
   live_borden: true,
+  flightboard_logo: true,
 };
 export const THEMAS: { id: Thema; naam: string; kleur: string }[] = [
   { id: "donker", naam: "Donker", kleur: "#070b10" },
