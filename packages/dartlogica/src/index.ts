@@ -29,7 +29,12 @@ export type Instellingen = {
   bestOfPool: number; bestOfKO: number; bestOfFinal: number; slipStats: boolean;
   tiebreakers?: Tiebreaker[];                  // v2, optioneel; standaard saldo, onderling, gemiddelde, legs
   bestOfRonden?: Record<string, number>;       // v2, optioneel: best of per knock-outronde, zie bestOfVoor
+  doorPerGrootte?: Record<string, number>;     // v2, optioneel: naar de winnaarsronde per poulegrootte ({"5":3}), anders wCount
+  aanvullen?: boolean;                         // v2, optioneel: winnaarsronde aanvullen tot 4/8/16/32 met de beste volgende nummers
+  aanvulKeuze?: string[];                      // v2, optioneel: door de tafel gekozen aanvullers (als er geen uitslagen zijn)
 };
+/** Doorgangsregels die de planning beïnvloeden (v2). */
+export type DoorgangExtra = Pick<Instellingen, "doorPerGrootte" | "aanvullen">;
 export type Deelname = { pid: string; pool: number; place: number };
 export type SchemaKey = "W" | "L";
 export type Schema = { key: SchemaKey; title: string; size: number; slots: (string | null)[]; ent: Deelname[]; third: boolean };
@@ -116,6 +121,19 @@ export function assignBoards(sizes: number[], B: number): number[] {
   for (const i of idx) { let best = 0; for (let b = 1; b < B; b++) if (loads[b] < loads[best]) best = b; res[i] = best + 1; loads[best] += rr(sizes[i]); }
   return res;
 }
+/** Naar de winnaarsronde voor een poule van deze grootte (v2: per poulegrootte, anders w). */
+export function wVoor(size: number, w: number, extra?: DoorgangExtra | null): number {
+  const v = extra?.doorPerGrootte?.[String(size)];
+  return typeof v === "number" && Number.isInteger(v) && v >= 1 ? v : w;
+}
+/** Aantallen voor winnaars- en verliezersronde bij deze poulegroottes, met per grootte en aanvullen (v2). */
+export function doorgangAantallen(sizes: number[], w: number, l: number, extra?: DoorgangExtra | null): { W: number; L: number; aangevuld: number } {
+  let W = 0, Lq = 0, over = 0;
+  for (const s of sizes) { const q = qualCount(s, wVoor(s, w, extra), l); W += q.w; Lq += q.l; over += s - q.w; }
+  let aangevuld = 0;
+  if (extra?.aanvullen && W >= 2 && nextPow2(W) !== W) aangevuld = Math.min(nextPow2(W) - W, over);
+  return { W: W + aangevuld, L: Math.max(0, Lq - aangevuld), aangevuld };
+}
 /** aantal doorgaande spelers per poule; l < 0 = alle overige */
 export function qualCount(size: number, w: number, l: number): { w: number; l: number } {
   const wq = Math.min(size, w), rest = size - wq;
@@ -142,13 +160,13 @@ export function koMinutes(Ms: number[], B: number, minutes: number, thirds?: boo
   let t = 0; for (const k in layers) t += Math.ceil(layers[k] / Math.max(1, B)) * minutes;
   return t;
 }
-export function evalPlan(sizes: number[], B: number, minutes: number, w: number, l: number, thirds?: boolean[]) {
+export function evalPlan(sizes: number[], B: number, minutes: number, w: number, l: number, thirds?: boolean[], extra?: DoorgangExtra | null) {
   const P = sizes.length, matches = sizes.map(rr), total = matches.reduce((a, b) => a + b, 0);
   const boardOf = assignBoards(sizes, B), loads = new Array(B).fill(0), cnt = new Array(B).fill(0);
   boardOf.forEach((b, i) => { loads[b - 1] += matches[i]; cnt[b - 1]++; });
   const used = cnt.filter(c => c > 0);
   const poolMin = Math.max(...loads) * minutes;
-  let W = 0, Lq = 0; sizes.forEach(s => { const q = qualCount(s, w, l); W += q.w; Lq += q.l; });
+  const { W, L: Lq } = doorgangAantallen(sizes, w, l, extra);
   const wInfo = bracketInfo(W), lInfo = bracketInfo(Lq);
   const koMin = koMinutes([W, Lq], B, minutes, thirds);
   const small = Math.min(...sizes) < 3;
@@ -158,12 +176,12 @@ export function evalPlan(sizes: number[], B: number, minutes: number, w: number,
   if (P < B) score += (B - P) * 3;
   return { key: sizes.join("-"), sizes, P, matches, total, boardOf, loads, ppbMin: Math.min(...used), ppbMax: Math.max(...used), boardsUsed: used.length, poolMin, koMin, W, L: Lq, wInfo, lInfo, small, score };
 }
-export function proposals(N: number, B: number, minutes: number, w: number, l: number, thirds?: boolean[]) {
+export function proposals(N: number, B: number, minutes: number, w: number, l: number, thirds?: boolean[], extra?: DoorgangExtra | null) {
   const all: ReturnType<typeof evalPlan>[] = [], maxSize = N <= 10 ? N : 8;
   for (let P = 1; P <= Math.floor(N / 2); P++) {
     const sizes = splitSizes(N, P);
     if (sizes[0] > maxSize || sizes[sizes.length - 1] < 2) continue;
-    all.push(evalPlan(sizes, B, minutes, w, l, thirds));
+    all.push(evalPlan(sizes, B, minutes, w, l, thirds, extra));
   }
   let good = all.filter(p => !p.small);
   if (good.length < 3) good = good.concat(all.filter(p => p.small).slice(0, 3 - good.length));
@@ -218,6 +236,57 @@ export function poolSchedule(pids: string[]): { a: string; b: string; t: string 
     }
   }
   return order.map(([a, b], k) => ({ a: pids[a], b: pids[b], t: tel[k] == null ? null : pids[tel[k] as number] }));
+}
+
+/**
+ * Wie gaat waarheen (v2): per poule plaats 1 t/m wVoor(grootte) naar de winnaarsronde. Met `aanvullen` wordt de
+ * winnaarsronde aangevuld tot de volgende macht van 2 met de beste volgende nummers: eerst alle nummers w+1 (als
+ * die allemaal passen), dan w+2, enz. Past een groep maar deels, dan beslist de sterkte uit de poule-uitslagen
+ * (deelnemerSterkte); zonder uitslagen kiest de tafel (`aanvulKeuze`). De verliezersronde krijgt de plaatsen erna,
+ * zonder wie is aangevuld.
+ * `kiezen` is gezet als de tafel nog moet kiezen: `aantal` uit `kandidaten`.
+ */
+export function doorgang(st: Stand, sterkte?: Record<string, number> | null): {
+  W: Deelname[]; L: Deelname[]; aangevuld: string[];
+  kiezen: { aantal: number; kandidaten: Deelname[] } | null;
+  gekozenUit: { aantal: number; kandidaten: Deelname[] } | null;   // de tafel heeft gekozen (keuze blijft te wijzigen)
+} {
+  const s = st.settings, extra: DoorgangExtra = { doorPerGrootte: s.doorPerGrootte, aanvullen: s.aanvullen };
+  const W: Deelname[] = [], kandidaat: Deelname[] = [];
+  st.pools.forEach((p, pi) => {
+    const w = wVoor(p.players.length, s.wCount, extra);
+    p.ranking.forEach((pid, k) => { const place = k + 1; (place <= w ? W : kandidaat).push({ pid, pool: pi, place }); });
+  });
+  const aangevuld: string[] = []; let kiezen: { aantal: number; kandidaten: Deelname[] } | null = null, gekozenUit: { aantal: number; kandidaten: Deelname[] } | null = null;
+  if (s.aanvullen && W.length >= 2 && nextPow2(W.length) !== W.length) {
+    let nodig = nextPow2(W.length) - W.length;
+    // groepen: eerst iedereen die net niet door was (plaats w+1 in zijn poule), dan w+2, ...
+    const wPer = st.pools.map(p => wVoor(p.players.length, s.wCount, extra));
+    const groepen = new Map<number, Deelname[]>();
+    for (const d of kandidaat) { const k = d.place - wPer[d.pool]; groepen.set(k, [...(groepen.get(k) ?? []), d]); }
+    for (const k of [...groepen.keys()].sort((a, b) => a - b)) {
+      if (nodig <= 0) break;
+      const g = groepen.get(k)!;
+      if (g.length <= nodig) { g.forEach(d => aangevuld.push(d.pid)); nodig -= g.length; continue; }
+      const keuze = (s.aanvulKeuze ?? []).filter(id => g.some(d => d.pid === id));
+      if (keuze.length === nodig) { keuze.forEach(id => aangevuld.push(id)); gekozenUit = { aantal: nodig, kandidaten: g }; }
+      else if (sterkte && g.every(d => d.pid in sterkte)) {
+        const gs = [...g].sort((a, b) => sterkte[a.pid] - sterkte[b.pid]);
+        // gelijke sterkte op de grens: dan kiest de tafel
+        if (sterkte[gs[nodig - 1].pid] === sterkte[gs[nodig].pid]) kiezen = { aantal: nodig, kandidaten: g };
+        else gs.slice(0, nodig).forEach(d => aangevuld.push(d.pid));
+      } else kiezen = { aantal: nodig, kandidaten: g };
+      nodig = 0;
+    }
+  }
+  const op = new Set(aangevuld);
+  for (const d of kandidaat) if (op.has(d.pid)) W.push(d);
+  const L: Deelname[] = [];
+  st.pools.forEach((p, pi) => {
+    const w = wVoor(p.players.length, s.wCount, extra);
+    p.ranking.forEach((pid, k) => { const place = k + 1; if (place > w && !op.has(pid) && (s.lCount < 0 || place <= w + s.lCount)) L.push({ pid, pool: pi, place }); });
+  });
+  return { W, L, aangevuld, kiezen, gekozenUit };
 }
 
 export function qualifiers(pools: Poule[], w: number, l: number): { W: Deelname[]; L: Deelname[] } {
@@ -533,7 +602,8 @@ export function koBracketState(st: Stand, res: Afgeleid, key: SchemaKey): Schema
 }
 export function koGenerate(st: Stand, rnd?: Rnd): true | string {
   if (!st.pools.length || st.pools.some(p => p.ranking.length !== p.players.length)) return "Nog niet alle poules zijn afgerond.";
-  const s = st.settings, q = qualifiers(st.pools, s.wCount, s.lCount), sterkte = deelnemerSterkte(st.pools);
+  const s = st.settings, sterkte = deelnemerSterkte(st.pools), q = doorgang(st, sterkte);
+  if (q.kiezen) return `Kies eerst wie de winnaarsronde aanvult: ${q.kiezen.aantal} van de ${q.kiezen.kandidaten.length}.`;
   const mk = (key: SchemaKey, title: string, ents: Deelname[], third: boolean): Schema | null => {
     if (!ents.length) return null;
     const b = buildBracket(ents, rnd, undefined, sterkte);

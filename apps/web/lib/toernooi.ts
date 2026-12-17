@@ -8,7 +8,13 @@ export type Speelformat = {
   /** v2, optioneel: best of per knock-outronde (sleutels als settings.bestOfRonden: "1" = halve finale, …, "derde"). */
   ronden?: Record<string, number>;
 };
-export type Doorgang = { winnaars: number; verliezers: number; derde_plaats_wr: boolean; derde_plaats_vr: boolean };
+export type Doorgang = {
+  winnaars: number; verliezers: number; derde_plaats_wr: boolean; derde_plaats_vr: boolean;
+  per_grootte?: Record<string, number>;   // v2, optioneel: naar de winnaarsronde per poulegrootte, bijv. {"5":3}
+  aanvullen?: boolean;                    // v2, optioneel: winnaarsronde aanvullen tot 4/8/16/32 met de beste volgende nummers
+};
+/** Poulegroottes waarvoor je in het formulier een eigen doorgang kunt kiezen. */
+export const DOORGANG_GROOTTEN = [3, 4, 5, 6, 7, 8] as const;
 export type ToernooiStatus = "concept" | "inschrijving" | "bezig" | "afgerond";
 export type ToernooiType = "enkel" | "koppels";
 export type ToernooiModus = "handmatig" | "tablet";
@@ -113,7 +119,19 @@ export function doorgangTekst(d: Doorgang): string {
   if (d.verliezers === 0) v = "geen verliezersronde";
   else if (d.verliezers === -1) v = `plaats ${d.winnaars + 1} en lager → Verliezersronde`;
   else v = (d.verliezers === 1 ? `plaats ${d.winnaars + 1}` : `plaats ${d.winnaars + 1} t/m ${d.winnaars + d.verliezers}`) + " → Verliezersronde";
-  return `${w} → Winnaarsronde, ${v}`;
+  const per = Object.entries(d.per_grootte ?? {}).sort(([a], [b]) => +a - +b).map(([g, n]) => `poule van ${g}: plaats 1 t/m ${n}`);
+  return `${w} → Winnaarsronde, ${v}` + (per.length ? ` (${per.join(", ")})` : "") + (d.aanvullen ? ", winnaarsronde aangevuld met de beste volgende nummers" : "");
+}
+
+/** v2: per poulegrootte (velden door_3 … door_8, leeg = standaard) en aanvullen. Alleen opgenomen als ingevuld. */
+function leesDoorgangExtra(fd: FormData): Pick<Doorgang, "per_grootte" | "aanvullen"> {
+  const per: Record<string, number> = {};
+  for (const g of DOORGANG_GROOTTEN) {
+    const v = String(fd.get("door_" + g) ?? "").trim();
+    const n = Number(v);
+    if (v && Number.isInteger(n) && n >= 1 && n < g) per[String(g)] = n;
+  }
+  return { ...(Object.keys(per).length ? { per_grootte: per } : {}), ...(fd.get("aanvullen") === "on" ? { aanvullen: true } : {}) };
 }
 
 function geheel(v: FormDataEntryValue | null, min: number, max: number, standaard: number): number {
@@ -200,6 +218,7 @@ export function leesToernooiFormulier(fd: FormData): { fout: string } | { gegeve
         verliezers,
         derde_plaats_wr: fd.get("derde_plaats_wr") === "on",
         derde_plaats_vr: fd.get("derde_plaats_vr") === "on" && verliezers !== 0,
+        ...leesDoorgangExtra(fd),
       },
       status: (Object.keys(STATUS_LABEL) as ToernooiStatus[]).includes(status) ? status : "concept",
       ...(korte ? { korte_naam: korte.naam } : {}),

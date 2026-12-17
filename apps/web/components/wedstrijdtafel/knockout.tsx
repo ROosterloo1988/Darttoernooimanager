@@ -2,6 +2,7 @@
 import * as D from "@dart/logica";
 import type { Wedstrijd, SchemaKey, Afgeleid, Stand } from "@dart/logica";
 import { useTafel } from "./context";
+import { deelnemerSterkte } from "@dart/logica/poulestand";
 import { DoorgangInstellingen, KoPast, SetRij, Schema } from "./weergaven";
 
 const naamVan = (st: Stand) => (id: string | null | undefined) => D.spelerNaam(st, id);
@@ -29,13 +30,39 @@ function useWinnaar() {
   };
 }
 
+/* ---------- winnaarsronde aanvullen: de tafel kiest (v2) ---------- */
+function AanvulKeuze({ kiezen }: { kiezen: { aantal: number; kandidaten: D.Deelname[] } }) {
+  const { st, doe } = useTafel();
+  const gekozen = (st.settings.aanvulKeuze ?? []).filter((id) => kiezen.kandidaten.some((d) => d.pid === id));
+  const wissel = (id: string) => doe("Aanvuller " + (gekozen.includes(id) ? "weg: " : "gekozen: ") + D.spelerNaam(st, id), (x) => {
+    const nu = (x.settings.aanvulKeuze ?? []).filter((k) => kiezen.kandidaten.some((d) => d.pid === k));
+    if (nu.includes(id)) x.settings.aanvulKeuze = nu.filter((k) => k !== id);
+    else if (nu.length < kiezen.aantal) x.settings.aanvulKeuze = [...nu, id];
+    else return "Je hebt er al " + kiezen.aantal + " gekozen. Tik eerst een gekozen speler weg.";
+  });
+  return (
+    <div className={gekozen.length === kiezen.aantal ? "hint" : "warn"} data-aanvul-keuze={gekozen.length === kiezen.aantal ? "klaar" : "open"}>
+      <p><b>Kies {kiezen.aantal} van deze {kiezen.kandidaten.length} spelers</b> om de winnaarsronde aan te vullen ({gekozen.length}/{kiezen.aantal} gekozen).
+        {" "}Er zijn geen (of gelijke) uitslagen om ze te vergelijken; de anderen gaan naar de verliezersronde als die er is.</p>
+      <div className="row">
+        {kiezen.kandidaten.map((d) => (
+          <button key={d.pid} className={gekozen.includes(d.pid) ? "on" : ""} data-kandidaat={d.pid} onClick={() => wissel(d.pid)}>
+            {D.spelerNaam(st, d.pid)} <span className="muted">nr {d.place}, poule {st.pools[d.pool].name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /* ---------- KNOCK-OUT ---------- */
 export function KnockOut() {
   const { st, doe, ui, zetUi, ga, vraag, melding } = useTafel();
   const s = st, set = s.settings;
   if (s.phase === "poolplay") {
     const open = s.pools.filter((p) => !D.pouleAf(p));
-    let W = 0, Lq = 0; s.pools.forEach((p) => { const q = D.qualCount(p.players.length, set.wCount, set.lCount); W += q.w; Lq += q.l; });
+    const { W, L: Lq, aangevuld } = D.doorgangAantallen(s.pools.map((p) => p.players.length), set.wCount, set.lCount, { doorPerGrootte: set.doorPerGrootte, aanvullen: set.aanvullen });
+    const q = open.length === 0 && set.aanvullen ? D.doorgang(s, deelnemerSterkte(s.pools)) : null;
     return (
       <div className="card"><h2>Knock-out indeling</h2>
         <div className="sets">
@@ -49,9 +76,12 @@ export function KnockOut() {
           </div>
         </div>
         <ul><KoPast naam="Winnaarsronde" info={D.bracketInfo(W)} />{set.lCount !== 0 && <KoPast naam="Verliezersronde" info={D.bracketInfo(Lq)} />}</ul>
+        {aangevuld > 0 && <p className="hint" data-aanvul-info>Winnaarsronde aangevuld met {aangevuld} beste volgende {aangevuld === 1 ? "nummer" : "nummers"} (eerst wie net niet door was). Met uitslagen van de tablets rekent de app wie dat zijn (winst%, legsaldo, gemiddelde); anders kies je hieronder zelf.</p>}
+        {q && q.aangevuld.length > 0 && !q.kiezen && !q.gekozenUit && <p className="hint" data-aangevuld>Aangevuld: {q.aangevuld.map((id) => { const d = q.W.find((x) => x.pid === id)!; return `${D.spelerNaam(s, id)} (nr ${d.place}, poule ${s.pools[d.pool].name})`; }).join(", ")}</p>}
+        {(q?.kiezen || q?.gekozenUit) && <AanvulKeuze kiezen={(q.kiezen ?? q.gekozenUit)!} />}
         <p className="hint">Spelers uit dezelfde poule komen in tegenovergestelde helften (bij meer dan 2 per poule: verschillende kwarten). Vrijlotingen gaan bij voorkeur naar de poulewinnaars.</p>
         {open.length > 0 && <p className="warn">Nog niet alle poules zijn afgerond: {open.map((p) => "Poule " + p.name).join(", ")}</p>}
-        <button className="pri big" disabled={open.length > 0} onClick={() => {
+        <button className="pri big" disabled={open.length > 0 || !!q?.kiezen} onClick={() => {
           zetUi({ koTab: "W" });
           doe("Knock-out schema gemaakt", (x) => { const r = D.koGenerate(x); if (r !== true) return r; x.phase = "knockout"; }, { ok: "Knock-out schema gemaakt – wedstrijden zijn aan de borden toegewezen" });
         }}>Knock-out schema maken</button>

@@ -4,11 +4,12 @@ import { nieuweStand, normaliseer, poulesLoten, plaatsTikken, koGenerate, koReso
 import { bordWeergave, koLopendTerugzetten } from '../packages/dartlogica/src/bord.ts';
 import { maakAfdrukken } from '../packages/dartlogica/src/afdrukken.ts';
 import { pouleWedstrijden, pouleAutoStand, deelnemerSterkte } from '../packages/dartlogica/src/poulestand.ts';
-import { koRebuild, qualifiers } from '../packages/dartlogica/src/index.ts';
+import { koRebuild, qualifiers, doorgang, doorgangAantallen, proposals } from '../packages/dartlogica/src/index.ts';
 
 let fouten = 0, checks = 0;
 const ok = (c, m) => { checks++; if (c) console.log('  ✓ ' + m); else { fouten++; console.log('  ✗ FOUT: ' + m); } };
 const kopie = (x) => JSON.parse(JSON.stringify(x));
+const js = (x) => JSON.stringify(x);
 
 /** 16 spelers, 4 poules, 2 door: winnaarsronde van 8 (kwartfinales), met strijd om plek 3. */
 function koStand(borden = 2) {
@@ -129,6 +130,73 @@ ok(deelnemerSterkte(sterkteStand([0], undefined, false).pools) === null, 'poule 
 ok(deelnemerSterkte(koStand().pools) === null, 'aangetikte eindstanden zonder uitslagen: geen sterkte');
 const zonder = koStand();
 ok(koResolve(zonder).list.filter((d) => d.bye).length === 0 && qualifiers(zonder.pools, 2, 0).W.length === 8, 'zonder uitslagen werkt het schema zoals voorheen');
+
+{
+console.log('\nDoorgang per poulegrootte en aanvullen');
+/** Poules met uitslagen; elke poule: lager in de lijst wint altijd. marge(pi, ia, ib) = legs van de verliezer (0 of 1). */
+function uitslagStand(sizes, marge = () => 0, settings = {}) {
+  const st = normaliseer(nieuweStand('Test'));
+  const N = sizes.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < N; i++) st.players.push({ id: 'p' + i, name: 'Speler ' + i });
+  Object.assign(st.settings, { boards: 4, wCount: 2, lCount: -1 }, settings);
+  poulesLoten(st, sizes, () => 0.4); st.phase = 'poolplay';
+  st.pools.forEach((p, pi) => {
+    p.uitslagen = {};
+    for (const w of pouleWedstrijden(p)) {
+      const ia = p.players.indexOf(w.a), ib = p.players.indexOf(w.b), wint = ia < ib ? w.a : w.b, m = marge(pi, Math.min(ia, ib), Math.max(ia, ib));
+      p.uitslagen[String(w.nr)] = { a: w.a, b: w.b, w: wint, la: wint === w.a ? 2 : m, lb: wint === w.b ? 2 : m };
+    }
+    pouleAutoStand(st, pi);
+  });
+  return st;
+}
+const nr = (st, pi, plek) => st.pools[pi].ranking[plek - 1];
+const ids = (l) => l.map((d) => d.pid).sort();
+
+let s1 = uitslagStand([4, 4, 4, 4, 4, 4]);
+ok(js(ids(doorgang(s1).W)) === js(ids(qualifiers(s1.pools, 2, -1).W)) && js(ids(doorgang(s1).L)) === js(ids(qualifiers(s1.pools, 2, -1).L)), 'zonder nieuwe instellingen: zelfde als voorheen');
+
+let s2 = uitslagStand([5, 5, 4, 4], () => 0, { doorPerGrootte: { 5: 3 } });
+let d2 = doorgang(s2);
+ok(d2.W.length === 10 && d2.W.some((d) => d.pid === nr(s2, 0, 3)) && !d2.W.some((d) => d.pid === nr(s2, 2, 3)), 'per poulegrootte: poule van 5 drie door, poule van 4 twee (10)');
+ok(d2.L.length === 8 && d2.L.every((d) => d.place > (s2.pools[d.pool].players.length === 5 ? 3 : 2)), 'verliezersronde: de rest');
+ok(js(doorgangAantallen([5, 5, 4, 4], 2, -1, { doorPerGrootte: { 5: 3 } })) === js({ W: 10, L: 8, aangevuld: 0 }), 'planning rekent per poulegrootte');
+
+// 6 poules van 4: 12 door, aanvullen tot 16 = 4 van de 6 nummers 3. Nr 3 tegen nr 4: 2-0 in poule 0..3, 2-1 in 4 en 5
+const krap = (pi, ia, ib) => (ia === 2 && ib === 3 && pi >= 4 ? 1 : 0);
+let s3 = uitslagStand([4, 4, 4, 4, 4, 4], krap, { aanvullen: true, lCount: 1 });
+let d3 = doorgang(s3, deelnemerSterkte(s3.pools));
+ok(d3.W.length === 16 && !d3.kiezen && js(d3.aangevuld.sort()) === js([0, 1, 2, 3].map((i) => nr(s3, i, 3)).sort()), 'aanvullen tot 16 met de 4 beste nummers 3 (legsaldo)');
+ok(d3.L.length === 2 && js(ids(d3.L)) === js([nr(s3, 4, 3), nr(s3, 5, 3)].sort()), 'verliezersronde zonder wie is aangevuld');
+ok(koGenerate(s3, () => 0.3) === true && s3.ko.brackets.W.size === 16 && koResolve(s3).list.filter((d) => d.br === 'W' && d.bye).length === 0, 'schema van 16 zonder vrijlotingen');
+ok(js(doorgangAantallen([4, 4, 4, 4, 4, 4], 2, 1, { aanvullen: true })) === js({ W: 16, L: 2, aangevuld: 4 }), 'planning: 16 in de winnaarsronde, 2 in de verliezersronde');
+
+// zonder uitslagen (aangetikt): de tafel kiest
+let s4 = uitslagStand([4, 4, 4, 4, 4, 4], () => 0, { aanvullen: true });
+s4.pools.forEach((p) => delete p.uitslagen);
+let d4 = doorgang(s4, deelnemerSterkte(s4.pools));
+ok(d4.kiezen && d4.kiezen.aantal === 4 && d4.kiezen.kandidaten.length === 6 && d4.W.length === 12, 'zonder uitslagen: de tafel moet 4 van de 6 nummers 3 kiezen');
+ok(typeof koGenerate(kopie(s4), () => 0.3) === 'string', 'schema maken weigert zolang er niet gekozen is');
+s4.settings.aanvulKeuze = [1, 2, 4, 5].map((i) => nr(s4, i, 3));
+d4 = doorgang(s4, null);
+ok(!d4.kiezen && d4.W.length === 16 && js(d4.aangevuld.sort()) === js(s4.settings.aanvulKeuze.slice().sort()), 'keuze van de tafel wordt gebruikt');
+ok(koGenerate(s4, () => 0.3) === true, 'daarna kan het schema gemaakt worden');
+// gelijke sterkte op de grens: ook kiezen
+let s5 = uitslagStand([4, 4, 4, 4, 4, 4], () => 0, { aanvullen: true });
+ok(doorgang(s5, deelnemerSterkte(s5.pools)).kiezen?.aantal === 4, 'gelijke uitslagen op de grens: de tafel kiest');
+
+// 5 poules van 4: 10 door, 6 nodig: alle 5 nummers 3 en de beste nummer 4
+let s6 = uitslagStand([4, 4, 4, 4, 4], (pi, ia, ib) => (ia === 0 && ib === 3 && pi === 2 ? 1 : 0), { aanvullen: true });
+let d6 = doorgang(s6, deelnemerSterkte(s6.pools));
+ok(d6.W.length === 16 && [0, 1, 2, 3, 4].every((i) => d6.aangevuld.includes(nr(s6, i, 3))) && d6.aangevuld.filter((x) => s6.pools.some((p) => p.ranking[3] === x)).length === 1, 'eerst alle nummers 3, dan de beste nummer 4');
+ok(!d6.kiezen && d6.aangevuld.includes(nr(s6, 2, 4)), 'de nummer 4 met de meeste legs (poule C) komt erbij');
+// al een macht van 2: niets aanvullen
+ok(doorgang(uitslagStand([4, 4, 4, 4], () => 0, { aanvullen: true }), null).aangevuld.length === 0, '8 door: niets aan te vullen');
+// planning met de nieuwe regels
+const zonder = proposals(24, 4, 10, 2, -1, [false, false]), met = proposals(24, 4, 10, 2, -1, [false, false], { aanvullen: true });
+ok(met.find((p) => p.key === '4-4-4-4-4-4')?.W === 16 && zonder.find((p) => p.key === '4-4-4-4-4-4')?.W === 12, 'voorstellen: 6 poules van 4 geeft 16 met aanvullen, 12 zonder');
+
+}
 
 console.log(`\n${checks - fouten}/${checks} controles geslaagd`);
 process.exit(fouten ? 1 : 0);

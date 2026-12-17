@@ -6,6 +6,7 @@ import {
   wedstrijdenInDeel, winnaarsOverzicht, type Pagina, type SchermInstellingen,
 } from "@dart/logica/scherm";
 import { bordBijwerken, bordenUit, ledenUitStand, rondeLabel, type LiveBord, type LiveWedstrijd } from "@dart/logica/live";
+import { deelnemerSterkte } from "@dart/logica/poulestand";
 import { browserClient } from "@/lib/supabase/client";
 import { BordKaart } from "@/components/live/bordkaart";
 import { datumLang } from "@/lib/tijd";
@@ -304,7 +305,13 @@ function Poules({ st, lijst }: { st: D.Stand; lijst: number[] }) {
   const s = st.settings, naam = (id: string) => D.spelerNaam(st, id);
   const klaar = st.pools.filter(D.pouleAf).length;
   const kolommen = Math.min(4, Math.max(1, Math.ceil(Math.sqrt(lijst.length * 1.6))));
-  const doorgang = (plek: number) => (plek <= s.wCount ? "WR" : s.lCount < 0 || plek <= s.wCount + s.lCount ? "VR" : "");
+  // v2: per poulegrootte; met aanvullen (als alle poules klaar zijn) precies wie waarheen gaat
+  const dg = klaar === st.pools.length && s.aanvullen ? D.doorgang(st, deelnemerSterkte(st.pools)) : null;
+  const doorgang = (pid: string, plek: number, grootte: number) => {
+    if (dg) return dg.W.some((d) => d.pid === pid) ? "WR" : dg.kiezen?.kandidaten.some((d) => d.pid === pid) ? "?" : dg.L.some((d) => d.pid === pid) ? "VR" : "";
+    const w = D.wVoor(grootte, s.wCount, s);
+    return plek <= w ? "WR" : s.lCount < 0 || plek <= w + s.lCount ? "VR" : "";
+  };
   return (
     <div className="ps-poules-wrap">
       <p className="ps-samenvatting" data-poules-klaar={klaar}>
@@ -324,12 +331,12 @@ function Poules({ st, lijst }: { st: D.Stand; lijst: number[] }) {
               <ol>
                 {volgorde.map((pid) => {
                   const plek = p.ranking.indexOf(pid) + 1;
-                  const dg = af && plek ? doorgang(plek) : "";
+                  const doel = af && plek ? doorgang(pid, plek, p.players.length) : "";
                   return (
                     <li key={pid} className={plek ? "geplaatst" : ""}>
                       <span className="plek">{plek || ""}</span>
                       <span className="nm">{naam(pid)}</span>
-                      {dg && <span className={"dg dg-" + dg}>{dg}</span>}
+                      {doel && <span className={"dg dg-" + (doel === "?" ? "VR" : doel)} data-doorgang={doel}>{doel}</span>}
                     </li>
                   );
                 })}

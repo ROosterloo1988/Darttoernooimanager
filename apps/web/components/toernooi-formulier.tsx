@@ -1,5 +1,5 @@
 import { isoNaarLokaal } from "@/lib/tijd";
-import { FASEN, KO_RONDEN, MODUS_LABEL, mobielTekst, STARTSCORES, STATUS_LABEL, TYPE_LABEL, type ToernooiInvoer, type ToernooiModus, type ToernooiStatus, type ToernooiType } from "@/lib/toernooi";
+import { DOORGANG_GROOTTEN, FASEN, KO_RONDEN, MODUS_LABEL, mobielTekst, STARTSCORES, STATUS_LABEL, TYPE_LABEL, type ToernooiInvoer, type ToernooiModus, type ToernooiStatus, type ToernooiType } from "@/lib/toernooi";
 
 function Getal({ naam, label, waarde, min, max, hint }: { naam: string; label: string; waarde: number | string; min: number; max: number; hint?: string }) {
   return (
@@ -228,6 +228,28 @@ export function ToernooiFormulier({
             </select>
           </div>
         </div>
+        <details className="rounded-lg border border-rand p-3" open={!!(d.per_grootte && Object.keys(d.per_grootte).length) || !!d.aanvullen} data-doorgang-meer>
+          <summary className="cursor-pointer font-semibold">Per poulegrootte en aanvullen</summary>
+          <p className="mt-2 text-sm text-gedempt">
+            Laat bij grotere poules meer spelers doorgaan, bijvoorbeeld poule van 5: plaats 1 t/m 3. Leeg = zoals hierboven.
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {DOORGANG_GROOTTEN.map((g) => (
+              <div key={g}>
+                <label className="label" htmlFor={"door_" + g}>Poule van {g}</label>
+                <select className="invoer" id={"door_" + g} name={"door_" + g} defaultValue={d.per_grootte?.[String(g)] ?? ""}>
+                  <option value="">Zoals hierboven</option>
+                  {Array.from({ length: g - 1 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>Plaats 1 t/m {n}</option>)}
+                </select>
+              </div>
+            ))}
+          </div>
+          <label className="mt-3 flex items-start gap-2">
+            <input type="checkbox" name="aanvullen" className="mt-1 size-5 accent-accent" defaultChecked={!!d.aanvullen} />
+            <span><b>Winnaarsronde aanvullen tot 4/8/16/32</b> met de beste volgende nummers (bijv. de beste nummers 3), in plaats van vrijlotingen.
+              <span className="block text-sm text-gedempt">Met uitslagen van de tablets rekent de app wie de besten zijn (winst%, legsaldo, gemiddelde). Zonder uitslagen kies je aan de wedstrijdtafel.</span></span>
+          </label>
+        </details>
         <fieldset className="flex flex-wrap gap-3">
           <legend className="label">Wedstrijd om de 3e/4e plaats</legend>
           <label className="knop cursor-pointer has-[:checked]:border-accent">

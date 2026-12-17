@@ -51,7 +51,40 @@ export function DoorgangInstellingen() {
             <option key={v} value={v}>{t + (v > 0 ? " (plaats " + (s.wCount + 1) + (v > 1 ? " t/m " + (s.wCount + v) : "") + ")" : "")}</option>)}
         </select>
       </div>
+      <PerGrootte />
+      <div className="set"><label>Winnaarsronde aanvullen</label>
+        <button className={s.aanvullen ? "on" : ""} data-aanvullen={s.aanvullen ? "aan" : "uit"}
+          onClick={() => doe("Winnaarsronde aanvullen: " + (s.aanvullen ? "uit" : "aan"), (x) => { if (x.settings.aanvullen) { delete x.settings.aanvullen; delete x.settings.aanvulKeuze; } else x.settings.aanvullen = true; })}>
+          {s.aanvullen ? "Aan: tot 4/8/16/32 met de beste volgende nummers" : "Uit: lege plekken worden vrijlotingen"}
+        </button>
+      </div>
     </>
+  );
+}
+/** v2: per poulegrootte een eigen aantal naar de winnaarsronde (bijv. poule van 5: plaats 1 t/m 3). */
+function PerGrootte() {
+  const { st, doe } = useTafel();
+  const s = st.settings, per = s.doorPerGrootte ?? {};
+  const grootten = st.pools.length ? [...new Set(st.pools.map((p) => p.players.length))].sort((a, b) => a - b)
+    : st.plan?.sizes?.length ? [...new Set(st.plan.sizes)].sort((a, b) => a - b) : [3, 4, 5, 6];
+  const zet = (g: number, v: number | null) => doe(`Poule van ${g}: ` + (v == null ? "zoals standaard" : `plaats 1 t/m ${v} naar de winnaarsronde`), (x) => {
+    const n = { ...(x.settings.doorPerGrootte ?? {}) };
+    if (v == null) delete n[String(g)]; else n[String(g)] = v;
+    if (Object.keys(n).length) x.settings.doorPerGrootte = n; else delete x.settings.doorPerGrootte;
+  });
+  return (
+    <div className="set"><label>Per poulegrootte</label>
+      <div className="row">
+        {grootten.map((g) => (
+          <label key={g} className="muted">Poule van {g}:{" "}
+            <select data-per-grootte={g} value={per[String(g)] ?? ""} onChange={(e) => zet(g, e.target.value === "" ? null : +e.target.value)}>
+              <option value="">zoals hierboven</option>
+              {Array.from({ length: Math.max(1, g - 1) }, (_, i) => i + 1).map((v) => <option key={v} value={v}>plaats 1 t/m {v}</option>)}
+            </select>
+          </label>
+        ))}
+      </div>
+    </div>
   );
 }
 export function KoPast({ naam, info }: { naam: string; info: ReturnType<typeof D.bracketInfo> }) {
@@ -294,7 +327,7 @@ export function Poules() {
       </div>
     );
     if (!s.plan) {
-      const props = D.proposals(s.players.length, set.boards, set.minutes, set.wCount, set.lCount, [set.thirdW, set.thirdL]);
+      const props = D.proposals(s.players.length, set.boards, set.minutes, set.wCount, set.lCount, [set.thirdW, set.thirdL], { doorPerGrootte: set.doorPerGrootte, aanvullen: set.aanvullen });
       const getoond = ui.showAll ? props : props.slice(0, 5);
       const snelst = Math.min(...props.map((p) => p.poolMin + p.koMin));
       return (
