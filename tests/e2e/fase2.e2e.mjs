@@ -70,6 +70,8 @@ console.log('Speler schrijft zich in (telefoon)');
   const mail = await mailAan('wim@voorbeeld.nl', 'Wachtlijst');
   ok(mail && mail.Text.includes('plek 3') && mail.Text.includes('/afmelden/'), 'wachtlijstmail met afmeldlink');
   ok(mail && mail.ReplyTo?.[0]?.Address === 'organisator@demo.nl', 'antwoorden gaat naar de organisator');
+  ok(mail && /\r?\n\r?\n/.test(mail.Text) && /\n(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag) \d/.test(mail.Text), 'tekstversie: alinea\'s en regels netjes gescheiden');
+  ok(mail && mail.From?.Name && !/Darttoernooi/.test(mail.From.Name) && mail.Text.includes('Je ontvangt deze mail omdat'), `afzender is de organisatie ("${mail?.From?.Name}"), met reden van de mail`);
   // dubbele naam
   await page.goto(link);
   await page.fill('#naam', 'wim wachtlijst'); await page.fill('#email', 'x@voorbeeld.nl'); await page.check('input[name=akkoord]');

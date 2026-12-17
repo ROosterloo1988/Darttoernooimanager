@@ -44,7 +44,7 @@ export async function mailBevestiging(id: string): Promise<boolean> {
     positie: r.wachtlijst_positie,
     afmeldUrl: `${siteUrl()}/afmelden/${r.afmeld_token}`,
   });
-  return verstuurMail({ aan: r.email, onderwerp: m.onderwerp, html: m.html, tekst: m.tekst, antwoordAan: r.toernooien.profielen?.email });
+  return verstuurMail({ aan: r.email, onderwerp: m.onderwerp, html: m.html, tekst: m.tekst, antwoordAan: r.toernooien.profielen?.email, afzenderNaam: toernooi(r).organisatie });
 }
 
 /** Mail aan spelers die van de wachtlijst zijn doorgeschoven. */
@@ -52,6 +52,6 @@ export async function mailDoorgeschoven(ids: string[]): Promise<void> {
   for (const r of await laad(ids)) {
     if (!r.email || !r.toernooien) continue;
     const m = doorgeschovenMail({ naam: aanhef(r), t: toernooi(r), afmeldUrl: `${siteUrl()}/afmelden/${r.afmeld_token}` });
-    await verstuurMail({ aan: r.email, onderwerp: m.onderwerp, html: m.html, tekst: m.tekst, antwoordAan: r.toernooien.profielen?.email });
+    await verstuurMail({ aan: r.email, onderwerp: m.onderwerp, html: m.html, tekst: m.tekst, antwoordAan: r.toernooien.profielen?.email, afzenderNaam: toernooi(r).organisatie });
   }
 }

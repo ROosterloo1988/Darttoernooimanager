@@ -5,8 +5,14 @@ export type MailToernooi = { naam: string; datum: string; starttijd: string | nu
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
+/** HTML-alinea naar platte tekst: <br> wordt een nieuwe regel, tags weg, entiteiten terug. */
+export function naarTekst(h: string): string {
+  return h.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, "\u00a0").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+}
+
 function opmaak(titel: string, alineas: string[], knop?: { tekst: string; url: string }, voet?: string) {
-  const html = `<!doctype html><html lang="nl"><body style="margin:0;background:#f2f4f7;font-family:Arial,Helvetica,sans-serif;color:#111">
+  const html = `<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(titel)}</title></head><body style="margin:0;background:#f2f4f7;font-family:Arial,Helvetica,sans-serif;color:#111">
 <div style="max-width:560px;margin:0 auto;padding:24px">
 <div style="background:#fff;border-radius:12px;padding:24px">
 <h1 style="font-size:22px;margin:0 0 16px">${esc(titel)}</h1>
@@ -15,7 +21,8 @@ ${knop ? `<p style="margin:20px 0"><a href="${esc(knop.url)}" style="background:
 </div>
 ${voet ? `<p style="font-size:13px;color:#667;line-height:1.5;margin:16px 4px">${voet}</p>` : ""}
 </div></body></html>`;
-  const tekst = [titel, "", ...alineas.map((a) => a.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&")), ...(knop ? ["", `${knop.tekst}: ${knop.url}`] : []), ...(voet ? ["", voet.replace(/<[^>]+>/g, "")] : [])].join("\n");
+  // platte tekst met witregels tussen de alinea's (een rommelige tekstversie telt mee bij spamfilters)
+  const tekst = [titel, ...alineas.map(naarTekst), ...(knop ? [`${knop.tekst}:\n${knop.url}`] : []), ...(voet ? [naarTekst(voet)] : [])].join("\n\n") + "\n";
   return { html, tekst };
 }
 
@@ -24,7 +31,7 @@ function details(t: MailToernooi) {
   return `<b>${esc(t.naam)}</b><br>${esc(datum)}${t.locatie ? `<br>${esc(t.locatie)}` : ""}${t.inschrijfgeld_centen ? `<br>Inschrijfgeld: ${esc(inschrijfgeldTekst(t))}` : ""}`;
 }
 
-const AVG = "Je gegevens worden alleen gebruikt voor dit toernooi. Je kunt je afmelden via de link in deze mail.";
+const avg = (t: MailToernooi) => `Je ontvangt deze mail omdat je bent ingeschreven voor ${esc(t.naam)} van ${esc(t.organisatie)}. Je gegevens worden alleen gebruikt voor dit toernooi. Je kunt je afmelden via de link in deze mail.`;
 
 export function bevestigingMail(o: { naam: string; t: MailToernooi; status: "aangemeld" | "wachtlijst"; positie: number | null; afmeldUrl: string }) {
   const wacht = o.status === "wachtlijst";
@@ -42,7 +49,7 @@ export function bevestigingMail(o: { naam: string; t: MailToernooi; status: "aan
         `Groet,<br>${esc(o.t.organisatie)}`,
       ],
       { tekst: "Kan je toch niet? Afmelden", url: o.afmeldUrl },
-      AVG,
+      avg(o.t),
     ),
   };
 }
@@ -54,7 +61,7 @@ export function doorgeschovenMail(o: { naam: string; t: MailToernooi; afmeldUrl:
       "Je bent doorgeschoven van de wachtlijst",
       [`Hoi ${esc(o.naam)},`, "Goed nieuws: er is een plek vrijgekomen en je bent nu ingeschreven voor:", details(o.t), `Groet,<br>${esc(o.t.organisatie)}`],
       { tekst: "Kan je toch niet? Afmelden", url: o.afmeldUrl },
-      AVG,
+      avg(o.t),
     ),
   };
 }
