@@ -2,9 +2,11 @@ import { MERK } from "@/lib/merk";
 
 /* Logo-onderdelen van Flightboard. Het icoon is een los SVG-bestand (public/merk), het woordmerk is gewone tekst. */
 
-export function FlightboardIcoon({ className = "size-9" }: { className?: string }) {
+/** Het icoon; `scorebord` is de omgekeerde variant van de Scorebord-app (bordtablet). */
+export function FlightboardIcoon({ className = "size-9", scorebord = false }: { className?: string; scorebord?: boolean }) {
+  const src = scorebord ? "/merk/flightboard-scorebord.svg" : "/merk/flightboard-icoon.svg";
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/merk/flightboard-icoon.svg" alt="" aria-hidden className={className} draggable={false} />;
+  return <img src={src} alt="" aria-hidden className={className} draggable={false} />;
 }
 
 export function Woordmerk({ className = "" }: { className?: string }) {

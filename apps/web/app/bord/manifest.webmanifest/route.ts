@@ -1,12 +1,17 @@
 import { MERK_OMSCHRIJVING } from "@/lib/merk";
 
-/* Aparte app voor de tablet aan het bord: start op /bord, liggend en schermvullend. */
+/*
+ * Aparte app voor de tablet aan het bord: "Flightboard Scorebord", met een eigen id en een eigen (omgekeerd) icoon,
+ * zodat hij naast de beheer-app te installeren is en op de tablet herkenbaar is. Het id is gelijk aan de start-URL,
+ * zoals het vóór fase 15 automatisch was: al geïnstalleerde bordtablets blijven dezelfde app.
+ */
 export function GET() {
   return Response.json(
     {
-      name: "Flightboard – bordtablet",
+      id: "/bord",
+      name: "Flightboard Scorebord",
       description: MERK_OMSCHRIJVING,
-      short_name: "Bordtablet",
+      short_name: "Scorebord",
       lang: "nl",
       start_url: "/bord",
       scope: "/bord",
@@ -15,9 +20,9 @@ export function GET() {
       background_color: "#07090d",
       theme_color: "#07090d",
       icons: [
-        { src: "/icoon-192.png", sizes: "192x192", type: "image/png" },
-        { src: "/icoon-512.png", sizes: "512x512", type: "image/png" },
-        { src: "/icoon-512-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        { src: "/scorebord-192.png", sizes: "192x192", type: "image/png" },
+        { src: "/scorebord-512.png", sizes: "512x512", type: "image/png" },
+        { src: "/scorebord-512-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
       ],
     },
     { headers: { "Content-Type": "application/manifest+json", "Cache-Control": "public, max-age=3600" } },

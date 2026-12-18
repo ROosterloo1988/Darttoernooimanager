@@ -190,7 +190,7 @@ function Teller({ w, data, rij, tellerKiezen }: { w: BordWedstrijd; data: BordAn
 export function Midden({ titel, tekst, children }: { titel: string; tekst?: string; children?: React.ReactNode }) {
   return (
     <div className="flex h-full flex-col items-center justify-center p-8 text-center">
-      <FlightboardIcoon className="mb-7 size-24 drop-shadow-[0_18px_40px_rgb(45_212_191/.3)]" />
+      <FlightboardIcoon scorebord className="mb-7 size-24 drop-shadow-[0_18px_40px_rgb(45_212_191/.3)]" />
       <h2 className="text-5xl font-black">{titel}</h2>
       {tekst && <p className="mt-4 max-w-3xl text-2xl text-gedempt">{tekst}</p>}
       {children}

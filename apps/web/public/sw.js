@@ -14,7 +14,7 @@ const VERSIE = "v2"; // v2: Flightboard (nieuwe naam en iconen)
 const STATISCH = "dt-statisch-" + VERSIE;
 const PAGINAS = "dt-paginas-" + VERSIE;
 const OFFLINE = "/offline.html";
-const VOORAF = [OFFLINE, "/icoon-192.png", "/icoon.svg", "/merk/flightboard-icoon.svg"];
+const VOORAF = [OFFLINE, "/icoon-192.png", "/icoon.svg", "/merk/flightboard-icoon.svg", "/merk/flightboard-scorebord.svg"];
 // pagina's die zonder verbinding moeten openen: de wedstrijdtafel en de bordtablet
 const TAFEL = /^(\/toernooien\/[0-9a-f-]{36}\/wedstrijdtafel|\/bord)\/?$/;
 

@@ -9,6 +9,7 @@
  * melding gaan de stand en de wachtrij van het scoren mee (`scoorStatus`), voor het bordenoverzicht van de admin.
  */
 import { FlightboardIcoon } from "@/components/merk";
+import { ScorebordInstalleren, useScorebordApp } from "./installeren";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { browserClient } from "@/lib/supabase/client";
 import type { BordAntwoord, BordFout } from "@/lib/bord/types";
@@ -103,7 +104,8 @@ function Koppelscherm({ code, melding, klaar }: { code: string | null; melding: 
         className="kaart w-full max-w-xl text-center"
         onSubmit={(e) => { e.preventDefault(); if (/^[0-9]{6}$/.test(cijfers)) void koppelen(cijfers); else setFout("Vul de 6 cijfers van de koppelcode in."); }}
       >
-        <FlightboardIcoon className="mx-auto size-16" />
+        <FlightboardIcoon scorebord className="mx-auto size-16" />
+        <p className="mt-3 text-sm font-bold tracking-wide text-gedempt" data-merk="scorebord">Flightboard <span className="merk-verloop">Scorebord</span></p>
         <h1 className="mt-2 text-3xl font-bold">Tablet koppelen aan een bord</h1>
         <p className="mt-2 text-gedempt">
           Kies aan de wedstrijdtafel <b>Borden</b> → <b>Tablet koppelen</b>. Scan de QR-code met deze tablet, of typ de code hieronder.
@@ -124,6 +126,7 @@ function Koppelscherm({ code, melding, klaar }: { code: string | null; melding: 
         <input id="bord-naam" className="invoer w-full" maxLength={40} value={naam} onChange={(e) => setNaam(e.target.value)} placeholder="Bijv. Tablet 1" />
         {fout && <p className="mt-4 rounded-lg bg-[#3a1416] p-3 font-semibold text-[#ffb4b6]" role="alert">{fout}</p>}
         <button className="knop-primair mt-5 w-full text-xl" disabled={bezig || cijfers.length !== 6}>{bezig ? "Bezig met koppelen…" : "Koppelen"}</button>
+        <ScorebordInstalleren />
       </form>
     </main>
   );
@@ -289,6 +292,7 @@ function Bord({ token, ontkoppeld }: { token: string; ontkoppeld: (melding: stri
 function Kopbalk({ data, verbinding, ontkoppelen }: { data: BordAntwoord | null; verbinding: Verbinding; ontkoppelen: () => void }) {
   const [klok, setKlok] = useState("");
   const [menu, setMenu] = useState(false);
+  const app = useScorebordApp();
   useEffect(() => {
     const tik = () => setKlok(new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }));
     tik();
@@ -312,6 +316,9 @@ function Kopbalk({ data, verbinding, ontkoppelen }: { data: BordAntwoord | null;
         {menu && (
           <div className="absolute right-0 z-20 mt-2 w-60 rounded-xl border border-rand bg-vlak2 p-2 shadow-xl">
             <button className="knop w-full justify-start" onClick={() => { setMenu(false); void schermvullend(); }}>⛶ Schermvullend</button>
+            {app.kan && !app.alsApp && (
+              <button className="knop mt-2 w-full justify-start" data-scorebord-installeren="menu" onClick={() => { setMenu(false); void app.installeer(); }}>📲 Scorebord-app installeren</button>
+            )}
             <button className="knop mt-2 w-full justify-start text-[#ffb4b6]" onClick={() => { setMenu(false); ontkoppelen(); }}>Ontkoppelen</button>
             {data && <p className="mt-2 px-2 text-xs text-gedempt">{data.apparaat.naam}</p>}
           </div>

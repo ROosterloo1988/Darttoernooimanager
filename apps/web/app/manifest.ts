@@ -4,6 +4,8 @@ import { MERK, MERK_OMSCHRIJVING } from "@/lib/merk";
 // Installeerbaar als app (tablet aan de wedstrijdtafel): start op het dashboard, schermvullend.
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    // id gelijk aan de start-URL (zoals het automatisch al was): de beheer-app blijft dezelfde app; de bordtablet heeft id "/bord"
+    id: "/dashboard",
     name: MERK.naam,
     short_name: MERK.naam,
     description: MERK_OMSCHRIJVING,
