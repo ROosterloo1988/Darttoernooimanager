@@ -41,7 +41,8 @@ In dat geval, of als de pagina in de beheer-app geopend is, staat er uitleg met 
 
 ## Zo installeer je de Scorebord-app op een tablet
 
-1. Open in **Chrome** (niet in de Flightboard-app) `https://<jouw-adres>/bord`.
+1. Staat de Flightboard-beheerapp op de tablet? Verwijder die eerst (icoon ingedrukt houden → Verwijderen).
+2. Open in **Chrome** `https://<jouw-adres>/bord`.
 3. Tik op **Scorebord-app installeren**. Zie je die knop niet, kies dan ⋮ → **App installeren** (of
    "Toevoegen aan startscherm").
 4. Start voortaan het **Scorebord**-icoon. Die opent schermvullend op het bord.
