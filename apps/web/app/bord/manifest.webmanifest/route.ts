@@ -1,4 +1,5 @@
 import { MERK_OMSCHRIJVING } from "@/lib/merk";
+import { siteUrl } from "@/lib/veilig";
 
 /*
  * Aparte app voor de tablet aan het bord: "Flightboard Scorebord", met een eigen id en een eigen (omgekeerd) icoon,
@@ -12,6 +13,10 @@ export function GET() {
       name: "Flightboard Scorebord",
       description: MERK_OMSCHRIJVING,
       short_name: "Scorebord",
+      // Op Android kan de Scorebord-app niet naast de beheer-app (die de hele site omvat). Met deze verwijzing kan
+      // de bordpagina via navigator.getInstalledRelatedApps() zien of de beheer-app op de tablet staat, en dat uitleggen.
+      related_applications: [{ platform: "webapp", url: `${siteUrl()}/manifest.webmanifest` }],
+      prefer_related_applications: false,
       lang: "nl",
       start_url: "/bord",
       scope: "/bord",

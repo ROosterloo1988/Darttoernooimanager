@@ -26,12 +26,25 @@ geldt voor de hele site (`/`), dus Chrome zag de bordpagina als onderdeel van di
 |---|---|
 | ![](fase15/05-bordtablet.png) | ![](fase15/06-bord-in-beheerapp.png) |
 
+## Android: niet naast de beheer-app
+
+Op Android kijkt Chrome of er al een app is die het adres `/bord` kan openen. De beheer-app geldt voor de hele site,
+dus zolang die op de tablet staat, zegt Chrome dat de Scorebord-app "al geïnstalleerd" is, of biedt het "Openen in
+Flightboard" aan. Twee apps op hetzelfde adres kunnen daarom niet naast elkaar staan. **Een tablet aan het bord heeft
+de beheer-app niet nodig: verwijder die daar.**
+
+De bordpagina herkent dat zelf. Het manifest van de Scorebord-app verwijst naar de beheer-app
+(`related_applications`), zodat Chrome via `navigator.getInstalledRelatedApps()` kan melden dat die erop staat.
+In dat geval, of als de pagina in de beheer-app geopend is, staat er uitleg met de stappen.
+
+![Uitleg als de beheer-app op de tablet staat](fase15/07-beheerapp-aanwezig.png)
+
 ## Zo installeer je de Scorebord-app op een tablet
 
 1. Open in **Chrome** (niet in de Flightboard-app) `https://<jouw-adres>/bord`.
-2. Tik op **Scorebord-app installeren**. Zie je die knop niet, kies dan ⋮ → **App installeren** (of
+3. Tik op **Scorebord-app installeren**. Zie je die knop niet, kies dan ⋮ → **App installeren** (of
    "Toevoegen aan startscherm").
-3. Start voortaan het **Scorebord**-icoon. Die opent schermvullend op het bord.
+4. Start voortaan het **Scorebord**-icoon. Die opent schermvullend op het bord.
 
 Een al geïnstalleerde bordtablet-app krijgt de nieuwe naam en het nieuwe icoon vanzelf; Chrome controleert dat
 ongeveer één keer per dag en vraagt soms om bevestiging. Gebeurt dat niet, verwijder de app dan en zet hem er
@@ -39,10 +52,10 @@ opnieuw op. De koppeling met het bord blijft bewaard.
 
 ## Testen
 
-`tests/e2e/merk.e2e.mjs` (46 controles) controleert onder meer:
+`tests/e2e/merk.e2e.mjs` (48 controles) controleert onder meer:
 - het manifest van de Scorebord-app: `id`, naam, bereik en iconen;
 - dat Chrome de bordpagina als installeerbaar ziet (geen installatiefouten);
 - het beginschermicoon voor iPad;
 - de knop, met een nagebootste installatievraag van Chrome;
-- de uitleg in de beheer-app;
+- de uitleg in de beheer-app, en als de browser meldt dat de beheer-app op de tablet staat;
 - dat de Scorebord-app zelf geen installatie-uitleg toont.

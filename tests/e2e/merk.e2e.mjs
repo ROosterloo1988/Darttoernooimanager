@@ -47,6 +47,7 @@ const man = await (await fetch(BASIS + '/manifest.webmanifest')).json();
 ok(man.id === '/dashboard' && man.name === 'Flightboard' && man.description === 'Flightboard – Elke pijl, elk bord, live. Darttoernooien organiseren: inschrijven, poules, knock-out, live scores.', 'manifest: naam en omschrijving');
 const bordMan = await (await fetch(BASIS + '/bord/manifest.webmanifest')).json();
 ok(bordMan.id === '/bord' && bordMan.name === 'Flightboard Scorebord' && bordMan.short_name === 'Scorebord' && bordMan.description?.includes(TAGLINE), 'manifest Scorebord-app: eigen id en naam');
+ok(bordMan.related_applications?.[0]?.platform === 'webapp' && bordMan.related_applications[0].url.endsWith('/manifest.webmanifest') && bordMan.prefer_related_applications === false, 'Scorebord-app verwijst naar de beheer-app (om die te herkennen)');
 ok(bordMan.scope === '/bord' && bordMan.icons.every((i) => i.src.startsWith('/scorebord-')), 'Scorebord-app: eigen bereik en eigen iconen');
 for (const ic of bordMan.icons) ok((await fetch(BASIS + ic.src)).ok, `icoon ${ic.src} bereikbaar`);
 for (const ic of ['/icoon.svg', '/icoon-192.png', '/icoon-512.png', '/icoon-512-maskable.png', '/icoon-180.png', '/favicon.ico']) {
@@ -115,7 +116,8 @@ console.log('Bordtablet: icoon op het koppel- en wachtscherm');
   const inst = await cdp.send('Page.getInstallabilityErrors');
   ok(inst.installabilityErrors.length === 0, 'Scorebord-app is installeerbaar' + (inst.installabilityErrors.length ? ': ' + JSON.stringify(inst.installabilityErrors) : ''));
   ok((await page.locator('link[rel="apple-touch-icon"]').getAttribute('href'))?.includes('/scorebord-180.png'), 'eigen beginschermicoon voor iPad');
-  ok(await zie(page.locator('[data-scorebord-installeren="tip"]')), 'zonder installatievraag: tip via het browsermenu');
+  const tip = page.locator('[data-scorebord-installeren="tip"]');
+  ok(await zie(tip) && (await tip.innerText()).includes('Verwijder dan eerst de Flightboard-beheerapp'), 'zonder installatievraag: tip via het browsermenu, met uitleg over de beheerapp');
   // Chrome biedt de installatie aan: knop verschijnt en opent de vraag van de browser
   await page.evaluate(() => { const e = new Event('beforeinstallprompt'); e.prompt = async () => { window.__gevraagd = true; }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); dispatchEvent(e); });
   const knop = page.locator('[data-scorebord-installeren="knop"] button');
@@ -134,6 +136,17 @@ console.log('Bordtablet: icoon op het koppel- en wachtscherm');
     const { c, pg } = await inModus('standalone');
     ok(await zie(pg.locator('[data-scorebord-installeren="beheer-app"]', { hasText: 'beheerapp' })), 'in de beheer-app: uitleg om /bord in Chrome te openen');
     await shot(pg, '06-bord-in-beheerapp');
+    await c.close();
+  }
+  {
+    // in Chrome, terwijl de beheer-app op de tablet staat (de browser meldt die via getInstalledRelatedApps)
+    const c = await browser.newContext({ viewport: { width: 800, height: 1280 }, locale: 'nl-NL' });
+    await c.addInitScript(() => { navigator.getInstalledRelatedApps = async () => [{ platform: 'webapp', url: location.origin + '/manifest.webmanifest' }]; });
+    const pg = await c.newPage(); pg.on('pageerror', (e) => { fouten++; console.log('  ✗ JS-fout: ' + e.message); });
+    await pg.goto(BASIS + '/bord');
+    const blok = pg.locator('[data-scorebord-installeren="beheer-app"]');
+    ok(await zie(blok) && (await blok.innerText()).includes('Op deze tablet staat de Flightboard-beheerapp') && (await blok.innerText()).includes('Verwijderen'), 'beheerapp op de tablet: uitleg om die te verwijderen');
+    await shot(pg, '07-beheerapp-aanwezig');
     await c.close();
   }
   {
